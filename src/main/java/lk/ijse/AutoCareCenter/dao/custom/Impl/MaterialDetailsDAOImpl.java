@@ -29,26 +29,32 @@ public class MaterialDetailsDAOImpl implements MaterialDetailDAO {
                     rst.getString("brand"),
                     rst.getString("addedDate"),
                     rst.getString("status"),
+                    rst.getString("barcode"),
                     rst.getDouble("unitCost"),
                     rst.getDouble("wholesalePrice")
-
             ));
+
         }
         return allMaterialDetails;
     }
 
     @Override
     public boolean save(MaterialDetails entity) throws Exception {
-        System.out.println(entity.getBarcode());
 
-        String barcode = BarcodeGenerator.generateBarcode();
-        entity.setBarcode(barcode);
-        BarcodeUtil.generateBarcodeImage(barcode);
-        // BarcodeUtil.printBarcode(barcode);
+        if (entity.getBarcode() == null || entity.getBarcode().isBlank()) {
 
-        System.out.println(entity.getBarcode());
+            String barcode = BarcodeGenerator.generateBarcode();
+            entity.setBarcode(barcode);
+            BarcodeUtil.generateBarcodeImage(barcode);
+            System.out.println("barcode gen");
+        }
+        System.out.println(entity.getBarcode() + "barcode");
+        System.out.println(entity.getCategory());
         return SqlUtil.execute(
-                "INSERT INTO material_details (code, supId, description, unitPrice, qtyOnHand, category, brand, addedDate, status, barcode, unitCost, wholesalePrice) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO material_details " +
+                        "(code,supId,description,unitPrice,qtyOnHand,category,brand,addedDate,status,barcode,unitCost,wholesalePrice) " +
+                        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+
                 entity.getCode(),
                 entity.getSupId(),
                 entity.getDescription(),
@@ -66,7 +72,7 @@ public class MaterialDetailsDAOImpl implements MaterialDetailDAO {
 
     @Override
     public boolean update(MaterialDetails entity) throws SQLException, ClassNotFoundException {
-        System.out.println("entity = " );
+        System.out.println("entity = ");
         System.out.println(entity.getUnitCost());
         System.out.println(entity.getWholesalePrice());
         return SqlUtil.execute(

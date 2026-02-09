@@ -37,13 +37,16 @@ public class FilterFormController {
     private TableView<MaterialsTm> tblMaterial;
 
     @FXML
-    private TableColumn<?, ?> colCode, colDescription, colUnitPrice,colBarcode, colQtyOnHand, colSupId, colBrand, colDate, colStatus , colUnitCost, colWholesalePrice;
+    private TableColumn<?, ?> colCode, colDescription, colUnitPrice, colBarcode, colQtyOnHand, colSupId, colBrand, colDate, colStatus, colUnitCost, colWholesalePrice;
 
     @FXML
     private JFXComboBox<SupplierDTO> cmbSupId;
 
     @FXML
     private JFXTextField txtDescription, txtUnitPrice, txtQtyOnHand, txtBrand, txtSearchDescription, txtUnitCost, txtWholesalePrice;
+
+    @FXML
+    private JFXTextField txtBarcode;
 
     @FXML
     private Label lblId;
@@ -146,6 +149,7 @@ public class FilterFormController {
         txtBrand.setText(tm.getBrand());
         txtUnitCost.setText(String.valueOf(tm.getUnitCost()));
         txtWholesalePrice.setText(String.valueOf(tm.getWholesalePrice()));
+        txtBarcode.setText(tm.getBarcode());
 
         for (SupplierDTO s : cmbSupId.getItems()) {
             if (s.getId().equals(tm.getSupId())) {
@@ -158,6 +162,12 @@ public class FilterFormController {
     @FXML
     void btnSaveOnAction(ActionEvent event) {
         try {
+
+            String barcode = txtBarcode.getText();
+            if (barcode == null || barcode.isBlank()) {
+                barcode = null; // DAO will auto generate
+            }
+
             SupplierDTO sup = cmbSupId.getValue();
             MaterialDetailsDTO dto = new MaterialDetailsDTO(
                     lblId.getText(),
@@ -169,6 +179,7 @@ public class FilterFormController {
                     txtBrand.getText(),
                     LocalDate.now().toString(),
                     "Active",
+                    barcode,
                     Double.parseDouble(txtUnitCost.getText()),
                     Double.parseDouble(txtWholesalePrice.getText())
             );
@@ -199,6 +210,7 @@ public class FilterFormController {
                     txtBrand.getText(),
                     LocalDate.now().toString(),
                     "Active",
+                    txtBarcode.getText(),
                     Double.parseDouble(txtUnitCost.getText()),
                     Double.parseDouble(txtWholesalePrice.getText())
             );
@@ -256,6 +268,68 @@ public class FilterFormController {
         loadNextId();
         txtUnitCost.clear();
         txtWholesalePrice.clear();
+        txtBarcode.clear();
+        txtBarcode.setEditable(true);
+
+    }
+
+    @FXML
+    void txtBarcodeOnAction() {
+
+        String barcode = txtBarcode.getText().trim();
+        if (barcode.isEmpty()) return;
+
+        try {
+            MaterialDetailsDTO material =
+                    materialDetailBO.findByBarcode(barcode);
+
+            if (material != null) {
+                loadMaterialToForm(material);
+
+                new Alert(Alert.AlertType.INFORMATION,
+                        "Existing tyre loaded").show();
+            } else {
+                prepareNewMaterial(barcode);
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            new Alert(Alert.AlertType.ERROR,
+                    "Barcode check failed").show();
+        }
+    }
+
+    private void loadMaterialToForm(MaterialDetailsDTO dto) {
+
+        lblId.setText(dto.getCode());
+        txtDescription.setText(dto.getDescription());
+        txtUnitPrice.setText(String.valueOf(dto.getUnitPrice()));
+        txtQtyOnHand.setText(String.valueOf(dto.getQtyOnHand()));
+        txtBrand.setText(dto.getBrand());
+        txtUnitCost.setText(String.valueOf(dto.getUnitCost()));
+        txtWholesalePrice.setText(String.valueOf(dto.getWholesalePrice()));
+        txtBarcode.setText(dto.getBarcode());
+
+        for (SupplierDTO s : cmbSupId.getItems()) {
+            if (s.getId().equals(dto.getSupId())) {
+                cmbSupId.setValue(s);
+                break;
+            }
+        }
+    }
+
+    private void prepareNewMaterial(String barcode) {
+
+        clearFields();
+        loadNextId();
+
+        txtBarcode.setText(barcode);
+        txtBarcode.setEditable(false);
+
+        txtDescription.requestFocus();
+
+        new Alert(Alert.AlertType.INFORMATION,
+                "New tyre — enter details & Save").show();
     }
 
     private void getSupplierIds() {
@@ -286,14 +360,19 @@ public class FilterFormController {
         Platform.runLater(() -> {
             keyHandler = event -> {
                 if (event.getCode() == KeyCode.ENTER) {
-                    btnSaveOnAction(new ActionEvent());
-                } else if (event.getCode() == KeyCode.DELETE) {
+
+                    if (!txtBarcode.isFocused()) {
+                        btnSaveOnAction(new ActionEvent());
+                    }
+                }
+                else if (event.getCode() == KeyCode.DELETE) {
                     btnDeleteOnAction(new ActionEvent());
                 }
             };
             lblId.getScene().addEventFilter(KeyEvent.KEY_PRESSED, keyHandler);
         });
     }
+
 
     public void btnBackOnAction(ActionEvent event) throws IOException {
         if (keyHandler != null && lblId.getScene() != null) {
@@ -360,6 +439,7 @@ public class FilterFormController {
         }
         tblMaterial.setItems(filteredList);
     }
+
     @FXML
     void btnPrintBarcodeOnAction(ActionEvent event) {
 

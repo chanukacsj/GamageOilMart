@@ -9,20 +9,26 @@
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.layout.AnchorPane?>
 <?import javafx.scene.shape.Rectangle?>
+<?import javafx.scene.text.Font?>
 
 <AnchorPane fx:id="root" prefHeight="720.0" prefWidth="1020.0" styleClass="root" stylesheets="@../css/oil.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="lk.ijse.AutoCareCenter.controller.SpareFormController">
    <children>
       <Rectangle fill="#1a237e" height="60" layoutX="-3.0" layoutY="3.0" width="1020" />
       <Label layoutX="379.0" layoutY="13.0" style="-fx-font-size:28; -fx-font-weight:bold;" text="Manage Spare Parts" textFill="WHITE" />
-      <Rectangle arcHeight="15" arcWidth="15" fill="white" height="214.0" layoutX="60.0" layoutY="139.0" opacity="0.12" width="900" />
-      <Label layoutX="179.0" layoutY="134.0" text="Material Code" />
-      <JFXTextField fx:id="txtCode" layoutX="179.0" layoutY="159.0" prefWidth="200" styleClass="form-field" />
+      <Rectangle arcHeight="15" arcWidth="15" fill="white" height="214.0" layoutX="60.0" layoutY="135.0" opacity="0.12" width="900" />
+      <Label layoutX="282.0" layoutY="134.0" text="Material Code" />
+      <JFXTextField fx:id="txtCode" layoutX="282.0" layoutY="159.0" prefWidth="200" styleClass="form-field" />
 
-      <Label layoutX="429.0" layoutY="134.0" text="Description" />
-      <JFXTextField fx:id="txtDescription" layoutX="429.0" layoutY="159.0" prefWidth="200" styleClass="form-field" />
+      <Label layoutX="532.0" layoutY="134.0" text="Description" />
+      <JFXTextField fx:id="txtDescription" layoutX="532.0" layoutY="159.0" prefWidth="200" styleClass="form-field" />
 
-      <Label layoutX="679.0" layoutY="134.0" text="Supplier" />
-      <JFXComboBox fx:id="cmbSupId" layoutX="679.0" layoutY="159.0" prefWidth="150" styleClass="form-field" />
+      <Label layoutX="782.0" layoutY="134.0" text="Supplier" />
+      <JFXComboBox fx:id="cmbSupId" layoutX="782.0" layoutY="159.0" prefWidth="150" styleClass="form-field" />
+
+      <JFXTextField fx:id="txtBarcode" layoutX="78.0" layoutY="157.0" onAction="#txtBarcodeOnAction" prefHeight="33.0" prefWidth="180.0" promptText="Scan Barcode Here">
+         <font>
+            <Font size="14.0" />
+         </font></JFXTextField>
 
       <!-- Row 2 -->
       <Label layoutX="179.0" layoutY="209.0" text="Retail Price (Unit Price)" />
@@ -60,7 +66,7 @@
             <TableColumn fx:id="colStatus" prefWidth="66.40008544921875" text="Status" />
          </columns>
       </TableView>
-      <Label fx:id="lblId" layoutX="190.0" layoutY="161.0" prefHeight="26.0" prefWidth="150.0" styleClass="form-label" />
+      <Label fx:id="lblId" layoutX="282.0" layoutY="161.0" prefHeight="26.0" prefWidth="150.0" styleClass="form-label" />
       <Rectangle arcHeight="15" arcWidth="15" fill="white" height="53.0" layoutX="61.0" layoutY="75.0" opacity="0.12" width="900.0" />
       <Label layoutX="85.0" layoutY="91.0" styleClass="form-label" text="Search by Description" />
       <JFXTextField fx:id="txtSearchDescription" layoutX="255.0" layoutY="86.0" onKeyReleased="#txtDescriptionOnKeyReleased" prefWidth="300" promptText="Type description here..." styleClass="form-field" />

@@ -46,6 +46,9 @@ public class TubeFormController {
     private JFXTextField txtDescription , txtUnitCost,txtWholesalePrice, txtUnitPrice, txtQtyOnHand, txtBrand, txtSearchDescription;
 
     @FXML
+    private JFXTextField txtBarcode;
+
+    @FXML
     private Label lblId;
 
     @FXML
@@ -137,6 +140,8 @@ public class TubeFormController {
         txtBrand.setText(tm.getBrand());
         txtUnitCost.setText(tm.getUnitCost() + "");
         txtWholesalePrice.setText(tm.getWholesalePrice() + "");
+        txtBarcode.setText(tm.getBarcode());
+
 
         for (SupplierDTO s : cmbSupId.getItems()) {
             if (s.getId().equals(tm.getSupId())) {
@@ -150,12 +155,14 @@ public class TubeFormController {
     void btnSaveOnAction(ActionEvent event) {
         if (!isValid()) return;
 
-        String code = lblId.getText();
-        String supId = cmbSupId.getValue() != null ? cmbSupId.getValue().getId() : null;
+        String barcode = txtBarcode.getText();
+        if (barcode == null || barcode.isBlank()) {
+            barcode = null;
+        }
 
         MaterialDetailsDTO dto = new MaterialDetailsDTO(
-                code,
-                supId,
+                lblId.getText(),
+                cmbSupId.getValue() != null ? cmbSupId.getValue().getId() : null,
                 txtDescription.getText(),
                 Double.parseDouble(txtUnitPrice.getText()),
                 Integer.parseInt(txtQtyOnHand.getText()),
@@ -163,16 +170,18 @@ public class TubeFormController {
                 txtBrand.getText(),
                 LocalDate.now().toString(),
                 "Active",
+                barcode,
                 Double.parseDouble(txtUnitCost.getText()),
                 Double.parseDouble(txtWholesalePrice.getText())
         );
 
         try {
             if (materialDetailBO.save(dto)) {
-                new Alert(Alert.AlertType.INFORMATION, "Tube item saved!").show();
+                new Alert(Alert.AlertType.INFORMATION, "Tube saved!").show();
                 loadAllTubeMaterials();
                 clearFields();
                 loadNextId();
+                txtBarcode.setEditable(true);
             }
         } catch (Exception e) {
             new Alert(Alert.AlertType.ERROR, e.getMessage()).show();
@@ -196,9 +205,11 @@ public class TubeFormController {
                 txtBrand.getText(),
                 LocalDate.now().toString(),
                 "Active",
+                txtBarcode.getText(),
                 Double.parseDouble(txtUnitCost.getText()),
                 Double.parseDouble(txtWholesalePrice.getText())
         );
+
 
         try {
             if (materialDetailBO.update(dto)) {
@@ -249,7 +260,67 @@ public class TubeFormController {
         loadNextId();
         txtUnitCost.clear();
         txtWholesalePrice.clear();
+        txtBarcode.clear();
+        txtBarcode.setEditable(true);
+
     }
+    @FXML
+    void txtBarcodeOnAction() {
+
+        String barcode = txtBarcode.getText().trim();
+        if (barcode.isEmpty()) return;
+
+        try {
+            MaterialDetailsDTO material =
+                    materialDetailBO.findByBarcode(barcode);
+
+            if (material != null) {
+                loadMaterialToForm(material);
+
+                new Alert(Alert.AlertType.INFORMATION,
+                        "Existing tube loaded").show();
+            } else {
+                prepareNewMaterial(barcode);
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            new Alert(Alert.AlertType.ERROR,
+                    "Barcode check failed").show();
+        }
+    }
+    private void prepareNewMaterial(String barcode) {
+
+        clearFields();
+        loadNextId();
+
+        txtBarcode.setText(barcode);
+        txtBarcode.setEditable(false);
+
+        txtDescription.requestFocus();
+
+        new Alert(Alert.AlertType.INFORMATION,
+                "New tube — enter details and Save").show();
+    }
+
+    private void loadMaterialToForm(MaterialDetailsDTO dto) {
+
+        lblId.setText(dto.getCode());
+        txtDescription.setText(dto.getDescription());
+        txtUnitPrice.setText(String.valueOf(dto.getUnitPrice()));
+        txtQtyOnHand.setText(String.valueOf(dto.getQtyOnHand()));
+        txtBrand.setText(dto.getBrand());
+        txtUnitCost.setText(String.valueOf(dto.getUnitCost()));
+        txtWholesalePrice.setText(String.valueOf(dto.getWholesalePrice()));
+
+        for (SupplierDTO s : cmbSupId.getItems()) {
+            if (s.getId().equals(dto.getSupId())) {
+                cmbSupId.setValue(s);
+                break;
+            }
+        }
+    }
+
 
     private void loadSuppliers() {
         try {
@@ -282,14 +353,19 @@ public class TubeFormController {
         Platform.runLater(() -> {
             keyHandler = event -> {
                 if (event.getCode() == KeyCode.ENTER) {
-                    btnSaveOnAction(new ActionEvent());
-                } else if (event.getCode() == KeyCode.DELETE) {
+
+                    if (!txtBarcode.isFocused()) {
+                        btnSaveOnAction(new ActionEvent());
+                    }
+                }
+                else if (event.getCode() == KeyCode.DELETE) {
                     btnDeleteOnAction(new ActionEvent());
                 }
             };
             lblId.getScene().addEventFilter(KeyEvent.KEY_PRESSED, keyHandler);
         });
     }
+
 
     public boolean isValid() {
         return Regex.setTextColor(lk.ijse.AutoCareCenter.Util.TextField.UNITPRICE, txtUnitPrice)

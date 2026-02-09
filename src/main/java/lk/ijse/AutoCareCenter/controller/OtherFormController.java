@@ -46,6 +46,9 @@ public class OtherFormController {
     private JFXTextField txtDescription, txtUnitPrice, txtQtyOnHand, txtBrand, txtSearchDescription;
 
     @FXML
+    private JFXTextField txtBarcode;
+
+    @FXML
     private Label lblId;
 
     @FXML
@@ -143,6 +146,7 @@ public class OtherFormController {
         txtBrand.setText(tm.getBrand());
         txtUnitCost.setText(String.valueOf(tm.getUnitCost()));
         txtWholesalePrice.setText(String.valueOf(tm.getWholesalePrice()));
+        txtBarcode.setText(tm.getBarcode());
 
 
         for (SupplierDTO s : cmbSupId.getItems()) {
@@ -155,22 +159,42 @@ public class OtherFormController {
 
     @FXML
     void btnSaveOnAction(ActionEvent event) {
+
+        if (!validateForm()) return;
+
+        String barcode = txtBarcode.getText();
+        if (barcode == null || barcode.isBlank()) {
+            barcode = null; // DAO will auto generate
+        }
+
         String code = lblId.getText();
         SupplierDTO selectedSupplier = cmbSupId.getValue();
         String supId = selectedSupplier != null ? selectedSupplier.getId() : null;
         String description = txtDescription.getText();
         String category = "Other";
         String brand = txtBrand.getText();
-        double unitPrice = Double.parseDouble(txtUnitPrice.getText());
-        int qtyOnHand = Integer.parseInt(txtQtyOnHand.getText());
+        double unitPrice = Double.parseDouble(txtUnitPrice.getText().trim());
+        int qtyOnHand = Integer.parseInt(txtQtyOnHand.getText().trim());
         String addedDate = LocalDate.now().toString();
         String status = "Active";
-        double unitCost = Double.parseDouble(txtUnitCost.getText());
-        double wholesalePrice = Double.parseDouble(txtWholesalePrice.getText());
+        double unitCost = Double.parseDouble(txtUnitCost.getText().trim());
+        double wholesalePrice = Double.parseDouble(txtWholesalePrice.getText().trim());
 
         MaterialsDTO materialsDTO = new MaterialsDTO(code);
-        MaterialDetailsDTO detailsDTO = new MaterialDetailsDTO(code, supId, description, unitPrice, qtyOnHand, category, brand, addedDate, status, unitCost, wholesalePrice);
-
+        MaterialDetailsDTO detailsDTO = new MaterialDetailsDTO(
+                code,
+                supId,
+                description,
+                unitPrice,
+                qtyOnHand,
+                category,
+                brand,
+                addedDate,
+                status,
+                barcode,
+                unitCost,
+                wholesalePrice
+        );
         try {
             boolean isDetailSaved = materialDetailBO.save(detailsDTO);
             if (isDetailSaved) {
@@ -188,20 +212,22 @@ public class OtherFormController {
 
     @FXML
     void btnUpdateOnAction(ActionEvent event) {
-        if (!isValid()) return;
+        if (!validateForm()) return;
+
 
         MaterialDetailsDTO dto = new MaterialDetailsDTO(
                 lblId.getText(),
                 cmbSupId.getValue() != null ? cmbSupId.getValue().getId() : null,
                 txtDescription.getText(),
-                Double.parseDouble(txtUnitPrice.getText()),
-                Integer.parseInt(txtQtyOnHand.getText()),
+                Double.parseDouble(txtUnitPrice.getText().trim()),
+                Integer.parseInt(txtQtyOnHand.getText().trim()),
                 "Other",
                 txtBrand.getText(),
                 LocalDate.now().toString(),
                 "Active",
-                Double.parseDouble(txtUnitCost.getText()),
-                Double.parseDouble(txtWholesalePrice.getText())
+                txtBarcode.getText(),
+                Double.parseDouble(txtUnitCost.getText().trim()),
+                Double.parseDouble(txtWholesalePrice.getText().trim())
         );
 
         try {
@@ -270,6 +296,64 @@ public class OtherFormController {
         loadNextId();
         txtUnitCost.clear();
         txtWholesalePrice.clear();
+        txtBarcode.clear();
+        txtBarcode.setEditable(true);
+    }
+    @FXML
+    void txtBarcodeOnAction() {
+
+        String barcode = txtBarcode.getText().trim();
+        if (barcode.isEmpty()) return;
+
+        try {
+            MaterialDetailsDTO material =
+                    materialDetailBO.findByBarcode(barcode);
+
+            if (material != null) {
+                loadMaterialToForm(material);
+
+                new Alert(Alert.AlertType.INFORMATION,
+                        "Existing Other Part loaded").show();
+            } else {
+                prepareNewMaterial(barcode);
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            new Alert(Alert.AlertType.ERROR,
+                    "Barcode check failed").show();
+        }
+    }
+    private void loadMaterialToForm(MaterialDetailsDTO dto) {
+
+        lblId.setText(dto.getCode());
+        txtDescription.setText(dto.getDescription());
+        txtUnitPrice.setText(String.valueOf(dto.getUnitPrice()));
+        txtQtyOnHand.setText(String.valueOf(dto.getQtyOnHand()));
+        txtBrand.setText(dto.getBrand());
+        txtUnitCost.setText(String.valueOf(dto.getUnitCost()));
+        txtWholesalePrice.setText(String.valueOf(dto.getWholesalePrice()));
+        txtBarcode.setText(dto.getBarcode());
+
+        for (SupplierDTO s : cmbSupId.getItems()) {
+            if (s.getId().equals(dto.getSupId())) {
+                cmbSupId.setValue(s);
+                break;
+            }
+        }
+    }
+    private void prepareNewMaterial(String barcode) {
+
+        clearFields();
+        loadNextId();
+
+        txtBarcode.setText(barcode);
+        txtBarcode.setEditable(false);
+
+        txtDescription.requestFocus();
+
+        new Alert(Alert.AlertType.INFORMATION,
+                "New Other Item — enter details & Save").show();
     }
 
     private void loadSuppliers() {
@@ -303,14 +387,19 @@ public class OtherFormController {
         Platform.runLater(() -> {
             keyHandler = event -> {
                 if (event.getCode() == KeyCode.ENTER) {
-                    btnSaveOnAction(new ActionEvent());
-                } else if (event.getCode() == KeyCode.DELETE) {
+
+                    if (!txtBarcode.isFocused()) {
+                        btnSaveOnAction(new ActionEvent());
+                    }
+                }
+                else if (event.getCode() == KeyCode.DELETE) {
                     btnDeleteOnAction(new ActionEvent());
                 }
             };
             lblId.getScene().addEventFilter(KeyEvent.KEY_PRESSED, keyHandler);
         });
     }
+
 
     private boolean isValid() {
         return Regex.setTextColor(lk.ijse.AutoCareCenter.Util.TextField.UNITPRICE, txtUnitPrice)
@@ -388,4 +477,67 @@ public class OtherFormController {
                     "Barcode print failed!").show();
         }
     }
+    private boolean validateForm() {
+
+        if (cmbSupId.getValue() == null) {
+            new Alert(Alert.AlertType.WARNING, "Please select a supplier").show();
+            return false;
+        }
+
+        if (txtDescription.getText().isBlank()) {
+            new Alert(Alert.AlertType.WARNING, "Description is required").show();
+            txtDescription.requestFocus();
+            return false;
+        }
+
+        if (txtBrand.getText().isBlank()) {
+            new Alert(Alert.AlertType.WARNING, "Brand is required").show();
+            txtBrand.requestFocus();
+            return false;
+        }
+
+        if (txtUnitPrice.getText().isBlank()) {
+            new Alert(Alert.AlertType.WARNING, "Unit Price is required").show();
+            txtUnitPrice.requestFocus();
+            return false;
+        }
+
+        if (txtQtyOnHand.getText().isBlank()) {
+            new Alert(Alert.AlertType.WARNING, "Quantity is required").show();
+            txtQtyOnHand.requestFocus();
+            return false;
+        }
+
+        if (txtUnitCost.getText().isBlank()) {
+            new Alert(Alert.AlertType.WARNING, "Unit Cost is required").show();
+            txtUnitCost.requestFocus();
+            return false;
+        }
+
+        if (txtWholesalePrice.getText().isBlank()) {
+            new Alert(Alert.AlertType.WARNING, "Wholesale Price is required").show();
+            txtWholesalePrice.requestFocus();
+            return false;
+        }
+
+        try {
+            double price = Double.parseDouble(txtUnitPrice.getText().trim());
+            double cost = Double.parseDouble(txtUnitCost.getText().trim());
+            double wholesale = Double.parseDouble(txtWholesalePrice.getText().trim());
+            int qty = Integer.parseInt(txtQtyOnHand.getText().trim());
+
+            if (price < 0 || cost < 0 || wholesale < 0 || qty < 0) {
+                new Alert(Alert.AlertType.WARNING, "Values cannot be negative").show();
+                return false;
+            }
+
+        } catch (NumberFormatException e) {
+            new Alert(Alert.AlertType.ERROR,
+                    "Price / Qty fields must be valid numbers").show();
+            return false;
+        }
+
+        return true;
+    }
+
 }
