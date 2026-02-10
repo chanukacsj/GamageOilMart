@@ -747,7 +747,7 @@ public class OrdersFormController {
             data.put("nettotal", lblNetTotal.getText());
             data.put("ServiceCharge",
                     txtServiceCharge.getText().isEmpty() ? "0.00" : txtServiceCharge.getText());
-
+            data.put("discount", lblDiscountAmount.getText());
             JasperPrint jasperPrint =
                     JasperFillManager.fillReport(
                             jasperReport,
