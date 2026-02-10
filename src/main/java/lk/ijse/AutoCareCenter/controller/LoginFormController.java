@@ -24,7 +24,6 @@ public class LoginFormController {
     public TextField txtUserId;
     public TextField txtPassword;
 
-    public AnchorPane rootNode;
 
     public void btnLoginOnAction(ActionEvent actionEvent) throws IOException {
         if (isValid()) {
@@ -63,43 +62,59 @@ public class LoginFormController {
 
     @FXML
     private void navigateToTheDashboard() throws IOException {
-        AnchorPane rootNode = FXMLLoader.load(this.getClass().getResource("/view/dashboard_form.fxml"));
 
-        Scene scene = new Scene(rootNode);
+        Parent root = FXMLLoader.load(
+                getClass().getResource("/view/dashboard_form.fxml")
+        );
 
-        Stage stage = (Stage)this.rootNode.getScene().getWindow();
-        stage.setScene(scene);
+        Stage stage = (Stage) txtUserId.getScene().getWindow();
+
+        stage.setScene(new Scene(root));
         stage.centerOnScreen();
-        stage.setTitle("Dashboard Form");
+        stage.setTitle("Dashboard");
     }
 
     public void linkRegistrationOnAction(ActionEvent actionEvent) throws IOException {
-        Parent rootNode = FXMLLoader.load(this.getClass().getResource("/view/registration_form.fxml"));
 
-        Scene scene = new Scene(rootNode);
+        Parent root = FXMLLoader.load(
+                getClass().getResource("/view/registration_form.fxml")
+        );
 
-        Stage stage = (Stage)this.rootNode.getScene().getWindow();
-        stage.setScene(scene);
+        Stage stage = (Stage) txtUserId.getScene().getWindow();
+
+        stage.setScene(new Scene(root));
         stage.centerOnScreen();
         stage.setTitle("Registration Form");
-
-
     }
+
     public boolean isValid() {
+
         if (txtUserId.getText().trim().isEmpty()) {
-            new Alert(Alert.AlertType.WARNING, "User ID cannot be empty!").show();
+            showWarn("Enter username");
             txtUserId.requestFocus();
             return false;
         }
 
         if (txtPassword.getText().trim().isEmpty()) {
-            new Alert(Alert.AlertType.WARNING, "Password cannot be empty!").show();
+            showWarn("Enter password");
             txtPassword.requestFocus();
+            return false;
+        }
+
+        if (txtUserId.getText().length() < 3) {
+            showWarn("Username too short");
+            return false;
+        }
+
+        if (txtPassword.getText().length() < 4) {
+            showWarn("Password too short");
             return false;
         }
 
         return true;
     }
 
-
+    private void showWarn(String msg) {
+        new Alert(Alert.AlertType.WARNING, msg).show();
+    }
 }

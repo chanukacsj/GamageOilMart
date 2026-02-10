@@ -58,7 +58,7 @@
                            onKeyReleased="#passwordKey" />
 
 
-         <JFXButton onAction="#btnRegisterOnAction" prefHeight="45" prefWidth="320" style="-fx-background-color:#141e30;                               -fx-text-fill:white;                               -fx-font-size:14;                               -fx-font-weight:bold;                               -fx-background-radius:20;" text="REGISTER">
+         <JFXButton onAction="#btnRegisterOnAction" defaultButton="true" prefHeight="45" prefWidth="320" style="-fx-background-color:#141e30;                               -fx-text-fill:white;                               -fx-font-size:14;                               -fx-font-weight:bold;                               -fx-background-radius:20;" text="REGISTER">
             <cursor>
                <Cursor fx:constant="HAND" />
             </cursor>
