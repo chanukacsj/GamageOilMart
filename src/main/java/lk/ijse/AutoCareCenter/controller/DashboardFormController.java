@@ -208,6 +208,7 @@ public class DashboardFormController {
         setUi("material_form.fxml");
     }
 
+
     public void btnRepairOnAction() throws IOException {
         setUi("repair_form.fxml");
     }
@@ -366,5 +367,9 @@ public class DashboardFormController {
 
     public void loadYearly(ActionEvent actionEvent) {
         yearly();
+    }
+
+    public void btnCommission(ActionEvent actionEvent) throws IOException {
+        setUi("customer_form.fxml");
     }
 }

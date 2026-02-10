@@ -32,7 +32,6 @@ public class LoanDAOImpl implements LoanDAO {
 
             ));
         }
-        System.out.println("list" + list);
         return list;
     }
 

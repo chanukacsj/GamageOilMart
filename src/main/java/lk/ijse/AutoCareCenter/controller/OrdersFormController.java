@@ -35,6 +35,7 @@ import net.sf.jasperreports.engine.xml.JRXmlLoader;
 import net.sf.jasperreports.view.JasperViewer;
 
 
+import javax.swing.*;
 import java.sql.Date;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -50,6 +51,12 @@ public class OrdersFormController {
 
     @FXML
     private JFXComboBox<String> cmbPriceType;
+
+    @FXML
+    private JFXTextField txtAgentName;
+
+    @FXML
+    private JFXTextField txtCommissionRate;
 
     @FXML
     private JFXComboBox<String> cmbUnit;
@@ -153,6 +160,10 @@ public class OrdersFormController {
     private String currentOrderId;
     PurchaseOrderBO purchaseOrderBO = (PurchaseOrderBO) BOFactory.getBoFactory().getBO(BOFactory.BOTypes.PO);
     ChequeBO chequeBO = (ChequeBO) BOFactory.getBoFactory().getBO(BOFactory.BOTypes.CHEQUE);
+    AgentCommissionBO commissionBO =
+            (AgentCommissionBO) BOFactory.getBoFactory()
+                    .getBO(BOFactory.BOTypes.AGENTCOMMISSION);
+
     double serviceCharge = 0.0;
     double discountAmount = 0;
     private double retailPrice = 0;
@@ -372,11 +383,12 @@ public class OrdersFormController {
             txtQty.requestFocus();
             return;
         }
-        if (!qtyText.matches("\\d+")) {
-            new Alert(Alert.AlertType.WARNING, "Quantity must be a number!").show();
+        if (!qtyText.matches("\\d*(\\.\\d+)?")) {
+            new Alert(Alert.AlertType.WARNING, "Quantity must be numeric!").show();
             txtQty.requestFocus();
             return;
         }
+
         if (unitPriceText == null || unitPriceText.isEmpty()) {
             new Alert(Alert.AlertType.WARNING, "Unit price is missing!").show();
             cmbMaterialCode.requestFocus();
@@ -429,28 +441,28 @@ public class OrdersFormController {
             }
         });
 
-        for (int i = 0; i < tblOrderCart.getItems().size(); i++) {
+        Optional<OrdersTm> existing = ordersList.stream()
+                .filter(item -> item.getCode().equals(code))
+                .findFirst();
 
-            if (code.equals(colItemCode.getCellData(i))) {
+        if (existing.isPresent()) {
 
-                double existingQty = ordersList.get(i).getQty(); // base unit (ml)
-                double newQty = existingQty + finalQty;          // finalQty = converted qty
+            OrdersTm tm = existing.get();
+            double newQty = tm.getQty() + finalQty;
 
-                if (newQty > qtyOnHand) {
-                    new Alert(Alert.AlertType.WARNING,
-                            "Cannot add more than available stock!").show();
-                    return;
-                }
-
-                ordersList.get(i).setQty((int) newQty);
-                ordersList.get(i).setTotal(newQty * unitPrice);
-
-                tblOrderCart.refresh();
-                calculateNetTotal();
-                txtQty.clear();
+            if (newQty > qtyOnHand) {
+                new Alert(Alert.AlertType.WARNING,
+                        "Cannot add more than available stock!").show();
                 return;
             }
-            java.awt.Toolkit.getDefaultToolkit().beep();
+
+            tm.setQty((int) newQty);
+            tm.setTotal(newQty * unitPrice);
+
+            tblOrderCart.refresh();
+            calculateNetTotal();
+            txtQty.clear();
+            return;
         }
 
 
@@ -563,6 +575,14 @@ public class OrdersFormController {
         }
 
         if (paymentId != null) {
+
+            if (txtAgentName.getText() != null &&
+                    !txtAgentName.getText().trim().isEmpty()) {
+
+                saveAgentCommissionIfNeeded(orderId,
+                        Double.parseDouble(lblNetTotal.getText()));
+            }
+
             if ("CHEQUE".equals(cmbPaymentMethod.getValue())) {
                 saveChequePayment(paymentId);
             }
@@ -862,7 +882,7 @@ public class OrdersFormController {
 
             // 🔹 UI updates
             applyMaterialToUI(dto);
-          //  lblQtyOnHand.setText(String.valueOf(dto.getQtyOnHand()));
+            //  lblQtyOnHand.setText(String.valueOf(dto.getQtyOnHand()));
 
             calculateNetTotal();
             txtQty.clear();
@@ -874,7 +894,6 @@ public class OrdersFormController {
             java.awt.Toolkit.getDefaultToolkit().beep();
         }
     }
-
 
 
     public void txtBarcodeOnAction(ActionEvent actionEvent) {
@@ -997,6 +1016,7 @@ public class OrdersFormController {
         // 🧹 Focus back to barcode (POS style)
         Platform.runLater(() -> txtBarcode.requestFocus());
     }
+
     private void applyMaterialToUI(MaterialDetailsDTO dto) {
 
         if (dto == null) return;
@@ -1147,6 +1167,7 @@ public class OrdersFormController {
                 return qty;
         }
     }
+
     @FXML
     void cmbPriceTypeOnAction(ActionEvent event) {
 
@@ -1175,4 +1196,41 @@ public class OrdersFormController {
         }
     }
 
+    private void saveAgentCommissionIfNeeded(String orderId, double orderTotal) {
+
+        try {
+
+            String agent = txtAgentName.getText().trim();
+            if (agent.isEmpty()) return;
+
+            double commissionRate = txtCommissionRate.getText().isEmpty() ? 0.0 :
+                    Double.parseDouble(txtCommissionRate.getText().trim()) / 100;
+            double commissionAmount = orderTotal * commissionRate;
+
+
+            AgentCommissionDTO dto =
+                    new AgentCommissionDTO(
+                            "AC" + System.nanoTime(),
+                            orderId,
+                            agent,
+                            commissionRate,
+                            commissionAmount,
+                            orderTotal,
+                            0,
+                            LocalDate.now().toString()
+                    );
+
+            boolean saved = commissionBO.saveCommission(dto);
+
+            if (saved) {
+                new Alert(Alert.AlertType.INFORMATION, "Agent commission saved successfully!").show();
+            } else {
+                new Alert(Alert.AlertType.ERROR, "Failed to save agent commission!").show();
+            }
+
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
 }

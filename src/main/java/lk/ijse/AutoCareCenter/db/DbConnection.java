@@ -148,6 +148,23 @@ public class DbConnection {
                 ")";
         connection.prepareStatement(loanItemTable).executeUpdate();
 
+        String agentCommissionTable =
+                "CREATE TABLE IF NOT EXISTS agent_commission (" +
+                        "id TEXT PRIMARY KEY, " +
+                        "order_id TEXT, " +
+                        "agent_name TEXT, " +
+                        "commission_rate REAL, " +
+                        "commission_amount REAL, " +
+                        "order_total REAL, " +
+                        "paid REAL DEFAULT 0, " +
+                        "created_date TEXT, " +
+                        "FOREIGN KEY(order_id) REFERENCES orders(orderId)" +
+                        ")";
+
+
+        connection.prepareStatement(agentCommissionTable).executeUpdate();
+
+
         System.out.println("✅ Tables created (if not exists)");
     }
 

@@ -162,9 +162,31 @@ public class OtherFormController {
 
         if (!validateForm()) return;
 
-        String barcode = txtBarcode.getText();
-        if (barcode == null || barcode.isBlank()) {
-            barcode = null; // DAO will auto generate
+        String barcode = txtBarcode.getText() == null
+                ? ""
+                : txtBarcode.getText().trim();
+
+        if (!barcode.isEmpty()) {
+            try {
+                MaterialDetailsDTO existing =
+                        materialDetailBO.findByBarcode(barcode);
+
+                if (existing != null) {
+                    new Alert(Alert.AlertType.WARNING,
+                            "This barcode already exists for material: "
+                                    + existing.getDescription()).show();
+                    return;
+                }
+
+            } catch (Exception e) {
+                new Alert(Alert.AlertType.ERROR,
+                        "Barcode check failed").show();
+                return;
+            }
+        }
+
+        if (barcode.isBlank()) {
+            barcode = null;
         }
 
         String code = lblId.getText();

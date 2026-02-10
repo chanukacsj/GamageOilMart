@@ -151,26 +151,49 @@ public class NutAndBoltFormController {
     @FXML
     void btnSaveOnAction(ActionEvent event) {
 
-        if (!isValid()) return;
+        if (!validateForm()) return;
 
-        String barcode = txtBarcode.getText();
-        if (barcode == null || barcode.isBlank()) {
-            barcode = null; // DAO will auto generate
+        String barcode = txtBarcode.getText() == null
+                ? ""
+                : txtBarcode.getText().trim();
+
+        if (!barcode.isEmpty()) {
+            try {
+                MaterialDetailsDTO existing =
+                        materialDetailBO.findByBarcode(barcode);
+
+                if (existing != null) {
+                    new Alert(Alert.AlertType.WARNING,
+                            "This barcode already exists for material: "
+                                    + existing.getDescription()).show();
+                    return;
+                }
+
+            } catch (Exception e) {
+                new Alert(Alert.AlertType.ERROR,
+                        "Barcode check failed").show();
+                return;
+            }
         }
+
+        if (barcode.isBlank()) {
+            barcode = null;
+        }
+
 
         MaterialDetailsDTO dto = new MaterialDetailsDTO(
                 lblId.getText(),
                 cmbSupId.getValue() != null ? cmbSupId.getValue().getId() : null,
                 txtDescription.getText(),
-                Double.parseDouble(txtUnitPrice.getText()),
-                Integer.parseInt(txtQtyOnHand.getText()),
+                Double.parseDouble(txtUnitPrice.getText().trim()),
+                Integer.parseInt(txtQtyOnHand.getText().trim()),
                 "Nut & Bolt",
                 txtBrand.getText(),
                 LocalDate.now().toString(),
                 "Active",
                 barcode,
-                Double.parseDouble(txtUnitCost.getText()),
-                Double.parseDouble(txtWholesalePrice.getText())
+                Double.parseDouble(txtUnitCost.getText().trim()),
+                Double.parseDouble(txtWholesalePrice.getText().trim())
         );
 
         try {
@@ -187,21 +210,22 @@ public class NutAndBoltFormController {
 
     @FXML
     void btnUpdateOnAction(ActionEvent event) {
-        if (!isValid()) return;
+        if (!validateForm()) return;
+
 
         MaterialDetailsDTO dto = new MaterialDetailsDTO(
                 lblId.getText(),
                 cmbSupId.getValue() != null ? cmbSupId.getValue().getId() : null,
                 txtDescription.getText(),
-                Double.parseDouble(txtUnitPrice.getText()),
-                Integer.parseInt(txtQtyOnHand.getText()),
+                Double.parseDouble(txtUnitPrice.getText().trim()),
+                Integer.parseInt(txtQtyOnHand.getText().trim()),
                 "Nut & Bolt",
                 txtBrand.getText(),
                 LocalDate.now().toString(),
                 "Active",
                 txtBarcode.getText(),
-                Double.parseDouble(txtUnitCost.getText()),
-                Double.parseDouble(txtWholesalePrice.getText())
+                Double.parseDouble(txtUnitCost.getText().trim()),
+                Double.parseDouble(txtWholesalePrice.getText().trim())
         );
 
         try {
@@ -433,5 +457,67 @@ public class NutAndBoltFormController {
             new Alert(Alert.AlertType.ERROR,
                     "Barcode print failed!").show();
         }
+    }
+    private boolean validateForm() {
+
+        if (cmbSupId.getValue() == null) {
+            new Alert(Alert.AlertType.WARNING, "Please select a supplier").show();
+            return false;
+        }
+
+        if (txtDescription.getText().isBlank()) {
+            new Alert(Alert.AlertType.WARNING, "Description is required").show();
+            txtDescription.requestFocus();
+            return false;
+        }
+
+        if (txtBrand.getText().isBlank()) {
+            new Alert(Alert.AlertType.WARNING, "Brand is required").show();
+            txtBrand.requestFocus();
+            return false;
+        }
+
+        if (txtUnitPrice.getText().isBlank()) {
+            new Alert(Alert.AlertType.WARNING, "Unit Price is required").show();
+            txtUnitPrice.requestFocus();
+            return false;
+        }
+
+        if (txtQtyOnHand.getText().isBlank()) {
+            new Alert(Alert.AlertType.WARNING, "Quantity is required").show();
+            txtQtyOnHand.requestFocus();
+            return false;
+        }
+
+        if (txtUnitCost.getText().isBlank()) {
+            new Alert(Alert.AlertType.WARNING, "Unit Cost is required").show();
+            txtUnitCost.requestFocus();
+            return false;
+        }
+
+        if (txtWholesalePrice.getText().isBlank()) {
+            new Alert(Alert.AlertType.WARNING, "Wholesale Price is required").show();
+            txtWholesalePrice.requestFocus();
+            return false;
+        }
+
+        try {
+            double price = Double.parseDouble(txtUnitPrice.getText().trim());
+            double cost = Double.parseDouble(txtUnitCost.getText().trim());
+            double wholesale = Double.parseDouble(txtWholesalePrice.getText().trim());
+            int qty = Integer.parseInt(txtQtyOnHand.getText().trim());
+
+            if (price < 0 || cost < 0 || wholesale < 0 || qty < 0) {
+                new Alert(Alert.AlertType.WARNING, "Values cannot be negative").show();
+                return false;
+            }
+
+        } catch (NumberFormatException e) {
+            new Alert(Alert.AlertType.ERROR,
+                    "Price / Qty fields must be valid numbers").show();
+            return false;
+        }
+
+        return true;
     }
 }

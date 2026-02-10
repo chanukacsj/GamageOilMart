@@ -44,6 +44,9 @@ public class SpareFormController {
     private JFXTextField txtDescription, txtUnitCost,txtWholesalePrice, txtUnitPrice, txtQtyOnHand, txtBrand, txtSearchDescription;
 
     @FXML
+    private JFXTextField txtBarcode;
+
+    @FXML
     private Label lblId;
 
     @FXML
@@ -135,6 +138,8 @@ public class SpareFormController {
         txtBrand.setText(tm.getBrand());
         txtUnitCost.setText(String.valueOf(tm.getUnitCost()));
         txtWholesalePrice.setText(String.valueOf(tm.getWholesalePrice()));
+        txtBarcode.setText(tm.getBarcode());
+
 
         for (SupplierDTO s : cmbSupId.getItems()) {
             if (s.getId().equals(tm.getSupId())) {
@@ -146,29 +151,62 @@ public class SpareFormController {
 
     @FXML
     void btnSaveOnAction(ActionEvent event) {
-        if (!isValid()) return;
+
+        if (!validateForm()) return;
+
+        String barcode = txtBarcode.getText() == null
+                ? ""
+                : txtBarcode.getText().trim();
+
+        if (!barcode.isEmpty()) {
+            try {
+                MaterialDetailsDTO existing =
+                        materialDetailBO.findByBarcode(barcode);
+
+                if (existing != null) {
+                    new Alert(Alert.AlertType.WARNING,
+                            "This barcode already exists for material: "
+                                    + existing.getDescription()).show();
+                    return;
+                }
+
+            } catch (Exception e) {
+                new Alert(Alert.AlertType.ERROR,
+                        "Barcode check failed").show();
+                return;
+            }
+        }
+
+        if (barcode.isBlank()) {
+            barcode = null;
+        }
 
         MaterialDetailsDTO dto = new MaterialDetailsDTO(
                 lblId.getText(),
                 cmbSupId.getValue() != null ? cmbSupId.getValue().getId() : null,
-                txtDescription.getText(),
-                Double.parseDouble(txtUnitPrice.getText()),
-                Integer.parseInt(txtQtyOnHand.getText()),
+                txtDescription.getText().trim(),
+                Double.parseDouble(txtUnitPrice.getText().trim()),
+                Integer.parseInt(txtQtyOnHand.getText().trim()),
                 "Spare Parts",
-                txtBrand.getText(),
+                txtBrand.getText().trim(),
                 LocalDate.now().toString(),
                 "Active",
-                Double.parseDouble(txtUnitCost.getText()),
-                Double.parseDouble(txtWholesalePrice.getText())
+                barcode,
+                Double.parseDouble(txtUnitCost.getText().trim()),
+                Double.parseDouble(txtWholesalePrice.getText().trim())
         );
 
         try {
             if (materialDetailBO.save(dto)) {
-                new Alert(Alert.AlertType.INFORMATION, "Spare Part Saved!").show();
+                new Alert(Alert.AlertType.INFORMATION,
+                        "Saved successfully").show();
+
                 loadAllSpareParts();
                 clearFields();
                 loadNextId();
+                txtBarcode.setEditable(true);
             }
+
         } catch (Exception e) {
             new Alert(Alert.AlertType.ERROR, e.getMessage()).show();
         }
@@ -176,20 +214,22 @@ public class SpareFormController {
 
     @FXML
     void btnUpdateOnAction(ActionEvent event) {
-        if (!isValid()) return;
+        if (!validateForm()) return;
+
 
         MaterialDetailsDTO dto = new MaterialDetailsDTO(
                 lblId.getText(),
                 cmbSupId.getValue() != null ? cmbSupId.getValue().getId() : null,
                 txtDescription.getText(),
-                Double.parseDouble(txtUnitPrice.getText()),
-                Integer.parseInt(txtQtyOnHand.getText()),
+                Double.parseDouble(txtUnitPrice.getText().trim()),
+                Integer.parseInt(txtQtyOnHand.getText().trim()),
                 "Spare Parts",
                 txtBrand.getText(),
                 LocalDate.now().toString(),
                 "Active",
-                Double.parseDouble(txtUnitCost.getText()),
-                Double.parseDouble(txtWholesalePrice.getText())
+                txtBarcode.getText(),
+                Double.parseDouble(txtUnitCost.getText().trim()),
+                Double.parseDouble(txtWholesalePrice.getText().trim())
         );
 
         try {
@@ -258,6 +298,8 @@ public class SpareFormController {
         loadNextId();
         txtUnitCost.clear();
         txtWholesalePrice.clear();
+        txtBarcode.clear();
+        txtBarcode.setEditable(true);
     }
 
     private void loadSuppliers() {
@@ -291,8 +333,12 @@ public class SpareFormController {
         Platform.runLater(() -> {
             keyHandler = event -> {
                 if (event.getCode() == KeyCode.ENTER) {
-                    btnSaveOnAction(new ActionEvent());
-                } else if (event.getCode() == KeyCode.DELETE) {
+
+                    if (!txtBarcode.isFocused()) {
+                        btnSaveOnAction(new ActionEvent());
+                    }
+                }
+                else if (event.getCode() == KeyCode.DELETE) {
                     btnDeleteOnAction(new ActionEvent());
                 }
             };
@@ -301,6 +347,11 @@ public class SpareFormController {
     }
 
     private boolean isValid() {
+//        if (txtBarcode.getText().isEmpty()) {
+//            new Alert(Alert.AlertType.WARNING,
+//                    "Please scan barcode first!").show();
+//            return false;
+//        }
         return Regex.setTextColor(lk.ijse.AutoCareCenter.Util.TextField.UNITPRICE, txtUnitPrice)
                 && Regex.setTextColor(lk.ijse.AutoCareCenter.Util.TextField.UNITPRICE, txtQtyOnHand);
     }
@@ -376,4 +427,128 @@ public class SpareFormController {
                     "Barcode print failed!").show();
         }
     }
+    @FXML
+    void txtBarcodeOnAction() {
+
+        String barcode = txtBarcode.getText().trim();
+        if (barcode.isEmpty()) return;
+
+        try {
+            MaterialDetailsDTO material =
+                    materialDetailBO.findByBarcode(barcode);
+
+            if (material != null) {
+                // ✅ Already exists → auto fill
+                loadMaterialToForm(material);
+
+                new Alert(Alert.AlertType.INFORMATION,
+                        "Existing material loaded").show();
+
+            } else {
+                // ❌ Not exists → new material mode
+                prepareNewMaterial(barcode);
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            new Alert(Alert.AlertType.ERROR,
+                    "Barcode check failed").show();
+        }
+    }
+
+    private void loadMaterialToForm(MaterialDetailsDTO dto) {
+
+        lblId.setText(dto.getCode());
+        txtDescription.setText(dto.getDescription());
+        txtUnitPrice.setText(String.valueOf(dto.getUnitPrice()));
+        txtQtyOnHand.setText(String.valueOf(dto.getQtyOnHand()));
+        txtBrand.setText(dto.getBrand());
+        txtUnitCost.setText(String.valueOf(dto.getUnitCost()));
+        txtWholesalePrice.setText(String.valueOf(dto.getWholesalePrice()));
+
+        for (SupplierDTO s : cmbSupId.getItems()) {
+            if (s.getId().equals(dto.getSupId())) {
+                cmbSupId.setValue(s);
+                break;
+            }
+        }
+    }
+    private void prepareNewMaterial(String barcode) {
+
+        clearFields();
+        loadNextId();
+
+        // barcode lock
+        txtBarcode.setText(barcode);
+        txtBarcode.setEditable(false);
+
+        txtDescription.requestFocus();
+
+        new Alert(Alert.AlertType.INFORMATION,
+                "New item — enter name & prices and Save").show();
+    }
+
+    private boolean validateForm() {
+
+        if (cmbSupId.getValue() == null) {
+            new Alert(Alert.AlertType.WARNING, "Please select a supplier").show();
+            return false;
+        }
+
+        if (txtDescription.getText().isBlank()) {
+            new Alert(Alert.AlertType.WARNING, "Description is required").show();
+            txtDescription.requestFocus();
+            return false;
+        }
+
+        if (txtBrand.getText().isBlank()) {
+            new Alert(Alert.AlertType.WARNING, "Brand is required").show();
+            txtBrand.requestFocus();
+            return false;
+        }
+
+        if (txtUnitPrice.getText().isBlank()) {
+            new Alert(Alert.AlertType.WARNING, "Unit Price is required").show();
+            txtUnitPrice.requestFocus();
+            return false;
+        }
+
+        if (txtQtyOnHand.getText().isBlank()) {
+            new Alert(Alert.AlertType.WARNING, "Quantity is required").show();
+            txtQtyOnHand.requestFocus();
+            return false;
+        }
+
+        if (txtUnitCost.getText().isBlank()) {
+            new Alert(Alert.AlertType.WARNING, "Unit Cost is required").show();
+            txtUnitCost.requestFocus();
+            return false;
+        }
+
+        if (txtWholesalePrice.getText().isBlank()) {
+            new Alert(Alert.AlertType.WARNING, "Wholesale Price is required").show();
+            txtWholesalePrice.requestFocus();
+            return false;
+        }
+
+        try {
+            double price = Double.parseDouble(txtUnitPrice.getText().trim());
+            double cost = Double.parseDouble(txtUnitCost.getText().trim());
+            double wholesale = Double.parseDouble(txtWholesalePrice.getText().trim());
+            int qty = Integer.parseInt(txtQtyOnHand.getText().trim());
+
+            if (price < 0 || cost < 0 || wholesale < 0 || qty < 0) {
+                new Alert(Alert.AlertType.WARNING, "Values cannot be negative").show();
+                return false;
+            }
+
+        } catch (NumberFormatException e) {
+            new Alert(Alert.AlertType.ERROR,
+                    "Price / Qty fields must be valid numbers").show();
+            return false;
+        }
+
+        return true;
+    }
+
 }
