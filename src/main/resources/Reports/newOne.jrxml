@@ -74,6 +74,7 @@
 		<property name="com.jaspersoft.studio.field.label" value="qtyOnHand"/>
 		<property name="com.jaspersoft.studio.field.tree.path" value="material_details"/>
 	</field>
+	<field name="discount" class="java.lang.String"/>
 	<background>
 		<band splitType="Stretch"/>
 	</background>
@@ -91,16 +92,16 @@
 				<text><![CDATA[Gamage Oil Mart]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="163" y="24" width="54" height="14" uuid="bf5961ed-7528-419b-a557-dbc44d63a1c5"/>
+				<reportElement x="131" y="23" width="54" height="14" uuid="bf5961ed-7528-419b-a557-dbc44d63a1c5"/>
 				<textElement>
 					<font size="8"/>
 				</textElement>
-				<text><![CDATA[041 - 1212123]]></text>
+				<text><![CDATA[077 287 0101]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="166" y="35" width="54" height="14" uuid="4a30f272-246a-42ed-8cee-33c1ff92faa4"/>
+				<reportElement x="191" y="23" width="69" height="14" uuid="4a30f272-246a-42ed-8cee-33c1ff92faa4"/>
 				<textElement>
-					<font size="6"/>
+					<font size="8"/>
 				</textElement>
 				<text><![CDATA[Urawa,Rotumba]]></text>
 			</staticText>
@@ -256,12 +257,12 @@
 		</band>
 	</detail>
 	<columnFooter>
-		<band height="45" splitType="Stretch">
+		<band height="50" splitType="Stretch">
 			<line>
 				<reportElement x="-19" y="44" width="418" height="1" uuid="ec091429-a472-4ea4-958b-3ec39dd4918f"/>
 			</line>
 			<staticText>
-				<reportElement x="0" y="23" width="81" height="13" uuid="f49df75c-f330-473b-8aec-bb6f3a73a9e7"/>
+				<reportElement x="0" y="10" width="81" height="13" uuid="f49df75c-f330-473b-8aec-bb6f3a73a9e7"/>
 				<textElement textAlignment="Center">
 					<font size="9"/>
 				</textElement>
@@ -279,8 +280,19 @@
 				<textFieldExpression><![CDATA[$P{nettotal}]]></textFieldExpression>
 			</textField>
 			<textField>
-				<reportElement x="75" y="23" width="90" height="20" uuid="f7bb9131-a317-4d02-ab71-f279b7cff6b5"/>
+				<reportElement x="75" y="10" width="90" height="20" uuid="f7bb9131-a317-4d02-ab71-f279b7cff6b5"/>
 				<textFieldExpression><![CDATA[$P{ServiceCharge}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="1" y="27" width="81" height="13" uuid="f3871afe-ef76-4228-9de1-1835eb09325b"/>
+				<textElement textAlignment="Center">
+					<font size="9"/>
+				</textElement>
+				<text><![CDATA[Discount :]]></text>
+			</staticText>
+			<textField>
+				<reportElement x="75" y="26" width="90" height="20" uuid="209f1b7b-c468-4f3d-9f15-b49503949f96"/>
+				<textFieldExpression><![CDATA[$F{discount}]]></textFieldExpression>
 			</textField>
 		</band>
 	</columnFooter>
