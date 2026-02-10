@@ -48,7 +48,7 @@ public class LoginFormController {
 
         ResultSet resultSet = pstm.executeQuery();
         if (resultSet.next()) {
-            String dbPw = resultSet.getString("password"); // column name safer than index
+            String dbPw = resultSet.getString("password");
 
             if (dbPw.equals(pw)) {
                 navigateToTheDashboard();
@@ -56,7 +56,7 @@ public class LoginFormController {
                 new Alert(Alert.AlertType.ERROR, "Password is incorrect!").show();
             }
         } else {
-            new Alert(Alert.AlertType.INFORMATION, "User ID not found!").show();
+            new Alert(Alert.AlertType.INFORMATION, "User not found!").show();
         }
     }
 
@@ -86,15 +86,20 @@ public class LoginFormController {
 
     }
     public boolean isValid() {
-        if (!Regex.setTextColor(lk.ijse.AutoCareCenter.Util.TextField.USERNAME, (JFXTextField) txtUserId)) return false;
+        if (txtUserId.getText().trim().isEmpty()) {
+            new Alert(Alert.AlertType.WARNING, "User ID cannot be empty!").show();
+            txtUserId.requestFocus();
+            return false;
+        }
+
+        if (txtPassword.getText().trim().isEmpty()) {
+            new Alert(Alert.AlertType.WARNING, "Password cannot be empty!").show();
+            txtPassword.requestFocus();
+            return false;
+        }
+
         return true;
     }
 
-    public void userNameKey(KeyEvent keyEvent) {
-        Regex.setTextColor(lk.ijse.AutoCareCenter.Util.TextField.USERNAME, (JFXTextField) txtUserId);
-    }
 
-    public void passwordKey(KeyEvent keyEvent) {
-        Regex.setTextColor(lk.ijse.AutoCareCenter.Util.TextField.PASSWORD, (JFXTextField) txtPassword);
-    }
 }

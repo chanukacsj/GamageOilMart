@@ -50,7 +50,7 @@ public class RegistrationFormController {
             pstm.setString(2, pw);
 
             if (pstm.executeUpdate() > 0) {
-                new Alert(Alert.AlertType.CONFIRMATION, "User saved!").show();
+                new Alert(Alert.AlertType.CONFIRMATION, "User registered successfully!").show();
                 navigateToTheDashboard();
             }
 
@@ -85,10 +85,21 @@ public class RegistrationFormController {
     }
 
     public boolean isValid() {
-        if (!Regex.setTextColor(lk.ijse.AutoCareCenter.Util.TextField.USERNAME, txtUserName)) return false;
-        if (!Regex.setTextColor(lk.ijse.AutoCareCenter.Util.TextField.PASSWORD, txtPw)) return false;
+        if (txtUserName.getText().trim().isEmpty()) {
+            new Alert(Alert.AlertType.WARNING, "Username cannot be empty!").show();
+            txtUserName.requestFocus();
+            return false;
+        }
+
+        if (txtPw.getText().trim().isEmpty()) {
+            new Alert(Alert.AlertType.WARNING, "Password cannot be empty!").show();
+            txtPw.requestFocus();
+            return false;
+        }
+
         return true;
     }
+
 
     public void userNameKey(KeyEvent keyEvent) {
         Regex.setTextColor(lk.ijse.AutoCareCenter.Util.TextField.USERNAME, txtUserName);
