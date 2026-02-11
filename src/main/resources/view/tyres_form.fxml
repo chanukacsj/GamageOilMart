@@ -2,8 +2,6 @@
 
 <?import com.jfoenix.controls.JFXButton?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.image.Image?>
-<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.AnchorPane?>
 <?import javafx.scene.shape.Line?>
 <?import javafx.scene.shape.Rectangle?>
@@ -26,25 +24,5 @@
       <JFXButton buttonType="RAISED" contentDisplay="RIGHT" layoutX="521.0" layoutY="288.0" onAction="#btnTubeOnAction" prefHeight="55.0" prefWidth="200.0" styleClass="filter-button" text="  Tube" />
       <JFXButton buttonType="RAISED" contentDisplay="RIGHT" layoutX="291.0" layoutY="388.0" onAction="#btnBatteryOnAction" prefHeight="55.0" prefWidth="200.0" styleClass="nut-button" text="  Battery" />
       <JFXButton buttonType="RAISED" contentDisplay="RIGHT" layoutX="521.0" layoutY="388.0" onAction="#btnSpareOnAction" prefHeight="55.0" prefWidth="200.0" styleClass="other-button" text="    Spare Parts" />
-      <ImageView fitHeight="22.0" fitWidth="22.0" layoutX="531.0" layoutY="303.0" pickOnBounds="true" preserveRatio="true">
-         <image>
-            <Image url="@../asserts/icons8-add-50.png" />
-         </image>
-      </ImageView>
-      <ImageView fitHeight="22.0" fitWidth="22.0" layoutX="301.0" layoutY="403.0" pickOnBounds="true" preserveRatio="true">
-         <image>
-            <Image url="@../asserts/icons8-add-50.png" />
-         </image>
-      </ImageView>
-      <ImageView fitHeight="22.0" fitWidth="22.0" layoutX="531.0" layoutY="403.0" pickOnBounds="true" preserveRatio="true">
-         <image>
-            <Image url="@../asserts/icons8-add-50.png" />
-         </image>
-      </ImageView>
-      <ImageView fitHeight="22.0" fitWidth="22.0" layoutX="301.0" layoutY="303.0" pickOnBounds="true" preserveRatio="true">
-         <image>
-            <Image url="@../asserts/icons8-add-50.png" />
-         </image>
-      </ImageView>
    </children>
 </AnchorPane>

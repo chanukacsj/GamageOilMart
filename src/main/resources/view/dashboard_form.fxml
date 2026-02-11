@@ -11,6 +11,7 @@
 <?import javafx.scene.layout.Pane?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.shape.Rectangle?>
+<?import javafx.scene.text.Font?>
 <?import javafx.scene.text.Text?>
 
 <AnchorPane fx:id="rootNode" prefHeight="700" prefWidth="1240" stylesheets="@../css/dashboard.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="lk.ijse.AutoCareCenter.controller.DashboardFormController">
@@ -69,15 +70,18 @@
             <!-- ===== SUMMARY CARDS ===== -->
             <Rectangle arcHeight="15" arcWidth="15" height="110" layoutX="40" layoutY="80" styleClass="card" width="200" />
             <Label layoutX="60" layoutY="100" styleClass="card-title" text="Today Income" />
-            <Label fx:id="lblTodayIncome" layoutX="60" layoutY="140" styleClass="card-value" text="Rs. 0.00" />
+            <Label fx:id="lblTodayIncome" layoutX="60" layoutY="140" prefHeight="20.0" prefWidth="180" styleClass="card-value" text="Rs. 0.00" wrapText="true">
+            <font>
+               <Font size="8.0" />
+            </font></Label>
 
             <Rectangle arcHeight="15" arcWidth="15" height="110" layoutX="260" layoutY="80" styleClass="card" width="200" />
             <Label layoutX="280" layoutY="100" styleClass="card-title" text="Monthly Income" />
-            <Label fx:id="lblMonthlyIncome" layoutX="280" layoutY="140" styleClass="card-value" text="Rs. 0.00" />
+            <Label fx:id="lblMonthlyIncome" layoutX="280" layoutY="140" prefWidth="180" styleClass="card-value" text="Rs. 0.00" wrapText="true" />
 
             <Rectangle arcHeight="15" arcWidth="15" height="110" layoutX="480" layoutY="80" styleClass="card" width="200" />
             <Label layoutX="500" layoutY="100" styleClass="card-title" text="Yearly Income" />
-            <Label fx:id="lblYearlyIncome" layoutX="500" layoutY="140" styleClass="card-value" text="Rs. 0.00" />
+            <Label fx:id="lblYearlyIncome" layoutX="500" layoutY="140" prefWidth="180" styleClass="card-value" text="Rs. 0.00" wrapText="true" />
 
             <!-- ===== CHART ===== -->
             <BarChart fx:id="incomeChart" layoutX="40" layoutY="230" prefHeight="350" prefWidth="700" title="Income Summary">
@@ -92,11 +96,11 @@
             </BarChart>
 
             <!-- CHART BUTTONS -->
-            <JFXButton layoutX="760" layoutY="260" onAction="#loadDaily" prefWidth="140" styleClass="secondary-btn" text="Daily" />
+            <JFXButton layoutX="807.0" layoutY="318.0" onAction="#loadDaily" prefWidth="140" styleClass="secondary-btn" text="Daily" />
 
-            <JFXButton layoutX="760" layoutY="320" onAction="#loadMonthly" prefWidth="140" styleClass="secondary-btn" text="Monthly" />
+            <JFXButton layoutX="807.0" layoutY="378.0" onAction="#loadMonthly" prefWidth="140" styleClass="secondary-btn" text="Monthly" />
 
-            <JFXButton layoutX="760" layoutY="380" onAction="#loadYearly" prefWidth="140" styleClass="secondary-btn" text="Yearly" />
+            <JFXButton layoutX="807.0" layoutY="438.0" onAction="#loadYearly" prefWidth="140" styleClass="secondary-btn" text="Yearly" />
 
         </AnchorPane>
     </AnchorPane>

@@ -58,6 +58,14 @@ public class DashboardFormController {
     @FXML
     public AnchorPane rootNode;
     @FXML
+    private Label lblTodayIncome;
+
+    @FXML
+    private Label lblMonthlyIncome;
+
+    @FXML
+    private Label lblYearlyIncome;
+    @FXML
     public Label lblCustomerCount;
     @FXML
     private Label lblBookingCount;
@@ -82,10 +90,9 @@ public class DashboardFormController {
 
 
     public void initialize() {
-       // setCellValueFactory();
-      //  loadAllRepair();
         loadMonthlyIncome();
         initClock();
+        loadSummaryCards();
 //        try {
 //            customerCount = getCustomerCount();
 //            ordersCount = getOrdersCount();
@@ -103,15 +110,6 @@ public class DashboardFormController {
 
     }
 
-//    private void setCellValueFactory() {
-//        colRepId.setCellValueFactory(new PropertyValueFactory<>("rId"));
-//        colStart.setCellValueFactory(new PropertyValueFactory<>("startTime"));
-//        colEndTime.setCellValueFactory(new PropertyValueFactory<>("endTime"));
-//        colDescription.setCellValueFactory(new PropertyValueFactory<>("description"));
-//        colEmployeeId.setCellValueFactory(new PropertyValueFactory<>("empId"));
-//        colVehicleId.setCellValueFactory(new PropertyValueFactory<>("vId"));
-//    }
-
     private void initClock() {
         Timeline clock = new Timeline(new KeyFrame(Duration.ZERO, e -> {
             DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd        HH:mm:ss");
@@ -121,19 +119,60 @@ public class DashboardFormController {
         clock.play();
     }
 
-    private void setCustomerCount(int customerCount) {
+    private void loadSummaryCards() {
 
-        lblCustomerCount.setText(String.valueOf(customerCount));
+        try {
+            Connection con = DbConnection.getInstance().getConnection();
+
+            // ===== TODAY =====
+            String todaySql =
+                    "SELECT SUM((unitPrice*qty)+service_charge-discount) " +
+                            "FROM payment WHERE date(date)=date('now')";
+
+
+            PreparedStatement pst1 = con.prepareStatement(todaySql);
+            ResultSet rs1 = pst1.executeQuery();
+            double today = rs1.next() ? rs1.getDouble(1) : 0;
+
+
+            // ===== MONTH =====
+            String monthSql =
+                    "SELECT SUM((unitPrice*qty)+service_charge-discount) " +
+                            "FROM payment " +
+                            "WHERE strftime('%Y-%m',date)=strftime('%Y-%m','now')";
+
+
+            PreparedStatement pst2 = con.prepareStatement(monthSql);
+            ResultSet rs2 = pst2.executeQuery();
+            double month = rs2.next() ? rs2.getDouble(1) : 0;
+
+
+            // ===== YEAR =====
+            String yearSql =
+                    "SELECT SUM((unitPrice*qty)+service_charge-discount) " +
+                            "FROM payment " +
+                            "WHERE strftime('%Y',date)=strftime('%Y','now')";
+
+
+            PreparedStatement pst3 = con.prepareStatement(yearSql);
+            ResultSet rs3 = pst3.executeQuery();
+            double year = rs3.next() ? rs3.getDouble(1) : 0;
+
+
+            // ===== SET UI =====
+            lblTodayIncome.setText("Rs. " + String.format("%.2f", today));
+            lblMonthlyIncome.setText("Rs. " + String.format("%.2f", month));
+            lblYearlyIncome.setText("Rs. " + String.format("%.2f", year));
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
+
 
     private void setOrdersCount(int ordersCount) {
 
         lblOrdersCount.setText(String.valueOf(ordersCount));
-    }
-
-    private void setBookingCount(int bookingCount) {
-
-        lblBookingCount.setText(String.valueOf(bookingCount));
     }
 
     private void setMaterialCount(int materialCount) {
@@ -184,22 +223,6 @@ public class DashboardFormController {
         setUi("orders_form.fxml");
     }
 
-    public void btnBookingOnAction() throws IOException {
-        setUi("booking_form.fxml");
-    }
-
-    public void btnVehicleOnAction() throws IOException {
-        setUi("vehicle_form.fxml");
-    }
-
-    public void btnEmployeeOnAction() throws IOException {
-        setUi("Employee_form.fxml");
-    }
-
-    public void btnSalaryOnAction() throws IOException {
-        setUi("salary_form.fxml");
-    }
-
     public void btnSupplierOnAction() throws IOException {
         setUi("supplier_form.fxml");
     }
@@ -207,12 +230,6 @@ public class DashboardFormController {
     public void btnMaterialsOnAction() throws IOException {
         setUi("material_form.fxml");
     }
-
-
-    public void btnRepairOnAction() throws IOException {
-        setUi("repair_form.fxml");
-    }
-
     public void exit(ActionEvent actionEvent) throws IOException {
 
         AnchorPane rootNode = FXMLLoader.load(this.getClass().getResource("/view/login_form.fxml"));
@@ -222,29 +239,6 @@ public class DashboardFormController {
         stage.setScene(scene);
         stage.setTitle("Login Form");
     }
-
-//    public void loadAllRepair() {
-//        ObservableList<RepairTm> repairList = FXCollections.observableArrayList();
-//
-//        try {
-//            ArrayList<Repair> repairsList = repairDAO.loadAll();
-//            for (Repair repairDTO : repairsList) {
-//                repairList.add(new RepairTm(
-//                        repairDTO.getRId(),
-//                        repairDTO.getStartTime(),
-//                        repairDTO.getEndTime(),
-//                        repairDTO.getDescription(),
-//                        repairDTO.getEmpId(),
-//                        repairDTO.getVId()
-//                ));
-//            }
-//        } catch (SQLException e) {
-//            e.printStackTrace();
-//        } catch (ClassNotFoundException e) {
-//            throw new RuntimeException(e);
-//        }
-//        tblPay.setItems(repairList);
-//    }
 
     public void btnHomeOnAction(ActionEvent actionEvent) throws IOException {
         AnchorPane rootNode = FXMLLoader.load(this.getClass().getResource("/view/dashboard_form.fxml"));

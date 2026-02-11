@@ -187,7 +187,8 @@ public class OrdersFormController {
         loadMaterialDescriptions();
         cmbPaymentMethod.getItems().addAll(
                 "CASH",
-                "CHEQUE"
+                "CHEQUE",
+                "CARD"
         );
 
         chequePane.setVisible(false);
@@ -275,7 +276,7 @@ public class OrdersFormController {
                 case F3:
                     cmbPaymentMethod.setValue("CHEQUE");
                     break;
-                case SHIFT:
+                case F4:
                     try {
                         btnPlaceOrderOnAction(new ActionEvent());
                     } catch (Exception ex) {
@@ -516,7 +517,7 @@ public class OrdersFormController {
             discountAmount = totalBeforeDiscount;
         }
 
-        lblDiscountAmount.setText(String.format("%.2f", discountAmount));
+      //  lblDiscountAmount.setText(String.format("%.2f", discountAmount));
 
         double finalTotal = totalBeforeDiscount - discountAmount;
         lblNetTotal.setText(String.format("%.2f", finalTotal));
@@ -529,6 +530,11 @@ public class OrdersFormController {
         if (tblOrderCart.getItems().isEmpty()) {
             new Alert(Alert.AlertType.WARNING,
                     "Cart is empty! Please add items before placing an order.").show();
+            return;
+        }
+        if (cmbPaymentMethod.getValue() == null) {
+            new Alert(Alert.AlertType.WARNING,
+                    "Select payment method!").show();
             return;
         }
 
@@ -552,10 +558,12 @@ public class OrdersFormController {
 
 
         String paymentId;
+        String method = cmbPaymentMethod.getValue();
         try {
             paymentId = saveOrder(
                     orderId,
                     date,
+                    method,
                     tblOrderCart.getItems().stream()
                             .map(tm -> new OrderDetailsDTO(
                                     orderId,
@@ -610,8 +618,8 @@ public class OrdersFormController {
         }
     }
 
-    public String saveOrder(String orderId, Date date, List<OrderDetailsDTO> orderDetails) throws SQLException, ClassNotFoundException {
-        OrdersDTO orderDTO = new OrdersDTO(orderId, date, orderDetails);
+    public String saveOrder(String orderId, Date date,String paymentMethod, List<OrderDetailsDTO> orderDetails) throws SQLException, ClassNotFoundException {
+        OrdersDTO orderDTO = new OrdersDTO(orderId, date, orderDetails,paymentMethod);
         return purchaseOrderBO.saveOrder(orderDTO);
     }
 
@@ -747,7 +755,7 @@ public class OrdersFormController {
             data.put("nettotal", lblNetTotal.getText());
             data.put("ServiceCharge",
                     txtServiceCharge.getText().isEmpty() ? "0.00" : txtServiceCharge.getText());
-            data.put("discount", lblDiscountAmount.getText());
+            data.put("discount", txtDiscount.getText());
             JasperPrint jasperPrint =
                     JasperFillManager.fillReport(
                             jasperReport,

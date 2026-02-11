@@ -14,7 +14,5 @@ public class OrdersDTO {
     private String orderId;
     private Date date;
     List<OrderDetailsDTO> orderDetails;
-
-
-
+    private String paymentMethod;
 }

@@ -31,27 +31,59 @@
 }
 
 /* Oil button */
-#btnOil {
-    -fx-background-color: #27ae60;
-    -fx-background-radius: 10;
-    -fx-text-fill: white;
-    -fx-font-weight: bold;
-    -fx-font-size: 22px;
-}
+/*#btnOil {*/
+/*    -fx-background-color: #27ae60;*/
+/*    -fx-background-radius: 10;*/
+/*    -fx-text-fill: white;*/
+/*    -fx-font-weight: bold;*/
+/*    -fx-font-size: 22px;*/
+/*}*/
 
-#btnOil:hover {
-    -fx-background-color: #2ecc71; /* Brighten on hover */
-}
+/*#btnOil:hover {*/
+/*    -fx-background-color: #2ecc71; !* Brighten on hover *!*/
+/*}*/
 
 /* Tyre button */
-#btnTyre {
-    -fx-background-color: #e67e22;
-    -fx-background-radius: 10;
+/*#btnTyre {*/
+/*    -fx-background-color: #e67e22;*/
+/*    -fx-background-radius: 10;*/
+/*    -fx-text-fill: white;*/
+/*    -fx-font-weight: bold;*/
+/*    -fx-font-size: 22px;*/
+/*}*/
+
+/*#btnTyre:hover {*/
+/*    -fx-background-color: #f39c12; !* Brighten on hover *!*/
+/*}*/
+
+/* ===== Secondary Chart Buttons ===== */
+.secondary-btn {
+    -fx-background-color: linear-gradient(to right, #3b82f6, #1d4ed8);
     -fx-text-fill: white;
+
+    -fx-font-size: 14px;
     -fx-font-weight: bold;
-    -fx-font-size: 22px;
+
+    -fx-background-radius: 22;
+    -fx-border-radius: 22;
+
+    -fx-padding: 10 0 10 0;
+    -fx-cursor: hand;
+
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.18), 8, 0, 0, 3);
 }
 
-#btnTyre:hover {
-    -fx-background-color: #f39c12; /* Brighten on hover */
+/* Hover */
+.secondary-btn:hover {
+    -fx-background-color: linear-gradient(to right, #2563eb, #1e40af);
+    -fx-scale-x: 1.05;
+    -fx-scale-y: 1.05;
+    -fx-effect: dropshadow(gaussian, rgba(29,78,216,0.45), 12, 0, 0, 4);
+}
+
+/* Press */
+.secondary-btn:pressed {
+    -fx-background-color: #1e3a8a;
+    -fx-scale-x: 0.97;
+    -fx-scale-y: 0.97;
 }

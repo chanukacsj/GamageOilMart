@@ -23,12 +23,12 @@
 }
 
 /* Grey */
-.secondary-btn {
+.secondary-btnP {
     -fx-background-color: #636e72;
     -fx-text-fill: white;
     -fx-background-radius: 10;
 }
 
-.secondary-btn:hover {
+.secondary-btnP:hover {
     -fx-background-color: #2d3436;
 }

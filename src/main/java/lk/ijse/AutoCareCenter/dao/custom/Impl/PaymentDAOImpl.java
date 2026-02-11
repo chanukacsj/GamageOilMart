@@ -34,7 +34,6 @@ public class PaymentDAOImpl implements PaymentDAO {
 
     @Override
     public boolean save(Payment DTO) throws SQLException, ClassNotFoundException {
-        System.out.println("save payment "+DTO);
         return SqlUtil.execute(
                 "INSERT INTO payment (id,orderId,code,qty,unitPrice,service_charge,total,description,date,discount) VALUES (?,?,?,?,?,?,?,?,?,?)",
                 DTO.getId(),

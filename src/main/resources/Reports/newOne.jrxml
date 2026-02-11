@@ -92,14 +92,14 @@
 				<text><![CDATA[Gamage Oil Mart]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="131" y="23" width="54" height="14" uuid="bf5961ed-7528-419b-a557-dbc44d63a1c5"/>
+				<reportElement x="131" y="25" width="54" height="14" uuid="bf5961ed-7528-419b-a557-dbc44d63a1c5"/>
 				<textElement>
 					<font size="8"/>
 				</textElement>
 				<text><![CDATA[077 287 0101]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="191" y="23" width="69" height="14" uuid="4a30f272-246a-42ed-8cee-33c1ff92faa4"/>
+				<reportElement x="191" y="25" width="69" height="14" uuid="4a30f272-246a-42ed-8cee-33c1ff92faa4"/>
 				<textElement>
 					<font size="8"/>
 				</textElement>
@@ -284,7 +284,7 @@
 				<textFieldExpression><![CDATA[$P{ServiceCharge}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="1" y="27" width="81" height="13" uuid="f3871afe-ef76-4228-9de1-1835eb09325b"/>
+				<reportElement x="12" y="27" width="81" height="13" uuid="f3871afe-ef76-4228-9de1-1835eb09325b"/>
 				<textElement textAlignment="Center">
 					<font size="9"/>
 				</textElement>

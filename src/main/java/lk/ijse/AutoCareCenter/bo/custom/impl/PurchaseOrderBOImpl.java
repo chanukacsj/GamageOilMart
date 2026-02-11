@@ -80,8 +80,7 @@ public class PurchaseOrderBOImpl implements PurchaseOrderBO {
                 materialDetails.setQtyOnHand(materialDetails.getQtyOnHand() - d.getQty());
 
                 //update item
-                System.out.println("update");
-                System.out.println(materialDetails.getWholesalePrice());
+
                 boolean b = materialDetailDAO.update(new MaterialDetails(materialDetails.getCode(), materialDetails.getSupId(), materialDetails.getDescription(), materialDetails.getUnitPrice(), materialDetails.getQtyOnHand(), materialDetails.getCategory(), materialDetails.getBrand(), materialDetails.getAddedDate(), materialDetails.getStatus(),materialDetails.getUnitCost(),materialDetails.getWholesalePrice()));
 
                 if (!b) {
@@ -101,7 +100,7 @@ public class PurchaseOrderBOImpl implements PurchaseOrderBO {
                         d.getUnitPrice(),
                         d.getService_charge(),
                         d.getTotal(),
-                        "ORDER PAYMENT",
+                        dto.getPaymentMethod(),
                         date,
                         d.getDiscount()
                         );

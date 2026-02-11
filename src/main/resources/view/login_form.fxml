@@ -55,19 +55,9 @@
 
          <JFXPasswordField fx:id="txtPassword" prefHeight="45" promptText="Password" />
 
-         <JFXButton
-                 text="LOGIN"
-                 onAction="#btnLoginOnAction"
-                 defaultButton="true"
-                 prefHeight="45"
-                 prefWidth="290"
-                 style="-fx-background-color:#141e30;
-           -fx-text-fill:white;
-           -fx-font-size:14;
-           -fx-font-weight:bold;
-           -fx-background-radius:20;">
+         <JFXButton defaultButton="true" onAction="#btnLoginOnAction" prefHeight="45" prefWidth="290" style="-fx-background-color:#141e30;            -fx-text-fill:white;            -fx-font-size:14;            -fx-font-weight:bold;            -fx-background-radius:20;" text="LOGIN">
             <cursor>
-               <Cursor fx:constant="HAND"/>
+               <Cursor fx:constant="HAND" />
             </cursor>
          </JFXButton>
 
@@ -75,6 +65,11 @@
          <Hyperlink onAction="#linkRegistrationOnAction" style="-fx-text-fill:#141e30;" text="Create new account" />
 
       </VBox>
+      <ImageView fitHeight="356.0" fitWidth="350.0">
+         <image>
+            <Image url="@../asserts/8153538-removebg-preview.png" />
+         </image>
+      </ImageView>
    </AnchorPane>
 
 </AnchorPane>

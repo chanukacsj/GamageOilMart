@@ -31,28 +31,6 @@
    <JFXButton fx:id="btnNut" buttonType="RAISED" contentDisplay="RIGHT" layoutX="297.0" layoutY="388.0" onAction="#btnNutOnAction" prefHeight="55.0" prefWidth="200.0" styleClass="nut-button" text="Nut &amp; Bolt" />
 
    <JFXButton fx:id="btnOther" buttonType="RAISED" contentDisplay="RIGHT" layoutX="527.0" layoutY="388.0" onAction="#btnOtherOnAction" prefHeight="55.0" prefWidth="200.0" styleClass="other-button" text="Other" />
-   <ImageView fitHeight="22.0" fitWidth="22.0" layoutX="537.0" layoutY="303.0" pickOnBounds="true" preserveRatio="true">
-      <image>
-         <Image url="@../asserts/icons8-add-50.png" />
-      </image>
-   </ImageView>
-
-   <ImageView fitHeight="22.0" fitWidth="22.0" layoutX="307.0" layoutY="403.0" pickOnBounds="true" preserveRatio="true">
-      <image>
-         <Image url="@../asserts/icons8-add-50.png" />
-      </image>
-   </ImageView>
-
-   <ImageView fitHeight="22.0" fitWidth="22.0" layoutX="537.0" layoutY="403.0" pickOnBounds="true" preserveRatio="true">
-      <image>
-         <Image url="@../asserts/icons8-add-50.png" />
-      </image>
-   </ImageView>
    <Label layoutX="359.0" layoutY="12.0" style="-fx-font-size: 30px; -fx-font-weight: bold;" text="Automotive Products" textFill="WHITE" />
-   <ImageView fitHeight="22.0" fitWidth="22.0" layoutX="307.0" layoutY="303.0" pickOnBounds="true" preserveRatio="true">
-      <image>
-         <Image url="@../asserts/icons8-add-50.png" />
-      </image>
-   </ImageView>
 
 </AnchorPane>
