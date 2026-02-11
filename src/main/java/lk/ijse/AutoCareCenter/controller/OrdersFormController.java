@@ -742,39 +742,78 @@ public class OrdersFormController {
         JasperViewer.viewReport(jasperPrint, false);
     }
 
-    private void printBill() {
-        try {
-            JasperDesign jasperDesign =
-                    JRXmlLoader.load("src/main/resources/Reports/newOne.jrxml");
 
-            JasperReport jasperReport =
-                    JasperCompileManager.compileReport(jasperDesign);
+//    private void printBill() {
+//        try {
+//            JasperDesign jasperDesign =
+//                    JRXmlLoader.load("src/main/resources/Reports/newOne.jrxml");
+//
+//            JasperReport jasperReport =
+//                    JasperCompileManager.compileReport(jasperDesign);
+//
+//            Map<String, Object> data = new HashMap<>();
+//            data.put("orderId", lblOrderId.getText());
+//            data.put("nettotal", lblNetTotal.getText());
+//            data.put("ServiceCharge",
+//                    txtServiceCharge.getText().isEmpty() ? "0.00" : txtServiceCharge.getText());
+//            data.put("discount", txtDiscount.getText());
+//            JasperPrint jasperPrint =
+//                    JasperFillManager.fillReport(
+//                            jasperReport,
+//                            data,
+//                            DbConnection.getInstance().getConnection()
+//                    );
+//
+//            // 🔥 AUTO VIEW
+//            JasperViewer.viewReport(jasperPrint, false);
+//
+//            // 🔥 AUTO PRINT (optional – uncomment if needed)
+//            // JasperPrintManager.printReport(jasperPrint, false);
+//
+//        } catch (Exception e) {
+//            e.printStackTrace();
+//            new Alert(Alert.AlertType.ERROR, "Bill print failed!").show();
+//        }
+//    }
 
-            Map<String, Object> data = new HashMap<>();
-            data.put("orderId", lblOrderId.getText());
-            data.put("nettotal", lblNetTotal.getText());
-            data.put("ServiceCharge",
-                    txtServiceCharge.getText().isEmpty() ? "0.00" : txtServiceCharge.getText());
-            data.put("discount", txtDiscount.getText());
-            JasperPrint jasperPrint =
-                    JasperFillManager.fillReport(
-                            jasperReport,
-                            data,
-                            DbConnection.getInstance().getConnection()
-                    );
+private void printBill() {
+    try {
+        JasperDesign jasperDesign =
+                JRXmlLoader.load("src/main/resources/Reports/newOne.jrxml");
 
-            // 🔥 AUTO VIEW
-            JasperViewer.viewReport(jasperPrint, false);
+        JasperReport jasperReport =
+                JasperCompileManager.compileReport(jasperDesign);
 
-            // 🔥 AUTO PRINT (optional – uncomment if needed)
-            // JasperPrintManager.printReport(jasperPrint, false);
+        Map<String, Object> data = new HashMap<>();
+        data.put("orderId", lblOrderId.getText());
+        data.put("nettotal", lblNetTotal.getText());
+        data.put("ServiceCharge",
+                txtServiceCharge.getText().isEmpty() ? "0.00" : txtServiceCharge.getText());
+        data.put("discount", lblDiscountAmount.getText());
 
-        } catch (Exception e) {
-            e.printStackTrace();
-            new Alert(Alert.AlertType.ERROR, "Bill print failed!").show();
-        }
+        JasperPrint jasperPrint =
+                JasperFillManager.fillReport(
+                        jasperReport,
+                        data,
+                        DbConnection.getInstance().getConnection()
+                );
+
+        // ✅ AUTO SAVE PDF
+        String filePath = System.getProperty("user.home")
+                + "/Desktop/Bill_" + lblOrderId.getText() + ".pdf";
+
+        JasperExportManager.exportReportToPdfFile(jasperPrint, filePath);
+
+        // ✅ AUTO PRINT DIRECT (no dialog)
+        JasperPrintManager.printReport(jasperPrint, false);
+
+        System.out.println("PDF saved + Printed");
+
+    } catch (Exception e) {
+        e.printStackTrace();
+        new Alert(Alert.AlertType.ERROR, "Bill print failed!").show();
     }
-
+}
 
     @FXML
     private void openLoanPayment() {
