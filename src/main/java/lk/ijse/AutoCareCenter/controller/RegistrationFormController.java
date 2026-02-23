@@ -42,9 +42,17 @@ public class RegistrationFormController {
 
     private void saveUser(String user_Name, String pw) {
         try {
-            String sql = "INSERT INTO users (username, password) VALUES (?, ?)";
-
             Connection connection = DbConnection.getInstance().getConnection();
+
+            String checkSql = "SELECT username FROM users WHERE username = ?";
+            PreparedStatement checkPstm = connection.prepareStatement(checkSql);
+            checkPstm.setString(1, user_Name);
+            if (checkPstm.executeQuery().next()) {
+                new Alert(Alert.AlertType.WARNING, "Username already exists!").show();
+                return;
+            }
+
+            String sql = "INSERT INTO users (username, password) VALUES (?, ?)";
             PreparedStatement pstm = connection.prepareStatement(sql);
             pstm.setString(1, user_Name);
             pstm.setString(2, pw);
@@ -60,7 +68,6 @@ public class RegistrationFormController {
             throw new RuntimeException(e);
         }
     }
-
     @FXML
     private void navigateToTheDashboard() throws IOException {
         AnchorPane rootNode = FXMLLoader.load(this.getClass().getResource("/view/dashboard_form.fxml"));

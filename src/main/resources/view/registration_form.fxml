@@ -19,7 +19,12 @@
    <!-- ===== LEFT PANEL ===== -->
    <AnchorPane prefHeight="700" prefWidth="550" style="-fx-background-color: linear-gradient(to bottom,#141e30,#243b55);">
       <children>
-         <ImageView fitHeight="325.0" fitWidth="360.0" layoutX="95.0" layoutY="188.0">
+         <ImageView fitHeight="700.0" fitWidth="1200.0">
+            <image>
+               <Image url="@../asserts/Gemini_Generated_Image_b69dn4b69dn4b69d.png" />
+            </image>
+         </ImageView>
+         <ImageView fitHeight="325.0" fitWidth="360.0" layoutX="106.0" layoutY="188.0">
             <image>
                <Image url="@../asserts/Gemini_Generated_Image_45mldj45mldj45ml-removebg-preview.png" />
             </image>
@@ -31,42 +36,41 @@
    <AnchorPane layoutX="550" prefHeight="700" prefWidth="650" style="-fx-background-color:#f4f6fb;">
 
       <!-- Card -->
-      <Rectangle arcHeight="30" arcWidth="30" fill="#f4f6fb" height="381.0" layoutX="160" layoutY="140" width="380">
+      <Rectangle arcHeight="30" arcWidth="30" fill="#f4f6fb" height="381.0" layoutX="170.0" layoutY="160.0" width="380">
          <effect>
             <DropShadow color="#00000030" radius="20" />
          </effect>
       </Rectangle>
 
-      <VBox layoutX="190" layoutY="170" prefWidth="320" spacing="18">
-
+      <VBox layoutX="200.0" layoutY="197.0" prefWidth="320" spacing="18">
+   
          <Label text="Create Account">
             <font>
                <Font size="24" />
             </font>
          </Label>
-
+   
          <Label style="-fx-text-fill:#777;" text="Fill details to register" />
-
-         <JFXTextField fx:id="txtUserName"
-                       prefHeight="45"
-                       promptText="Full Name"
-                       onKeyReleased="#userNameKey" />
-
-         <JFXPasswordField fx:id="txtPw"
-                           prefHeight="45"
-                           promptText="Password"
-                           onKeyReleased="#passwordKey" />
-
-
-         <JFXButton onAction="#btnRegisterOnAction" defaultButton="true" prefHeight="45" prefWidth="320" style="-fx-background-color:#141e30;                               -fx-text-fill:white;                               -fx-font-size:14;                               -fx-font-weight:bold;                               -fx-background-radius:20;" text="REGISTER">
+   
+         <JFXTextField fx:id="txtUserName" onKeyReleased="#userNameKey" prefHeight="45" promptText="Full Name" />
+   
+         <JFXPasswordField fx:id="txtPw" onKeyReleased="#passwordKey" prefHeight="45" promptText="Password" />
+   
+   
+         <JFXButton defaultButton="true" onAction="#btnRegisterOnAction" prefHeight="45" prefWidth="320" style="-fx-background-color:#141e30;                               -fx-text-fill:white;                               -fx-font-size:14;                               -fx-font-weight:bold;                               -fx-background-radius:20;" text="REGISTER">
             <cursor>
                <Cursor fx:constant="HAND" />
             </cursor>
          </JFXButton>
-
+   
          <Hyperlink onAction="#LinkOnBackButton" style="-fx-text-fill:#141e30;" text="Already have an account? Login" />
 
       </VBox>
+      <ImageView fitHeight="92.0" fitWidth="97.0" layoutX="38.0" layoutY="32.0">
+         <image>
+            <Image url="@../asserts/signup.png" />
+         </image>
+      </ImageView>
    </AnchorPane>
 
 </AnchorPane>

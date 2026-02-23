@@ -24,7 +24,7 @@
          </image>
       </ImageView>
 
-      <ImageView fitHeight="350" fitWidth="350" layoutX="100" layoutY="150" preserveRatio="true">
+      <ImageView fitHeight="325.0" fitWidth="360.0" layoutX="106.0" layoutY="188.0" preserveRatio="true">
          <image>
             <Image url="@../asserts/Gemini_Generated_Image_45mldj45mldj45ml-removebg-preview.png" />
          </image>
