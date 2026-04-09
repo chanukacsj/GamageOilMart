@@ -1,6 +1,6 @@
 package lk.ijse.AutoCareCenter.model.tm;
 
-import com.jfoenix.controls.JFXButton;
+import javafx.scene.control.Button;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -19,7 +19,7 @@ public class LoanTm {
     private String nextDue;
     private String status;
     private String date;
-    private JFXButton btnPay;
+    private Button btnPay;
 
     public LoanTm(String loanId, String orderId, String customerName, String phone, double total, double paid, double remaining, String nextDue, String status, String date) {
         this.loanId = loanId;

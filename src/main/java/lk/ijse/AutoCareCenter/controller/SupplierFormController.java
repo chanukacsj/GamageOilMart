@@ -1,6 +1,5 @@
 package lk.ijse.AutoCareCenter.controller;
 
-import com.jfoenix.controls.JFXTextField;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
@@ -172,7 +171,6 @@ public class SupplierFormController {
         String contact = txtContact.getText();
 
         SupplierDTO supplierDTO = new SupplierDTO(id, name, address, contact);
-        if (isValid()) {
             try {
                 boolean isSaved = supplierBO.save(supplierDTO);
                 if (isSaved) {
@@ -188,7 +186,7 @@ public class SupplierFormController {
             }
             loadAllSupplier();
             clearFields();
-        }
+
     }
     private void setupKeyListeners() {
         Platform.runLater(() -> {
@@ -213,7 +211,6 @@ public class SupplierFormController {
         String contact = txtContact.getText();
 
         SupplierDTO supplierDTO = new SupplierDTO(id, name, address, contact);
-        if (isValid()) {
             try {
                 boolean isUpdated = supplierBO.update(supplierDTO);
                 if (isUpdated) {
@@ -224,7 +221,7 @@ public class SupplierFormController {
             } catch (ClassNotFoundException e) {
                 throw new RuntimeException(e);
             }
-        }
+
         loadAllSupplier();
         clearFields();
     }
@@ -292,30 +289,6 @@ public class SupplierFormController {
     }
 
 
-    public boolean isValid() {
-        // if (!Regex.setTextColor(lk.ijse.AutoCareCenter.Util.TextField.ID, (JFXTextField) txtId)) return false;
-        if (!Regex.setTextColor(lk.ijse.AutoCareCenter.Util.TextField.NAME, (JFXTextField) txtName)) return false;
-        if (!Regex.setTextColor(lk.ijse.AutoCareCenter.Util.TextField.CONTACT, (JFXTextField) txtContact)) return false;
-        if (!Regex.setTextColor(lk.ijse.AutoCareCenter.Util.TextField.ADDRESS, (JFXTextField) txtAddress)) return false;
-        return true;
-    }
-
-    public void txtIdOnKeyReleased(KeyEvent keyEvent) {
-        // Regex.setTextColor(lk.ijse.AutoCareCenter.Util.TextField.ID, (JFXTextField) txtId);
-    }
-
-    public void txtNameOnKeyReleased(KeyEvent keyEvent) {
-        Regex.setTextColor(lk.ijse.AutoCareCenter.Util.TextField.NAME, (JFXTextField) txtName);
-
-    }
-
-    public void txtAddressOnKeyReleased(KeyEvent keyEvent) {
-        Regex.setTextColor(lk.ijse.AutoCareCenter.Util.TextField.ADDRESS, (JFXTextField) txtAddress);
-    }
-
-    public void txtContactOnKeyReleased(KeyEvent keyEvent) {
-        Regex.setTextColor(lk.ijse.AutoCareCenter.Util.TextField.CONTACT, (JFXTextField) txtContact);
-    }
 
     public void onClose() {
         System.out.println("On close");

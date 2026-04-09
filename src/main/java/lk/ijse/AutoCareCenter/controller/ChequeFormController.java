@@ -1,6 +1,5 @@
 package lk.ijse.AutoCareCenter.controller;
 
-import com.jfoenix.controls.JFXTextField;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
@@ -44,7 +43,7 @@ public class ChequeFormController {
     private TableColumn<ChequePaymentTm, String> ColStatus;
 
     @FXML
-    private JFXTextField txtSearchDescription;
+    private TextField txtSearchDescription;
 
     @FXML
     private AnchorPane root;
@@ -83,10 +82,18 @@ public class ChequeFormController {
                 setStyle("-fx-font-weight: bold");
 
                 switch (status) {
-                    case "PENDING" -> setTextFill(Color.ORANGE);
-                    case "CLEARED" -> setTextFill(Color.GREEN);
-                    case "BOUNCED" -> setTextFill(Color.RED);
-                    default -> setTextFill(Color.BLACK);
+                    case "PENDING":
+                        setTextFill(Color.ORANGE);
+                        break;
+                    case "CLEARED":
+                        setTextFill(Color.GREEN);
+                        break;
+                    case "BOUNCED":
+                        setTextFill(Color.RED);
+                        break;
+                    default:
+                        setTextFill(Color.BLACK);
+                        break;
                 }
             }
         });

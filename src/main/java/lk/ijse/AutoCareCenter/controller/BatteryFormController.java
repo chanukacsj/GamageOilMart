@@ -1,7 +1,6 @@
 package lk.ijse.AutoCareCenter.controller;
 
-import com.jfoenix.controls.JFXComboBox;
-import com.jfoenix.controls.JFXTextField;
+
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -38,13 +37,13 @@ public class BatteryFormController {
     private TableColumn<?, ?> colCode, colDescription, colUnitPrice, colQtyOnHand, colSupId, colBrand, colDate, colStatus, colBarcode, colUnitCost, colWholesalePrice;
 
     @FXML
-    private JFXComboBox<SupplierDTO> cmbSupId;
+    private ComboBox<SupplierDTO> cmbSupId;
 
     @FXML
-    private JFXTextField txtDescription, txtUnitPrice, txtQtyOnHand, txtBrand, txtSearchDescription, txtUnitCost, txtWholesalePrice;
+    private TextField txtDescription, txtUnitPrice, txtQtyOnHand, txtBrand, txtSearchDescription, txtUnitCost, txtWholesalePrice;
 
     @FXML
-    private JFXTextField txtBarcode;
+    private TextField txtBarcode;
 
     @FXML
     private Label lblId;
@@ -89,7 +88,7 @@ public class BatteryFormController {
 
     }
 
-    private void loadNextId() {
+        private void loadNextId() {
         try {
             String currentId = materialDetailBO.currentId();
             String nextId = currentId != null ? "M" + (Integer.parseInt(currentId.split("M")[1]) + 1) : "M1";

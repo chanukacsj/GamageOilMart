@@ -1,10 +1,7 @@
 package lk.ijse.AutoCareCenter.controller;
 
-import com.jfoenix.controls.JFXButton;
 import javafx.animation.PauseTransition;
 import javafx.stage.Stage;
-import com.jfoenix.controls.JFXComboBox;
-import com.jfoenix.controls.JFXTextField;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -21,11 +18,13 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.AnchorPane;
 import javafx.stage.Stage;
 import javafx.util.Duration;
+import javafx.util.StringConverter;
 import lk.ijse.AutoCareCenter.Util.Regex;
 import lk.ijse.AutoCareCenter.bo.BOFactory;
 import lk.ijse.AutoCareCenter.bo.custom.*;
 import lk.ijse.AutoCareCenter.db.DbConnection;
 import lk.ijse.AutoCareCenter.entity.ChequePayment;
+import lk.ijse.AutoCareCenter.entity.Customer;
 import lk.ijse.AutoCareCenter.entity.MaterialDetails;
 import lk.ijse.AutoCareCenter.model.*;
 import lk.ijse.AutoCareCenter.model.tm.OrdersTm;
@@ -36,6 +35,9 @@ import net.sf.jasperreports.view.JasperViewer;
 
 
 import javax.swing.*;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
 import java.sql.Date;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -47,34 +49,34 @@ public class OrdersFormController {
     private TableColumn<?, ?> colCharge;
 
     @FXML
-    private JFXComboBox<String> cmbMaterialDesc;
+    private ComboBox<String> cmbMaterialDesc;
 
     @FXML
-    private JFXComboBox<String> cmbPriceType;
+    private ComboBox<String> cmbPriceType;
 
     @FXML
-    private JFXTextField txtAgentName;
+    private TextField txtAgentName;
 
     @FXML
-    private JFXTextField txtCommissionRate;
+    private TextField txtCommissionRate;
 
     @FXML
-    private JFXComboBox<String> cmbUnit;
+    private ComboBox<String> cmbUnit;
 
     @FXML
-    private JFXTextField txtServiceCharge;
+    private TextField txtServiceCharge;
 
     @FXML
-    private JFXButton btnPlaceOrder;
+    private Button btnPlaceOrder;
 
     @FXML
-    private JFXButton btnChequeClose;
+    private Button btnChequeClose;
 
     @FXML
-    private JFXTextField txtPaidAmount;
+    private TextField txtPaidAmount;
 
     @FXML
-    private JFXTextField txtDiscount;
+    private TextField txtDiscount;
 
     @FXML
     private Label lblDiscountAmount;
@@ -83,22 +85,31 @@ public class OrdersFormController {
     private Label lblBalance;
 
     @FXML
-    private JFXTextField txtCustomerName;
+    private TextField txtCustomerName;
 
     @FXML
-    private JFXTextField txtCustomerPhone;
+    private TextField txtCustomerPhone;
 
     @FXML
-    private JFXComboBox<String> cmbMaterialCode;
+    private ComboBox<String> cmbMaterialCode;
 
     @FXML
-    private JFXTextField txtBranch;
+    private TextField txtBranch;
 
     @FXML
-    private JFXTextField txtChequeDate;
+    private ComboBox<Customer> cmbCustomer;
 
     @FXML
-    private JFXTextField txtChequeNo;
+    private TextField txtPhone;
+
+    @FXML
+    private TextField txtAddress;
+
+    @FXML
+    private TextField txtChequeDate;
+
+    @FXML
+    private TextField txtChequeNo;
 
     @FXML
     private TableColumn<?, ?> colAction;
@@ -136,7 +147,7 @@ public class OrdersFormController {
     private AnchorPane chequePane;
 
     @FXML
-    private JFXComboBox<String> cmbPaymentMethod;
+    private ComboBox<String> cmbPaymentMethod;
 
     @FXML
     private Label lblQtyOnHand;
@@ -145,7 +156,7 @@ public class OrdersFormController {
     private Label lblUnitPrice;
 
     @FXML
-    private JFXTextField txtBank;
+    private TextField txtBank;
 
     @FXML
     private AnchorPane root;
@@ -163,6 +174,9 @@ public class OrdersFormController {
     AgentCommissionBO commissionBO =
             (AgentCommissionBO) BOFactory.getBoFactory()
                     .getBO(BOFactory.BOTypes.AGENTCOMMISSION);
+    private final CustomerBO customerBO = (CustomerBO) BOFactory.getBoFactory().getBO(BOFactory.BOTypes.CUSTOMER);
+    private final LoanBO loanBO = (LoanBO) BOFactory.getBoFactory().getBO(BOFactory.BOTypes.LOAN);
+
 
     double serviceCharge = 0.0;
     double discountAmount = 0;
@@ -178,13 +192,19 @@ public class OrdersFormController {
 
     MaterialDetailBO materialDetailBO =
             (MaterialDetailBO) BOFactory.getBoFactory().getBO(BOFactory.BOTypes.MATERIALDETAILS);
-
+    private List<Customer> customerList = new ArrayList<>();
     public void initialize() {
         setCellValueFactory();
         loadNextOrderId();
         setDate();
         getMaterialsIds();
         loadMaterialDescriptions();
+        loadCustomers();
+        setupCustomerComboBox();
+        cmbCustomer.setOnAction(e -> setCustomerData());
+
+        // ------------------ Add row click listener ------------------
+
         cmbPaymentMethod.getItems().addAll(
                 "CASH",
                 "CHEQUE",
@@ -307,7 +327,23 @@ public class OrdersFormController {
 
         cmbPriceType.setValue("RETAIL"); // default
 
+        cmbCustomer.setOnAction(e -> {
 
+            Customer selected = cmbCustomer.getValue();
+
+            if (selected != null) {
+
+                txtPhone.setText(selected.getPhone());
+                txtAddress.setText(selected.getAddress());
+
+            } else {
+
+                txtPhone.clear();
+                txtAddress.clear();
+
+            }
+
+        });
     }
 
 
@@ -335,6 +371,150 @@ public class OrdersFormController {
         } catch (ClassNotFoundException e) {
             throw new RuntimeException(e);
         }
+    }
+    private void setCustomerData() {
+        Customer customer = cmbCustomer.getValue();
+        if (customer != null) {
+            txtPhone.setText(customer.getPhone());
+            txtAddress.setText(customer.getAddress()); // <-- set address too
+        } else {
+            txtPhone.clear();
+            txtAddress.clear();
+        }
+    }
+    public void openCustomerForm() throws IOException {
+
+        Stage stage = new Stage();
+        stage.setScene(new Scene(
+                FXMLLoader.load(getClass().getResource("/view/customer.fxml"))
+        ));
+        stage.showAndWait();
+
+        loadCustomers();
+    }
+    private void loadCustomers() {
+        try {
+            // 1️⃣ Load all customers from BO
+            List<CustomerDTO> customerDTOs = customerBO.loadAll();
+
+            // 2️⃣ Convert DTO → Customer objects
+            customerList = customerDTOs.stream()
+                    .map(dto -> new Customer(dto.getId(), dto.getName(), dto.getPhone(), dto.getAddress()))
+                    .collect(Collectors.toList());
+
+            // 3️⃣ Clear and add all to ComboBox
+            cmbCustomer.getItems().clear();
+            cmbCustomer.getItems().addAll(customerList);
+
+            // 4️⃣ Show name in ComboBox list
+            cmbCustomer.setCellFactory(param -> new ListCell<>() {
+                @Override
+                protected void updateItem(Customer c, boolean empty) {
+                    super.updateItem(c, empty);
+                    setText(empty || c == null ? "" : c.getName());
+                }
+            });
+
+            // 5️⃣ Show name in selected button cell
+            cmbCustomer.setButtonCell(new ListCell<>() {
+                @Override
+                protected void updateItem(Customer c, boolean empty) {
+                    super.updateItem(c, empty);
+                    setText(empty || c == null ? "" : c.getName());
+                }
+            });
+
+            // 6️⃣ When customer selected, set phone & address
+            cmbCustomer.setOnAction(e -> {
+                Customer customer = cmbCustomer.getValue();
+                if (customer != null) {
+                    txtPhone.setText(customer.getPhone());
+                    txtAddress.setText(customer.getAddress());
+                } else {
+                    txtPhone.clear();
+                    txtAddress.clear();
+                }
+            });
+
+            setupCustomerComboBox(); // 🔑 Auto-complete setup
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            new Alert(Alert.AlertType.ERROR, "Failed to load customers!").show();
+        }
+    }
+    private void setupCustomerComboBox() {
+        cmbCustomer.setEditable(true);
+
+        ObservableList<Customer> originalList = FXCollections.observableArrayList(customerList);
+        cmbCustomer.setItems(originalList);
+
+        cmbCustomer.setConverter(new StringConverter<Customer>() {
+            @Override
+            public String toString(Customer customer) {
+                return customer == null ? "" : customer.getName();
+            }
+
+            @Override
+            public Customer fromString(String string) {
+                for (Customer c : customerList) {
+                    if (c.getName().equalsIgnoreCase(string)) {
+                        return c;
+                    }
+                }
+                return null; // new customer not found
+            }
+        });
+
+        cmbCustomer.setCellFactory(param -> new ListCell<>() {
+            @Override
+            protected void updateItem(Customer c, boolean empty) {
+                super.updateItem(c, empty);
+                setText(empty || c == null ? "" : c.getName());
+            }
+        });
+
+        cmbCustomer.setButtonCell(new ListCell<>() {
+            @Override
+            protected void updateItem(Customer c, boolean empty) {
+                super.updateItem(c, empty);
+                setText(empty || c == null ? "" : c.getName());
+            }
+        });
+
+        // Text property listener for search
+        cmbCustomer.getEditor().textProperty().addListener((obs, oldText, newText) -> {
+            if (newText == null || newText.isEmpty()) {
+                cmbCustomer.setItems(originalList);
+            } else {
+                ObservableList<Customer> filtered = FXCollections.observableArrayList();
+                for (Customer c : originalList) {
+                    if (c.getName().toLowerCase().contains(newText.toLowerCase())) {
+                        filtered.add(c);
+                    }
+                }
+                cmbCustomer.setItems(filtered);
+            }
+            cmbCustomer.show();
+        });
+
+        // Safe selection handling
+        cmbCustomer.valueProperty().addListener((obs, oldValue, newValue) -> {
+            if (newValue != null) {
+                // Ensure newValue is a Customer
+                Customer selected = (newValue instanceof Customer) ? (Customer) newValue : null;
+                if (selected != null) {
+                    txtPhone.setText(selected.getPhone());
+                    txtAddress.setText(selected.getAddress());
+                } else {
+                    txtPhone.clear();
+                    txtAddress.clear();
+                }
+            } else {
+                txtPhone.clear();
+                txtAddress.clear();
+            }
+        });
     }
 
 
@@ -414,7 +594,7 @@ public class OrdersFormController {
 
         //double total = qty * unitPrice;
 
-        JFXButton btnRemove = new JFXButton("remove");
+        Button btnRemove = new Button("remove");
         btnRemove.setCursor(Cursor.HAND);
 
         btnRemove.setOnAction(e -> {
@@ -481,6 +661,7 @@ public class OrdersFormController {
         txtQty.setText("");
         calculateNetTotal();
     }
+
 
 
     private void calculateNetTotal() {
@@ -700,121 +881,140 @@ public class OrdersFormController {
             throw new RuntimeException(e);
         }
     }
+    public void btnPrintBillOnAction(ActionEvent actionEvent) {
 
+        try {
 
-    public boolean isValid() {
-        if (!Regex.setTextColor(lk.ijse.AutoCareCenter.Util.TextField.SERVICECHARGE, txtServiceCharge)) return false;
-        if (!Regex.setTextColor(lk.ijse.AutoCareCenter.Util.TextField.QTY, (JFXTextField) txtQty)) return false;
+            // ✅ Load JRXML file (classpath method eka use karanawa)
+            InputStream reportStream = getClass().getResourceAsStream("/Reports/newOne.jrxml");
 
-        return true;
-    }
+            JasperDesign jasperDesign = JRXmlLoader.load(reportStream);
+            JasperReport jasperReport = JasperCompileManager.compileReport(jasperDesign);
 
+            Customer customer = cmbCustomer.getValue();
 
-    public void txtSchargeOnKeyReleased(KeyEvent keyEvent) {
+            double loanBalance = 0;
 
-        Regex.setTextColor(lk.ijse.AutoCareCenter.Util.TextField.SERVICECHARGE, txtServiceCharge);
-    }
-
-    public void txtQtyOnKeyReleased(KeyEvent keyEvent) {
-        Regex.setTextColor(lk.ijse.AutoCareCenter.Util.TextField.SERVICECHARGE, (JFXTextField) txtQty);
-
-    }
-
-    public void btnPrintBillOnAction(ActionEvent actionEvent) throws JRException, SQLException {
-        String lastTot = String.valueOf(netTotal);
-
-        JasperDesign jasperDesign =
-                JRXmlLoader.load("src/main/resources/Reports/newOne.jrxml");
-        JasperReport jasperReport =
-                JasperCompileManager.compileReport(jasperDesign);
-
-        Map<String, Object> data = new HashMap<>();
-        data.put("orderId", lblOrderId.getText());
-        data.put("nettotal", lblNetTotal.getText());
-        data.put("ServiceCharge", txtServiceCharge.getText());
-
-        JasperPrint jasperPrint =
-                JasperFillManager.fillReport(
-                        jasperReport,
-                        data,
-                        DbConnection.getInstance().getConnection());
-
-        JasperViewer.viewReport(jasperPrint, false);
-    }
-
-
-//    private void printBill() {
-//        try {
-//            JasperDesign jasperDesign =
-//                    JRXmlLoader.load("src/main/resources/Reports/newOne.jrxml");
-//
-//            JasperReport jasperReport =
-//                    JasperCompileManager.compileReport(jasperDesign);
-//
-//            Map<String, Object> data = new HashMap<>();
-//            data.put("orderId", lblOrderId.getText());
-//            data.put("nettotal", lblNetTotal.getText());
-//            data.put("ServiceCharge",
-//                    txtServiceCharge.getText().isEmpty() ? "0.00" : txtServiceCharge.getText());
-//            data.put("discount", txtDiscount.getText());
-//            JasperPrint jasperPrint =
-//                    JasperFillManager.fillReport(
-//                            jasperReport,
-//                            data,
-//                            DbConnection.getInstance().getConnection()
-//                    );
-//
-//            // 🔥 AUTO VIEW
-//            JasperViewer.viewReport(jasperPrint, false);
-//
-//            // 🔥 AUTO PRINT (optional – uncomment if needed)
-//            // JasperPrintManager.printReport(jasperPrint, false);
-//
-//        } catch (Exception e) {
-//            e.printStackTrace();
-//            new Alert(Alert.AlertType.ERROR, "Bill print failed!").show();
-//        }
-//    }
-
-private void printBill() {
-    try {
-        JasperDesign jasperDesign =
-                JRXmlLoader.load("src/main/resources/Reports/newOne.jrxml");
-
-        JasperReport jasperReport =
-                JasperCompileManager.compileReport(jasperDesign);
-
-        Map<String, Object> data = new HashMap<>();
-        data.put("orderId", lblOrderId.getText());
-        data.put("nettotal", lblNetTotal.getText());
-        data.put("ServiceCharge",
-                txtServiceCharge.getText().isEmpty() ? "0.00" : txtServiceCharge.getText());
-        data.put("discount", lblDiscountAmount.getText());
-
-        JasperPrint jasperPrint =
-                JasperFillManager.fillReport(
-                        jasperReport,
-                        data,
-                        DbConnection.getInstance().getConnection()
+            if (customer != null) {
+                loanBalance = loanBO.getRemainingLoan(
+                        customer.getName(),
+                        customer.getPhone()
                 );
+            }
+            System.out.println("loan balance"+loanBalance);
+            // ✅ Parameters map
+            Map<String, Object> data = new HashMap<>();
+            data.put("orderId", lblOrderId.getText());
+            data.put("nettotal", lblNetTotal.getText());
+            data.put("loanBalance", loanBalance);
+            data.put("ServiceCharge",
+                    txtServiceCharge.getText().isEmpty() ? "0.00" : txtServiceCharge.getText());
 
-        // ✅ AUTO SAVE PDF
-        String filePath = System.getProperty("user.home")
-                + "/Desktop/Bill_" + lblOrderId.getText() + ".pdf";
+            // ✅ Fill report
+            JasperPrint jasperPrint = JasperFillManager.fillReport(
+                    jasperReport,
+                    data,
+                    DbConnection.getInstance().getConnection()
+            );
 
-        JasperExportManager.exportReportToPdfFile(jasperPrint, filePath);
+            // ✅ Save PDF to Desktop
+            String filePath = System.getProperty("user.home")
+                    + File.separator + "Desktop"
+                    + File.separator + "Bill_" + lblOrderId.getText() + ".pdf";
 
-        // ✅ AUTO PRINT DIRECT (no dialog)
-        JasperPrintManager.printReport(jasperPrint, false);
+            JasperExportManager.exportReportToPdfFile(jasperPrint, filePath);
 
-        System.out.println("PDF saved + Printed");
+            // ✅ Print directly (no dialog)
+            JasperPrintManager.printReport(jasperPrint, false);
 
-    } catch (Exception e) {
-        e.printStackTrace();
-        new Alert(Alert.AlertType.ERROR, "Bill print failed!").show();
+            System.out.println("PDF Saved & Printed Successfully");
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            new Alert(Alert.AlertType.ERROR, "Bill print failed!").show();
+        }
     }
-}
 
+    private void printBill() {
+        try {
+            // 1. Report එක Load කර Compile කිරීම
+            InputStream reportStream = getClass().getResourceAsStream("/Reports/newOne.jrxml");
+            JasperDesign jasperDesign = JRXmlLoader.load(reportStream);
+            JasperReport jasperReport = JasperCompileManager.compileReport(jasperDesign);
+
+            // 2. දත්ත ලබා ගැනීම (Loan Balance ආදිය)
+            double loanBalance = 0;
+            Customer customer = cmbCustomer.getValue();
+            if (customer != null) {
+                try {
+                    loanBalance = loanBO.getRemainingLoan(customer.getName(), customer.getPhone());
+                } catch (Exception e) {
+                    loanBalance = 0;
+                }
+            }
+
+            // 3. Parameters Map එක සකස් කිරීම
+            Map<String, Object> data = new HashMap<>();
+            data.put("orderId", lblOrderId.getText());
+            data.put("nettotal", lblNetTotal.getText());
+            data.put("loanBalance", loanBalance);
+            data.put("ServiceCharge", txtServiceCharge.getText().isEmpty() ? "0.00" : txtServiceCharge.getText());
+            data.put("discount", lblDiscountAmount.getText());
+            // customer කෙනෙක් සිටී නම් නම ගන්න, නැත්නම් "Guest" ලෙස දමන්න
+            data.put("Name", (customer != null) ? customer.getName() : "Guest Customer");
+
+            // 4. Report එක Fill කිරීම
+            JasperPrint jasperPrint = JasperFillManager.fillReport(
+                    jasperReport,
+                    data,
+                    DbConnection.getInstance().getConnection()
+            );
+
+            // --- 5. ✅ AUTO SAVE (Documents ෆෝල්ඩරය තුළ) ---
+            String userHome = System.getProperty("user.home");
+            // Documents ඇතුළේ OilMart_Bills නමින් ෆෝල්ඩරය සෑදීම
+            File billDir = new File(userHome + File.separator + "Documents" + File.separator + "OilMart_Bills");
+
+            if (!billDir.exists()) {
+                billDir.mkdirs();
+            }
+
+            // Overwrite නොවීමට Timestamp එකක් සහිතව නම සෑදීම
+            String filePath = billDir.getAbsolutePath()
+                    + File.separator
+                    + "Bill_" + lblOrderId.getText()
+                    + "_" + System.currentTimeMillis() + ".pdf";
+
+            // කිසිවක් නොඅසා PDF එක සේව් කිරීම
+            JasperExportManager.exportReportToPdfFile(jasperPrint, filePath);
+            System.out.println("✅ PDF Auto-saved at: " + filePath);
+
+
+            // --- 6. ✅ PRINT CONFIRMATION (ප්‍රින්ට් කරන්නද අහන කොටස) ---
+            Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+            alert.setTitle("Print Confirmation");
+            alert.setHeaderText("Bill Saved to Documents!");
+            alert.setContentText("Do you want to print a physical copy of this bill?");
+
+            ButtonType btnYes = new ButtonType("Yes, Print");
+            ButtonType btnNo = new ButtonType("No, Just Save", ButtonBar.ButtonData.CANCEL_CLOSE);
+            alert.getButtonTypes().setAll(btnYes, btnNo);
+
+            Optional<ButtonType> result = alert.showAndWait();
+
+            if (result.isPresent() && result.get() == btnYes) {
+                // ප්‍රින්ටර් එකට දත්ත යැවීම (Silent Print)
+                JasperPrintManager.printReport(jasperPrint, false);
+                System.out.println("✅ Printing...");
+            } else {
+                System.out.println("❌ Print cancelled by user, but file remains saved.");
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            new Alert(Alert.AlertType.ERROR, "Bill Process failed!").show();
+        }
+    }
     @FXML
     private void openLoanPayment() {
         try {
@@ -906,7 +1106,7 @@ private void printBill() {
                 tblOrderCart.refresh();
 
             } else {
-                JFXButton btnRemove = new JFXButton("remove");
+                Button btnRemove = new Button("remove");
                 btnRemove.setCursor(Cursor.HAND);
                 btnRemove.setOnAction(e -> {
                     ordersList.removeIf(item -> item.getBtnRemove() == btnRemove);

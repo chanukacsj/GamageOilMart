@@ -6,3 +6,11 @@
     -jfx-unfocus-color: #b0b0b0;
     -fx-font-size: 13px;
 }
+.text-field:focused, .password-field:focused {
+    -fx-border-color: #141e30;
+    -fx-border-width: 2;
+}
+
+.button:hover {
+    -fx-background-color: #243b55;
+}

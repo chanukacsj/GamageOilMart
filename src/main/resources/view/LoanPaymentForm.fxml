@@ -1,177 +1,107 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import com.jfoenix.controls.JFXButton?>
-<?import com.jfoenix.controls.JFXComboBox?>
-<?import com.jfoenix.controls.JFXTextField?>
-<?import javafx.geometry.Insets?>
-<?import javafx.scene.control.Label?>
-<?import javafx.scene.control.ScrollPane?>
-<?import javafx.scene.control.TableColumn?>
-<?import javafx.scene.control.TableView?>
-<?import javafx.scene.control.TitledPane?>
-<?import javafx.scene.layout.AnchorPane?>
-<?import javafx.scene.layout.ColumnConstraints?>
-<?import javafx.scene.layout.GridPane?>
-<?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.RowConstraints?>
-<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.Rectangle?>
 
-<AnchorPane prefHeight="650.0" prefWidth="1000.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="lk.ijse.AutoCareCenter.controller.LoanPaymentController">
+<AnchorPane prefHeight="780.0" prefWidth="1200.0" style="-fx-background-color: #F4F7FB;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="lk.ijse.AutoCareCenter.controller.LoanPaymentController">
 
-    <children>
-        <!-- ScrollPane added -->
-        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" layoutX="10" layoutY="10" pannable="true" prefHeight="650.0" prefWidth="980.0" vbarPolicy="AS_NEEDED">
+    <Rectangle fill="#1A237E" height="70.0" width="1200.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0" />
+    <Label layoutX="40.0" layoutY="18.0" style="-fx-font-size: 24px; -fx-text-fill: white; -fx-font-weight: bold;" text="Loan &amp; Credit Management" />
 
-            <content>
-                <VBox prefWidth="860" spacing="15">
-                    <padding>
-                        <Insets bottom="10" left="10" right="10" top="10" />
-                    </padding>
+    <HBox alignment="CENTER_RIGHT" layoutX="850.0" layoutY="25.0" spacing="20.0">
+        <Label fx:id="lblOrderId" style="-fx-text-fill: #BBDEFB; -fx-font-weight: bold;" text="Order: ORD-000" />
+        <Label fx:id="lblLoanId" style="-fx-text-fill: white; -fx-font-weight: bold;" text="Loan: L1" />
+    </HBox>
 
-                    <!-- Order & Loan IDs -->
-                    <HBox spacing="20">
-                        <Label fx:id="lblOrderId" style="-fx-font-weight:bold;" text="Order ID" />
-                        <Label fx:id="lblLoanId" style="-fx-font-weight:bold;" text="Loan ID" />
-                    </HBox>
+    <HBox layoutX="20.0" layoutY="85.0" prefHeight="675.0" prefWidth="1160.0" spacing="20.0">
 
-                    <!-- Customer Info -->
-                    <TitledPane expanded="true" text="Customer Information">
-                        <content>
-                            <GridPane hgap="20" vgap="15">
-                                <padding>
-                                    <Insets bottom="10" left="10" right="10" top="10" />
-                                </padding>
-                                <Label text="Customer Name:" GridPane.columnIndex="0" GridPane.rowIndex="0" />
-                                <JFXTextField fx:id="txtCustomerName" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+        <VBox prefWidth="400.0" spacing="15.0">
 
-                                <Label text="Phone:" GridPane.columnIndex="0" GridPane.rowIndex="1" />
-                                <JFXTextField fx:id="txtPhone" GridPane.columnIndex="1" GridPane.rowIndex="1" />
-                        <columnConstraints>
-                           <ColumnConstraints />
-                           <ColumnConstraints />
-                        </columnConstraints>
-                        <rowConstraints>
-                           <RowConstraints />
-                           <RowConstraints />
-                        </rowConstraints>
-                            </GridPane>
-                        </content>
-                    </TitledPane>
+            <VBox spacing="10.0" style="-fx-background-color: white; -fx-background-radius: 12; -fx-padding: 15; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.1), 5, 0, 0, 2);">
+                <Label style="-fx-font-weight: bold; -fx-text-fill: #1A237E;" text="CUSTOMER DETAILS" />
+                <Separator />
+                <HBox alignment="CENTER_LEFT" spacing="10">
+                    <ComboBox fx:id="cmbCustomer" prefWidth="250.0" promptText="Select Customer" />
+                    <Button onAction="#openCustomerForm" style="-fx-background-color: #27ae60; -fx-text-fill: white;" text="+" />
+                </HBox>
+                <TextField fx:id="txtAddress" promptText="Address" />
+                <TextField fx:id="txtPhone" promptText="Phone Number" />
+            </VBox>
 
-                    <!-- Material / Item Info -->
-                    <TitledPane expanded="true" text="Material / Item Details">
-                        <content>
-                            <GridPane hgap="20" vgap="15">
-                                <padding><Insets bottom="10" left="10" right="10" top="10" /></padding>
+            <VBox spacing="10.0" style="-fx-background-color: white; -fx-background-radius: 12; -fx-padding: 15; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.1), 5, 0, 0, 2);">
+                <Label style="-fx-font-weight: bold; -fx-text-fill: #1A237E;" text="ITEM INFO" />
+                <Separator />
+                <Label fx:id="lblDescription" text="Description: -" style="-fx-text-fill: #555;" />
+                <Label fx:id="lblUnitPrice" text="Unit Price: 0.00" style="-fx-text-fill: #555;" />
 
-                                <Label text="Material Code:" GridPane.columnIndex="0" GridPane.rowIndex="0" />
-                                <JFXComboBox fx:id="cmbMaterialCode" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                <GridPane hgap="10" vgap="10">
+                    <Label text="Service Chg:" GridPane.rowIndex="0" GridPane.columnIndex="0" />
+                    <TextField fx:id="txtServiceCharge" text="0.0" GridPane.rowIndex="0" GridPane.columnIndex="1" />
 
-                                <Label text="Description:" GridPane.columnIndex="0" GridPane.rowIndex="1" />
-                                <Label fx:id="lblDescription" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                    <Label text="Qty:" GridPane.rowIndex="1" GridPane.columnIndex="0" />
+                    <TextField fx:id="txtQty" promptText="Qty" GridPane.rowIndex="1" GridPane.columnIndex="1" />
 
-                                <Label text="Qty:" GridPane.columnIndex="0" GridPane.rowIndex="2" />
-                                <JFXTextField fx:id="txtQty" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                    <Label text="Down Payment:" GridPane.rowIndex="2" GridPane.columnIndex="0" />
+                    <TextField fx:id="txtDownPayment" text="0" GridPane.rowIndex="2" GridPane.columnIndex="1" />
+                </GridPane>
+            </VBox>
 
-                                <Label text="Unit Price:" GridPane.columnIndex="0" GridPane.rowIndex="3" />
-                                <Label fx:id="lblUnitPrice" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+            <VBox spacing="10.0" style="-fx-background-color: white; -fx-background-radius: 12; -fx-padding: 15; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.1), 5, 0, 0, 2);">
+                <Label style="-fx-font-weight: bold; -fx-text-fill: #1A237E;" text="TOTAL SUMMARY" />
+                <Separator />
+                <Button onAction="#printTotalLoanBill" prefWidth="160"
+                        style="-fx-background-color: #f39c12; -fx-text-fill: white; -fx-font-weight: bold;"
+                        text="PRINT STATEMENT" />
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <Label text="NET TOTAL: " />
+                    <Label fx:id="lblTotal" text="0.00" style="-fx-font-size: 20; -fx-font-weight: bold; -fx-text-fill: #2c3e50;" />
+                </HBox>
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <Label text="BALANCE: " />
+                    <Label fx:id="lblBalance" text="0.00" style="-fx-font-size: 24; -fx-font-weight: bold; -fx-text-fill: #e74c3c;" />
+                </HBox>
+                <HBox spacing="10" alignment="CENTER_RIGHT" style="-fx-padding: 10 0 0 0;">
+                    <Button fx:id="btnClear" prefWidth="80" text="Clear" />
+                    <Button fx:id="btnSaveLoan" onAction="#btnSaveLoanOnAction" prefWidth="160" style="-fx-background-color: #1A237E; -fx-text-fill: white; -fx-font-weight: bold;" text="SAVE LOAN" />
+                </HBox>
+            </VBox>
+        </VBox>
 
-                                <Label text="Service Charge:" GridPane.columnIndex="0" GridPane.rowIndex="4" />
-                                <JFXTextField fx:id="txtServiceCharge" text="0" GridPane.columnIndex="1" GridPane.rowIndex="4" />
-                        <columnConstraints>
-                           <ColumnConstraints />
-                           <ColumnConstraints />
-                        </columnConstraints>
-                        <rowConstraints>
-                           <RowConstraints />
-                           <RowConstraints />
-                           <RowConstraints />
-                           <RowConstraints />
-                           <RowConstraints />
-                        </rowConstraints>
-                            </GridPane>
-                        </content>
-                    </TitledPane>
+        <VBox prefWidth="740.0" spacing="15.0">
+            <VBox prefHeight="230.0" style="-fx-background-color: white; -fx-background-radius: 12; -fx-padding: 10;">
+                <TableView fx:id="tblOrderCart" prefHeight="200.0">
+                    <columns>
+                        <TableColumn fx:id="colItemCode" prefWidth="80" text="Code" />
+                        <TableColumn fx:id="colDescription" prefWidth="180" text="Description" />
+                        <TableColumn fx:id="colQty" prefWidth="70" text="Qty" />
+                        <TableColumn fx:id="colUnitPrice" prefWidth="100" text="Price" />
+                        <TableColumn fx:id="colCharge" prefWidth="100" text="Charge" />
+                        <TableColumn fx:id="colTotal" prefWidth="100" text="Total" />
+                        <TableColumn fx:id="colAction" prefWidth="90" text="Action" />
+                    </columns>
+                </TableView>
+            </VBox>
 
-                    <!-- Payment Summary -->
-                    <TitledPane expanded="true" text="Payment Summary">
-                        <content>
-                            <GridPane hgap="20" vgap="15">
-                                <padding><Insets bottom="10" left="10" right="10" top="10" /></padding>
+            <VBox prefHeight="410.0" style="-fx-background-color: white; -fx-background-radius: 12; -fx-padding: 10;">
+                <Label style="-fx-font-weight: bold; -fx-text-fill: #555;" text="Loan History" />
+                <TableView fx:id="tblLoans" prefHeight="360.0">
+                    <columns>
+                        <TableColumn fx:id="colLoanId" prefWidth="70" text="L-ID" />
+                        <TableColumn fx:id="colOrderId" prefWidth="70" text="O-ID" />
+                        <TableColumn fx:id="colCustName" prefWidth="120" text="Customer" />
+                        <TableColumn fx:id="colPhone" prefWidth="100" text="Phone" />
+                        <TableColumn fx:id="colTotalAmount" prefWidth="90" text="Total" />
+                        <TableColumn fx:id="colPaidAmount" prefWidth="80" text="Paid" />
+                        <TableColumn fx:id="colRemainingAmount" prefWidth="90" text="Remaining" />
+                        <TableColumn fx:id="colNextDue" prefWidth="90" text="Date" />
+                        <TableColumn fx:id="colStatus" prefWidth="80" text="Status" />
+                        <TableColumn fx:id="colActions" prefWidth="90" text="Action" />
+                    </columns>
+                </TableView>
+            </VBox>
+        </VBox>
+    </HBox>
 
-                                <Label text="Total Amount:" GridPane.columnIndex="0" GridPane.rowIndex="0" />
-                                <Label fx:id="lblTotal" GridPane.columnIndex="1" GridPane.rowIndex="0" />
-
-                                <Label text="Down Payment:" GridPane.columnIndex="0" GridPane.rowIndex="1" />
-                                <JFXTextField fx:id="txtDownPayment" GridPane.columnIndex="1" GridPane.rowIndex="1" />
-
-                                <Label text="Balance:" GridPane.columnIndex="0" GridPane.rowIndex="2" />
-                                <Label fx:id="lblBalance" GridPane.columnIndex="1" GridPane.rowIndex="2" />
-                        <columnConstraints>
-                           <ColumnConstraints />
-                           <ColumnConstraints />
-                        </columnConstraints>
-                        <rowConstraints>
-                           <RowConstraints />
-                           <RowConstraints />
-                           <RowConstraints />
-                        </rowConstraints>
-                            </GridPane>
-                        </content>
-                    </TitledPane>
-
-                    <!-- Buttons -->
-                    <HBox spacing="20">
-                        <JFXButton fx:id="btnSaveLoan" onAction="#btnSaveLoanOnAction" style="-fx-background-color:#1e88e5; -fx-text-fill:white;" text="Save Loan" />
-                        <JFXButton fx:id="btnClear" style="-fx-background-color:#e53935; -fx-text-fill:white;" text="Clear" />
-                    </HBox>
-
-                    <!-- Loan Payment -->
-                    <TitledPane expanded="true" text="Loan Payment">
-                        <content>
-                            <HBox spacing="20">
-                                <Label text="Pay Amount:" />
-                                <JFXTextField fx:id="txtPayAmount" />
-                                <JFXButton fx:id="btnPay" onAction="#openPaymentWindow" style="-fx-background-color:#43a047; -fx-text-fill:white;" text="Pay" />
-                            </HBox>
-                        </content>
-                    </TitledPane>
-
-                    <!-- Orders Table -->
-                    <TableView fx:id="tblOrderCart" prefHeight="200">
-                        <columns>
-                            <TableColumn fx:id="colItemCode" text="Code" />
-                            <TableColumn fx:id="colDescription" text="Description" />
-                            <TableColumn fx:id="colQty" text="Qty" />
-                            <TableColumn fx:id="colUnitPrice" text="Unit Price" />
-                            <TableColumn fx:id="colCharge" text="Charge" />
-                            <TableColumn fx:id="colTotal" text="Total" />
-                            <TableColumn fx:id="colAction" text="Action" />
-                        </columns>
-                    </TableView>
-
-                    <!-- All Loans -->
-                    <TitledPane expanded="true" text="All Loans">
-                        <content>
-                            <TableView fx:id="tblLoans" prefHeight="220">
-                                <columns>
-                                    <TableColumn fx:id="colLoanId" text="Loan ID" />
-                                    <TableColumn fx:id="colOrderId" text="Order ID" />
-                                    <TableColumn fx:id="colCustName" text="Customer" />
-                                    <TableColumn fx:id="colPhone" text="Phone" />
-                                    <TableColumn fx:id="colTotalAmount" text="Total" />
-                                    <TableColumn fx:id="colPaidAmount" text="Paid" />
-                                    <TableColumn fx:id="colRemainingAmount" text="Remaining" />
-                                    <TableColumn fx:id="colNextDue" text="Next Due" />
-                                    <TableColumn fx:id="colStatus" text="Status" />
-                                    <TableColumn fx:id="colActions" text="Action" />
-                                </columns>
-                            </TableView>
-                        </content>
-                    </TitledPane>
-
-                </VBox>
-            </content>
-        </ScrollPane>
-    </children>
+    <ComboBox fx:id="cmbMaterialCode" visible="false" managed="false" />
 </AnchorPane>

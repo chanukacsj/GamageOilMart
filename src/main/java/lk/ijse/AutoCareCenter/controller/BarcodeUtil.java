@@ -20,7 +20,10 @@ public class BarcodeUtil {
 
     public static Path generateBarcodeImage(String barcodeText) throws Exception {
 
-        File dir = new File("barcodes");
+        // 📍 Safe AppData folder
+        String basePath = System.getenv("APPDATA") + File.separator + "GamageOilMart";
+
+        File dir = new File(basePath + File.separator + "barcodes");
         if (!dir.exists()) {
             dir.mkdirs();
         }
@@ -32,16 +35,19 @@ public class BarcodeUtil {
                 100
         );
 
-        Path path = Paths.get("barcodes/" + barcodeText + ".png");
+        Path path = Paths.get(dir.getAbsolutePath() + File.separator + barcodeText + ".png");
         MatrixToImageWriter.writeToPath(matrix, "PNG", path);
+
         System.out.println("Barcode saved to: " + path.toAbsolutePath());
+
         return path;
     }
 
 
     public static void printBarcode(String barcodeText) throws Exception {
 
-        File file = new File("barcodes/" + barcodeText + ".png");
+        String basePath = System.getenv("APPDATA") + File.separator + "GamageOilMart";
+        File file = new File(basePath + File.separator + "barcodes" + File.separator + barcodeText + ".png");
 
         BufferedImage image = ImageIO.read(file);
 

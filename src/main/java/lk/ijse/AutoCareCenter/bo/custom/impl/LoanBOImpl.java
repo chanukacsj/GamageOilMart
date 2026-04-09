@@ -114,4 +114,9 @@ public class LoanBOImpl implements LoanBO {
     public List<LoanItemDTO> getLoanItems(String loanId) throws SQLException, ClassNotFoundException {
         return loanItemDAO.getLoanItems(loanId);
     }
+
+    @Override
+    public double getRemainingLoan(String name, String phone) throws Exception {
+        return loanDAO.getRemainingLoan(name,phone);
+    }
 }

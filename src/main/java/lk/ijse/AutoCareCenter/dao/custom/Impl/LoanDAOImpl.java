@@ -2,8 +2,10 @@ package lk.ijse.AutoCareCenter.dao.custom.Impl;
 
 import lk.ijse.AutoCareCenter.dao.SqlUtil;
 import lk.ijse.AutoCareCenter.dao.custom.LoanDAO;
+import lk.ijse.AutoCareCenter.db.DbConnection;
 import lk.ijse.AutoCareCenter.model.LoanDTO;
 
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -96,6 +98,25 @@ public class LoanDAOImpl implements LoanDAO {
             return rs.getString("loanId");
         }
         return null;
+    }
+    public double getRemainingLoan(String name, String phone) throws Exception {
+
+        String sql = "SELECT SUM(remaining) FROM loan WHERE customerName=? AND phone=?";
+
+        PreparedStatement stm = DbConnection.getInstance()
+                .getConnection()
+                .prepareStatement(sql);
+
+        stm.setString(1, name);
+        stm.setString(2, phone);
+
+        ResultSet rs = stm.executeQuery();
+
+        if (rs.next()) {
+            return rs.getDouble(1);
+        }
+
+        return 0;
     }
 
 

@@ -1,6 +1,6 @@
 package lk.ijse.AutoCareCenter.model.tm;
 
-import com.jfoenix.controls.JFXButton;
+import javafx.scene.control.Button;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -15,10 +15,10 @@ public class OrdersTm {
     private int qty;
     private double unitPrice;
     private double total;
-    private JFXButton btnRemove;
+    private Button btnRemove;
     private double service_charge;
 
-    public OrdersTm(String code, String description, int qty, double unitPrice, double total, JFXButton btnRemove) {
+    public OrdersTm(String code, String description, int qty, double unitPrice, double total, Button btnRemove) {
         this.code = code;
         this.description = description;
         this.qty = qty;
@@ -32,4 +32,6 @@ public class OrdersTm {
         this.description = itemName;
         this.qty = qty;
     }
+
+
 }

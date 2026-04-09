@@ -1,16 +1,10 @@
 package lk.ijse.AutoCareCenter.controller;
 
-import com.jfoenix.controls.JFXButton;
-import com.jfoenix.controls.JFXComboBox;
-import com.jfoenix.controls.JFXTextField;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.scene.control.Alert;
-import javafx.scene.control.Label;
-import javafx.scene.control.TableColumn;
-import javafx.scene.control.TableView;
+import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
@@ -53,7 +47,14 @@ public class PaymentViewController {
     @FXML
     private Label lblYearlyProfit;
 
+    @FXML
+    private TextField txtSearchDescription;
 
+    @FXML
+    private ComboBox<String> cmbPaymentMethod;
+
+    @FXML
+    private ComboBox<String> cmbDateFilter;
     @FXML
     private Label lblYearlyIncome;
 
@@ -78,19 +79,16 @@ public class PaymentViewController {
     @FXML
     private AnchorPane root;
 
-    @FXML
-    private JFXTextField txtSearchDescription;
 
     @FXML
     private TableView<PaymentTm> tblPayments;
 
-    @FXML
-    private JFXComboBox<String> cmbDateFilter;
 
     private ObservableList<PaymentTm> masterList = FXCollections.observableArrayList();
 
     PurchaseOrderBO purchaseOrderBO = (PurchaseOrderBO) BOFactory.getBoFactory().getBO(BOFactory.BOTypes.PO);
     PaymentBO paymentBO = (PaymentBO) BOFactory.getBoFactory().getBO(BOFactory.BOTypes.PAYMENT);
+
     public void initialize() {
         ColId.setCellValueFactory(new PropertyValueFactory<>("id"));
         ColDescription.setCellValueFactory(new PropertyValueFactory<>("description"));
@@ -114,6 +112,15 @@ public class PaymentViewController {
         cmbDateFilter.setValue("All");
         loadAllPayments();
         loadProfitSummary();
+
+        cmbPaymentMethod.setItems(FXCollections.observableArrayList(
+                "All",
+                "CASH",
+                "CARD",
+                "CHEQUE"
+        ));
+
+        cmbPaymentMethod.setValue("All");
     }
 
     private void loadAllPayments() {
@@ -123,6 +130,7 @@ public class PaymentViewController {
 
             for (Payment dto : list) {
                 String description = purchaseOrderBO.getDescriptionByCode(dto.getCode());
+                double unitCost = purchaseOrderBO.getUnitCostByCode(dto.getCode()); // 👈 add this method in BO/DAO
 
                 // final total = (unitPrice * qty) + service_charge - discount
                 double finalTotal = (dto.getUnitPrice() * dto.getQty()) + dto.getService_charge() - dto.getDiscount();
@@ -137,7 +145,8 @@ public class PaymentViewController {
                         finalTotal,
                         dto.getDescription(),
                         dto.getDate(),
-                        dto.getDiscount()
+                        dto.getDiscount(),
+                        unitCost
                 ));
             }
 
@@ -151,52 +160,8 @@ public class PaymentViewController {
 
     @FXML
     void cmbDateFilterOnAction(ActionEvent event) {
+        applyFilters();
 
-        String filter = cmbDateFilter.getValue();
-        ObservableList<PaymentTm> filteredList = FXCollections.observableArrayList();
-
-        LocalDate today = LocalDate.now();
-
-        for (PaymentTm tm : masterList) {
-
-            // "2025-12-27 14:56:13" → "2025-12-27"
-            String dateOnly = tm.getDate().split(" ")[0];
-            LocalDate paymentDate = LocalDate.parse(dateOnly);
-
-            switch (filter) {
-
-                case "Today":
-                    if (paymentDate.equals(today)) {
-                        filteredList.add(tm);
-                    }
-                    break;
-
-                case "Last 7 Days":
-                    if (!paymentDate.isBefore(today.minusDays(7))) {
-                        filteredList.add(tm);
-                    }
-                    break;
-
-                case "This Month":
-                    if (paymentDate.getMonth() == today.getMonth()
-                            && paymentDate.getYear() == today.getYear()) {
-                        filteredList.add(tm);
-                    }
-                    break;
-
-                case "This Year":
-                    if (paymentDate.getYear() == today.getYear()) {
-                        filteredList.add(tm);
-                    }
-                    break;
-
-                case "All":
-                default:
-                    filteredList.add(tm);
-            }
-        }
-
-        tblPayments.setItems(filteredList);
     }
 
     private void calculateIncome() {
@@ -293,6 +258,7 @@ public class PaymentViewController {
         txtSearchDescription.clear();
         loadAllPayments();
     }
+
     private void loadProfitSummary() {
         try {
             lblDailyProfit.setText(
@@ -306,6 +272,132 @@ public class PaymentViewController {
             );
         } catch (Exception e) {
             e.printStackTrace();
+        }
+    }
+
+    @FXML
+    void cmbPaymentMethodOnAction(ActionEvent event) {
+
+        applyFilters();
+    }
+
+    private void applyFilters() {
+
+        String selectedMethod = cmbPaymentMethod.getValue();
+        String selectedDate = cmbDateFilter.getValue();
+
+        // 🔹 Special case: All Payments & All Dates
+        if(selectedMethod.equals("All") && selectedDate.equals("All")) {
+            loadAllPayments();       // Show all rows
+            loadProfitSummary();     // Use BO layer summary values
+            return;
+        }
+
+        ObservableList<PaymentTm> filteredList = FXCollections.observableArrayList();
+        LocalDate today = LocalDate.now();
+
+        for (PaymentTm tm : masterList) {
+
+            String dateOnly = tm.getDate().split(" ")[0];
+            LocalDate paymentDate = LocalDate.parse(dateOnly);
+
+            // Payment Method filter (description ekata balala)
+            boolean matchesMethod = selectedMethod.equals("All") ||
+                    (tm.getDescription() != null &&
+                            tm.getDescription().toLowerCase().contains(selectedMethod.toLowerCase()));
+
+            // Date filter
+            boolean matchesDate = switch (selectedDate) {
+                case "Today" -> paymentDate.equals(today);
+                case "Last 7 Days" -> !paymentDate.isBefore(today.minusDays(7));
+                case "This Month" ->
+                        paymentDate.getMonth() == today.getMonth() &&
+                                paymentDate.getYear() == today.getYear();
+                case "This Year" ->
+                        paymentDate.getYear() == today.getYear();
+                default -> true;
+            };
+
+            if (matchesMethod && matchesDate) {
+                filteredList.add(tm);
+            }
+        }
+
+        tblPayments.setItems(filteredList);
+
+        // 🔹 Update Income & Profit based on filtered list
+//        calculateFilteredIncome(filteredList);
+//        calculateFilteredProfit(filteredList);
+    }
+
+    private void calculateFilteredProfit(ObservableList<PaymentTm> list) {
+        double totalProfit = 0;
+
+        for (PaymentTm tm : list) {
+            // totalProfit = (sell price - cost) * qty
+            double cost = tm.getQty() * tm.getUnitCost(); // unitCost field එක එක්ක
+            double profit = tm.getTotal() - cost;
+            totalProfit += profit;
+        }
+
+        // Update labels based on selected date filter
+        String selectedDate = cmbDateFilter.getValue();
+
+        switch (selectedDate) {
+            case "Today":
+                lblDailyProfit.setText(String.format("%.2f", totalProfit));
+                lblMonthlyProfit.setText("0.00");
+                lblYearlyProfit.setText("0.00");
+                break;
+            case "This Month":
+                lblMonthlyProfit.setText(String.format("%.2f", totalProfit));
+                lblDailyProfit.setText("0.00");
+                lblYearlyProfit.setText("0.00");
+                break;
+            case "This Year":
+                lblYearlyProfit.setText(String.format("%.2f", totalProfit));
+                lblDailyProfit.setText("0.00");
+                lblMonthlyProfit.setText("0.00");
+                break;
+            default: // All
+                lblDailyProfit.setText(String.format("%.2f", totalProfit));
+                lblMonthlyProfit.setText(String.format("%.2f", totalProfit));
+                lblYearlyProfit.setText(String.format("%.2f", totalProfit));
+        }
+    }
+    private void calculateFilteredIncome(ObservableList<PaymentTm> list) {
+
+        double total = 0;
+
+        for (PaymentTm tm : list) {
+            total += tm.getTotal();
+        }
+
+        String selectedDate = cmbDateFilter.getValue();
+
+        switch (selectedDate) {
+            case "Today":
+                lblDailyIncome.setText(String.format("%.2f", total));
+                lblMonthlyIncome.setText("0.00");
+                lblYearlyIncome.setText("0.00");
+                break;
+
+            case "This Month":
+                lblMonthlyIncome.setText(String.format("%.2f", total));
+                lblDailyIncome.setText("0.00");
+                lblYearlyIncome.setText("0.00");
+                break;
+
+            case "This Year":
+                lblYearlyIncome.setText(String.format("%.2f", total));
+                lblDailyIncome.setText("0.00");
+                lblMonthlyIncome.setText("0.00");
+                break;
+
+            default: // All
+                lblDailyIncome.setText(String.format("%.2f", total));
+                lblMonthlyIncome.setText(String.format("%.2f", total));
+                lblYearlyIncome.setText(String.format("%.2f", total));
         }
     }
 }

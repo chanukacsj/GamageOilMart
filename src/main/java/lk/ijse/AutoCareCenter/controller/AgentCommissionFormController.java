@@ -7,8 +7,8 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
-import com.jfoenix.controls.JFXTextField;
 import lk.ijse.AutoCareCenter.bo.custom.AgentCommissionBO;
 import lk.ijse.AutoCareCenter.bo.custom.impl.AgentCommissionBOImpl;
 import lk.ijse.AutoCareCenter.model.AgentCommissionDTO;
@@ -20,19 +20,19 @@ import java.util.List;
 public class AgentCommissionFormController {
 
     @FXML
-    private JFXTextField txtOrderId;
+    private TextField txtOrderId;
 
     @FXML
-    private JFXTextField txtAgentName;
+    private TextField txtAgentName;
 
     @FXML
-    private JFXTextField txtCommissionRate;
+    private TextField txtCommissionRate;
 
     @FXML
-    private JFXTextField txtOrderTotal;
+    private TextField txtOrderTotal;
 
     @FXML
-    private JFXTextField txtCommissionAmount;
+    private TextField txtCommissionAmount;
 
     @FXML
     private TableView<AgentCommissionTm> tblCommission;

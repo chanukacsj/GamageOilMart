@@ -14,7 +14,7 @@ public class DAOFactory {
     }
 
     public enum DAOTypes {
-        SUPPLIER, MATERIAL, ORDER, ORDERDETAILS, MATERIALDETAIL, LOAN, LOANPAYMENT, PAYMENT, CHEQUE, LOANITEM, AGENTCOMMISSION
+        SUPPLIER, MATERIAL, ORDER, ORDERDETAILS, MATERIALDETAIL, LOAN, LOANPAYMENT, PAYMENT, CHEQUE, LOANITEM, AGENTCOMMISSION, CUSTOMER
     }
 
     public SuperDAO getDAO(DAOTypes daoTypes) {
@@ -41,6 +41,8 @@ public class DAOFactory {
                 return new LoanItemDAOImpl();
             case AGENTCOMMISSION:
                 return new AgentCommissionDAOImpl();
+            case CUSTOMER:
+                return new CustomerDAOImpl();
             default:
                 return null;
         }

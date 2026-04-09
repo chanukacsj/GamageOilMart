@@ -32,3 +32,34 @@
 .secondary-btnP:hover {
     -fx-background-color: #2d3436;
 }
+.table-view {
+    -fx-background-color: transparent;
+    -fx-border-color: #E0E0E0;
+    -fx-border-radius: 5;
+}
+
+.table-view .column-header {
+    -fx-background-color: #1A237E;
+    -fx-text-fill: white;
+}
+
+.text-field {
+    -fx-background-radius: 5;
+    -fx-border-color: #D1D1D1;
+    -fx-border-radius: 5;
+    -fx-padding: 5;
+}
+
+.text-field:focused {
+    -fx-border-color: #1A237E;
+    -fx-background-color: #FFFFFF;
+}
+
+.button {
+    -fx-cursor: hand;
+    -fx-transition: 0.3s;
+}
+
+.button:hover {
+    -fx-opacity: 0.8;
+}

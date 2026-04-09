@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import com.jfoenix.controls.JFXButton?>
-<?import com.jfoenix.controls.JFXComboBox?>
-<?import com.jfoenix.controls.JFXTextField?>
 <?import javafx.scene.Cursor?>
 <?import javafx.scene.Group?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.AnchorPane?>
 <?import javafx.scene.shape.Rectangle?>
 
@@ -16,33 +16,57 @@
    <!-- Header -->
    <Rectangle fill="#1a237e" height="60.0" width="1020.0" />
 
-   <!-- Form Background -->
-   <Rectangle arcHeight="15.0" arcWidth="15.0" fill="white" height="150.0" layoutX="60.0" layoutY="70.0" opacity="0.12" />
-   <JFXButton fx:id="btnBack" layoutX="30.0" layoutY="10.0" onAction="#btnBackOnAction" prefHeight="40.0" prefWidth="100.0" styleClass="back-button" text="← Back" />
+   <Button fx:id="btnBack" layoutX="30.0" layoutY="10.0" onAction="#btnBackOnAction" prefHeight="40.0" prefWidth="100.0" styleClass="back-button" text="← Back" />
+
    <Label layoutX="476.0" layoutY="12.0" style="-fx-font-size: 30px; -fx-font-weight: bold;" text="Payments" textFill="WHITE" />
+
+   <!-- Search Section -->
    <Group layoutX="60.0" layoutY="70.0">
       <children>
+
          <Rectangle arcHeight="15.0" arcWidth="15.0" fill="white" height="53.0" opacity="0.12" width="900.0" />
+
          <Label layoutX="44.0" layoutY="14.0" styleClass="form-label" text="Search by Code" />
-         <JFXTextField fx:id="txtSearchDescription" layoutX="200.0" layoutY="9.0" onKeyReleased="#txtDescriptionOnKeyReleased" prefWidth="300.0" promptText="Type description here..." styleClass="form-field" />
-         <JFXButton fx:id="btnSearch" layoutX="520.0" layoutY="9.0" onAction="#btnSearchOnAction" prefHeight="32.0" prefWidth="90.0" style="-fx-background-color: #2980b9; -fx-background-radius: 8;" text="Search" textFill="white">
+
+         <TextField fx:id="txtSearchDescription" layoutX="200.0" layoutY="9.0" onKeyReleased="#txtDescriptionOnKeyReleased" prefWidth="300.0" promptText="Type description here..." styleClass="form-field" />
+
+         <Button fx:id="btnSearch" layoutX="520.0" layoutY="9.0" onAction="#btnSearchOnAction" prefHeight="32.0" prefWidth="90.0" style="-fx-background-color: #2980b9; -fx-background-radius: 8;" text="Search" textFill="white">
             <cursor>
                <Cursor fx:constant="HAND" />
             </cursor>
-         </JFXButton>
-         <JFXButton fx:id="btnReset" layoutX="620.0" layoutY="9.0" onAction="#btnResetOnAction" prefHeight="32.0" prefWidth="90.0" style="-fx-background-color: #7f8c8d; -fx-background-radius: 8;" text="Reset" textFill="white">
+         </Button>
+
+         <Button fx:id="btnReset" layoutX="620.0" layoutY="9.0" onAction="#btnResetOnAction" prefHeight="32.0" prefWidth="90.0" style="-fx-background-color: #7f8c8d; -fx-background-radius: 8;" text="Reset" textFill="white">
             <cursor>
                <Cursor fx:constant="HAND" />
             </cursor>
-         </JFXButton>
+         </Button>
+
       </children>
-
-
    </Group>
-   <Label fx:id="lblDailyIncome" layoutX="752.0" layoutY="671.0" text="0.00" />
-   <Label fx:id="lblMonthlyIncome" layoutX="562.0" layoutY="672.0" text="0.00" />
-   <Label fx:id="lblYearlyIncome" layoutX="350.0" layoutY="672.0" text="0.00" />
-   <!-- PROFIT LABELS -->
+
+   <!-- ComboBox -->
+   <ComboBox fx:id="cmbDateFilter" layoutX="809.0" layoutY="140.0" onAction="#cmbDateFilterOnAction" prefWidth="150" styleClass="form-label" />
+
+   <!-- Table -->
+   <TableView fx:id="tblPayments" layoutX="44.0" layoutY="184.0" prefHeight="438.0" prefWidth="932.0" style="-fx-background-radius: 10; -fx-border-radius: 10;">
+
+      <columns>
+         <TableColumn fx:id="ColId" prefWidth="90" text="ID" />
+         <TableColumn fx:id="ColDescription" prefWidth="160" text="Description" />
+         <TableColumn fx:id="colQty" prefWidth="64.0" text="Qty" />
+         <TableColumn fx:id="colUnitPrice" prefWidth="109.6" text="Unit Price" />
+         <TableColumn fx:id="colCharge" prefWidth="99.2" text="Charge" />
+         <TableColumn fx:id="ColDiscount" prefWidth="88.0" text="Discount" />
+         <TableColumn fx:id="colTotal" prefWidth="75.2" text="Total" />
+         <TableColumn fx:id="colCode" prefWidth="68.8" text="Code" />
+         <TableColumn fx:id="ColOrderId" prefWidth="93.6" text="Order ID" />
+         <TableColumn fx:id="ColDate" text="Date" />
+      </columns>
+
+   </TableView>
+
+   <!-- Income & Profit Labels -->
    <Label layoutX="240.0" layoutY="638.0" styleClass="form-label" text="Yearly Profit =" />
    <Label layoutX="437.0" layoutY="639.0" styleClass="form-label" text="Monthly Profit =" />
    <Label layoutX="649.0" layoutY="638.0" styleClass="form-label" text="Daily Profit =" />
@@ -51,22 +75,13 @@
    <Label fx:id="lblMonthlyProfit" layoutX="562.0" layoutY="640.0" text="0.00" />
    <Label fx:id="lblDailyProfit" layoutX="752.0" layoutY="639.0" text="0.00" />
 
-   <JFXComboBox fx:id="cmbDateFilter" styleClass="form-label" layoutX="809.0" layoutY="140.0" onAction="#cmbDateFilterOnAction" prefWidth="150" unFocusColor="WHITE" />
-   <TableView fx:id="tblPayments" layoutX="44.0" layoutY="184.0" prefHeight="438.0" prefWidth="932.0" style="-fx-background-radius: 10; -fx-border-radius: 10;">
-      <columns>
-         <TableColumn fx:id="ColId" prefWidth="90" text="ID" />
-         <TableColumn fx:id="ColDescription" prefWidth="160" text="Description" />
-         <TableColumn fx:id="colQty" prefWidth="64.0" text="Qty" />
-         <TableColumn fx:id="colUnitPrice" prefWidth="109.5999755859375" text="Unit Price" />
-         <TableColumn fx:id="colCharge" prefWidth="99.19998168945312" text="Charge" />
-         <TableColumn fx:id="ColDiscount" prefWidth="88.0" text="Discount" />
-         <TableColumn fx:id="colTotal" prefWidth="75.20001220703125" text="Total" />
-         <TableColumn fx:id="colCode" prefWidth="68.79998779296875" text="Code" />
-         <TableColumn fx:id="ColOrderId" minWidth="0.0" prefWidth="93.5999755859375" text="Order ID" />
-         <TableColumn fx:id="ColDate" text="Date" />
-      </columns>
-   </TableView>
    <Label layoutX="240.0" layoutY="670.0" styleClass="form-label" text="Yearly Income =" />
    <Label layoutX="437.0" layoutY="671.0" styleClass="form-label" text="Monthly Income =" />
    <Label layoutX="649.0" layoutY="670.0" styleClass="form-label" text="Daily Income =" />
+
+   <Label fx:id="lblYearlyIncome" layoutX="350.0" layoutY="672.0" text="0.00" />
+   <Label fx:id="lblMonthlyIncome" layoutX="562.0" layoutY="672.0" text="0.00" />
+   <Label fx:id="lblDailyIncome" layoutX="752.0" layoutY="671.0" text="0.00" />
+   <ComboBox fx:id="cmbPaymentMethod" layoutX="55.0" layoutY="140.0" onAction="#cmbPaymentMethodOnAction" prefWidth="150" styleClass="form-label" />
+
 </AnchorPane>

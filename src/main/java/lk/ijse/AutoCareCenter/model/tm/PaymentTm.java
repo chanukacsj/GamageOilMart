@@ -18,4 +18,5 @@ public class PaymentTm {
     private String description;
     private String date;
     private double discount;
+    private double unitCost;
 }

@@ -89,7 +89,6 @@ public class PaymentDAOImpl implements PaymentDAO {
         return rs.next() ? rs.getDouble("profit") : 0.0;
     }
 
-
     @Override
     public double getMonthlyProfit() throws Exception {
         ResultSet rs = SqlUtil.execute(
@@ -101,7 +100,6 @@ public class PaymentDAOImpl implements PaymentDAO {
         return rs.next() ? rs.getDouble("profit") : 0.0;
     }
 
-
     @Override
     public double getYearlyProfit() throws Exception {
         ResultSet rs = SqlUtil.execute(
@@ -112,5 +110,4 @@ public class PaymentDAOImpl implements PaymentDAO {
         );
         return rs.next() ? rs.getDouble("profit") : 0.0;
     }
-
 }

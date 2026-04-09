@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import com.jfoenix.controls.JFXButton?>
 <?import javafx.scene.Cursor?>
+<?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.layout.AnchorPane?>
 <?import javafx.scene.shape.Rectangle?>
@@ -17,20 +17,22 @@
    <Rectangle fx:id="rectangle" arcHeight="10.0" arcWidth="10.0" fill="#1e3c72" height="651.0" layoutX="10.0" layoutY="80.0" opacity="0.95" strokeType="INSIDE" styleClass="rectangle" width="1000.0" />
 
    <!-- Category Buttons -->
-   <JFXButton fx:id="btnOil" buttonType="RAISED" contentDisplay="RIGHT" layoutX="364.0" layoutY="350.0" onAction="#btnOilOnAction" prefHeight="55.0" prefWidth="130.0" styleClass="secondary-btn" text="Oil">
+   <Button fx:id="btnOil" layoutX="364.0" layoutY="350.0" onAction="#btnOilOnAction" prefHeight="55.0" prefWidth="130.0" styleClass="secondary-btn" text="Oil">
       <font>
          <Font name="System Bold" size="22.0" />
       </font>
       <cursor>
          <Cursor fx:constant="HAND" />
-      </cursor></JFXButton>
+      </cursor>
+   </Button>
 
-   <JFXButton fx:id="btnTyre" buttonType="RAISED" contentDisplay="RIGHT" layoutX="524.0" layoutY="350.0" onAction="#btnTyreOnAction" prefHeight="55.0" prefWidth="130.0" styleClass="secondary-btn" text="Tyre">
+   <Button fx:id="btnTyre" layoutX="524.0" layoutY="350.0" onAction="#btnTyreOnAction" prefHeight="55.0" prefWidth="130.0" styleClass="secondary-btn" text="Tyre">
       <font>
          <Font name="System Bold" size="22.0" />
       </font>
       <cursor>
          <Cursor fx:constant="HAND" />
-      </cursor></JFXButton>
+      </cursor>
+   </Button>
 
 </AnchorPane>

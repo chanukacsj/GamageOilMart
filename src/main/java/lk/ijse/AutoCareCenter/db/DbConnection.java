@@ -17,7 +17,8 @@ public class DbConnection {
         }
         // ✅ Ensure database folder exists
         // 📍 EXE location
-        String basePath = System.getProperty("user.dir");
+        // 📍 Use AppData folder (Windows safe location)
+        String basePath = System.getenv("APPDATA") + File.separator + "GamageOilMart";
 
 // 📁 database folder (same place as exe)
         File dbDir = new File(basePath + File.separator + "database");
@@ -163,6 +164,14 @@ public class DbConnection {
 
 
         connection.prepareStatement(agentCommissionTable).executeUpdate();
+
+        String customerTable = "CREATE TABLE IF NOT EXISTS customer (" +
+                "id TEXT PRIMARY KEY, " +
+                "name TEXT NOT NULL, " +
+                "phone TEXT NOT NULL, " +
+                "address TEXT NOT NULL" +
+                ")";
+        connection.prepareStatement(customerTable).executeUpdate();
 
 
         System.out.println("✅ Tables created (if not exists)");

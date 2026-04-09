@@ -1,36 +1,48 @@
 package lk.ijse.AutoCareCenter.controller;
 
-import com.jfoenix.controls.JFXButton;
-import com.jfoenix.controls.JFXComboBox;
-import com.jfoenix.controls.JFXTextField;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
 import javafx.scene.Cursor;
+import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.stage.Stage;
+import javafx.util.StringConverter;
 import lk.ijse.AutoCareCenter.bo.BOFactory;
+import lk.ijse.AutoCareCenter.bo.custom.CustomerBO;
 import lk.ijse.AutoCareCenter.bo.custom.LoanBO;
+import lk.ijse.AutoCareCenter.entity.Customer;
+import lk.ijse.AutoCareCenter.model.CustomerDTO;
 import lk.ijse.AutoCareCenter.model.LoanDTO;
 import lk.ijse.AutoCareCenter.model.LoanItemDTO;
 import lk.ijse.AutoCareCenter.model.LoanPaymentDTO;
 import lk.ijse.AutoCareCenter.model.tm.LoanTm;
 import lk.ijse.AutoCareCenter.model.tm.OrdersTm;
+import net.sf.jasperreports.engine.*;
+import net.sf.jasperreports.engine.data.JRBeanCollectionDataSource;
+import net.sf.jasperreports.view.JasperViewer;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 public class LoanPaymentController {
 
     @FXML
-    private JFXButton btnClear, btnPay, btnSaveLoan;
+    private Button btnClear, btnPay, btnSaveLoan;
     @FXML
     private Label lblBalance, lblDescription, lblTotal, lblOrderId, lblUnitPrice;
     @FXML
-    private JFXComboBox<?> cmbMaterialCode;
+    private ComboBox<?> cmbMaterialCode;
     @FXML
     private Label lblLoanId;
     @FXML private TableView<OrdersTm> tblOrderCart;
@@ -42,13 +54,15 @@ public class LoanPaymentController {
     @FXML private TableColumn<OrdersTm, Double> colTotal;
     @FXML private TableColumn<OrdersTm, Void> colAction;
 
-    @FXML private JFXTextField txtCustomerName;
-    @FXML private JFXTextField txtDownPayment;
-    @FXML private JFXTextField txtPayAmount;
-    @FXML private JFXTextField txtPhone;
-    @FXML private JFXTextField txtQty;
-    @FXML private JFXTextField txtServiceCharge;
-
+    @FXML private TextField txtDownPayment;
+    @FXML private TextField txtPayAmount;
+    @FXML private TextField txtPhone;
+    @FXML private TextField txtQty;
+    @FXML private TextField txtServiceCharge;
+    @FXML
+    private ComboBox<Customer> cmbCustomer;
+    @FXML
+    private TextField txtAddress;
     // Loan Table
     @FXML private TableView<LoanTm> tblLoans;
     @FXML private TableColumn<LoanTm, String> colLoanId;
@@ -63,7 +77,10 @@ public class LoanPaymentController {
     @FXML private TableColumn<LoanTm, Void> colActions;
 
     private final LoanBO loanBO = (LoanBO) BOFactory.getBoFactory().getBO(BOFactory.BOTypes.LOAN);
+    private final CustomerBO customerBO = (CustomerBO) BOFactory.getBoFactory().getBO(BOFactory.BOTypes.CUSTOMER);
+    private ObservableList<Customer> customerObservableList = FXCollections.observableArrayList();
     private List<OrdersTm> ordersList;
+    private List<Customer> customerList = new ArrayList<>();
 
     public void initialize() {
         setupOrderTable();
@@ -73,6 +90,8 @@ public class LoanPaymentController {
 
         loadNextId();
         loadAllLoans();
+        loadCustomers();
+        cmbCustomer.setOnAction(e -> setCustomerData());
 
         // ------------------ Add row click listener ------------------
         tblLoans.getSelectionModel().selectedItemProperty().addListener((obs, oldSelection, newSelection) -> {
@@ -144,7 +163,151 @@ public class LoanPaymentController {
             }
         });
     }
+    private void setCustomerData() {
+        Customer customer = cmbCustomer.getValue();
+        if (customer != null) {
+            txtPhone.setText(customer.getPhone());
+            txtAddress.setText(customer.getAddress()); // <-- set address too
+        } else {
+            txtPhone.clear();
+            txtAddress.clear();
+        }
+    }
+    public void openCustomerForm() throws IOException {
 
+        Stage stage = new Stage();
+        stage.setScene(new Scene(
+                FXMLLoader.load(getClass().getResource("/view/customer.fxml"))
+        ));
+        stage.showAndWait();
+
+        loadCustomers();
+    }
+
+    private void loadCustomers() {
+        try {
+            // 1️⃣ Load all customers from BO
+            List<CustomerDTO> customerDTOs = customerBO.loadAll();
+
+            // 2️⃣ Convert DTO → Customer objects
+            customerList = customerDTOs.stream()
+                    .map(dto -> new Customer(dto.getId(), dto.getName(), dto.getPhone(), dto.getAddress()))
+                    .collect(Collectors.toList());
+
+            // 3️⃣ Clear and add all to ComboBox
+            cmbCustomer.getItems().clear();
+            cmbCustomer.getItems().addAll(customerList);
+
+            // 4️⃣ Show name in ComboBox list
+            cmbCustomer.setCellFactory(param -> new ListCell<>() {
+                @Override
+                protected void updateItem(Customer c, boolean empty) {
+                    super.updateItem(c, empty);
+                    setText(empty || c == null ? "" : c.getName());
+                }
+            });
+
+            // 5️⃣ Show name in selected button cell
+            cmbCustomer.setButtonCell(new ListCell<>() {
+                @Override
+                protected void updateItem(Customer c, boolean empty) {
+                    super.updateItem(c, empty);
+                    setText(empty || c == null ? "" : c.getName());
+                }
+            });
+
+            // 6️⃣ When customer selected, set phone & address
+            cmbCustomer.setOnAction(e -> {
+                Customer customer = cmbCustomer.getValue();
+                if (customer != null) {
+                    txtPhone.setText(customer.getPhone());
+                    txtAddress.setText(customer.getAddress());
+                } else {
+                    txtPhone.clear();
+                    txtAddress.clear();
+                }
+            });
+
+            setupCustomerComboBox(); // 🔑 Auto-complete setup
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            new Alert(Alert.AlertType.ERROR, "Failed to load customers!").show();
+        }
+    }
+    private void setupCustomerComboBox() {
+        cmbCustomer.setEditable(true);
+
+        ObservableList<Customer> originalList = FXCollections.observableArrayList(customerList);
+        cmbCustomer.setItems(originalList);
+
+        cmbCustomer.setConverter(new StringConverter<Customer>() {
+            @Override
+            public String toString(Customer customer) {
+                return customer == null ? "" : customer.getName();
+            }
+
+            @Override
+            public Customer fromString(String string) {
+                for (Customer c : customerList) {
+                    if (c.getName().equalsIgnoreCase(string)) {
+                        return c;
+                    }
+                }
+                return null; // new customer not found
+            }
+        });
+
+        cmbCustomer.setCellFactory(param -> new ListCell<>() {
+            @Override
+            protected void updateItem(Customer c, boolean empty) {
+                super.updateItem(c, empty);
+                setText(empty || c == null ? "" : c.getName());
+            }
+        });
+
+        cmbCustomer.setButtonCell(new ListCell<>() {
+            @Override
+            protected void updateItem(Customer c, boolean empty) {
+                super.updateItem(c, empty);
+                setText(empty || c == null ? "" : c.getName());
+            }
+        });
+
+        // Text property listener for search
+        cmbCustomer.getEditor().textProperty().addListener((obs, oldText, newText) -> {
+            if (newText == null || newText.isEmpty()) {
+                cmbCustomer.setItems(originalList);
+            } else {
+                ObservableList<Customer> filtered = FXCollections.observableArrayList();
+                for (Customer c : originalList) {
+                    if (c.getName().toLowerCase().contains(newText.toLowerCase())) {
+                        filtered.add(c);
+                    }
+                }
+                cmbCustomer.setItems(filtered);
+            }
+            cmbCustomer.show();
+        });
+
+        // Safe selection handling
+        cmbCustomer.valueProperty().addListener((obs, oldValue, newValue) -> {
+            if (newValue != null) {
+                // Ensure newValue is a Customer
+                Customer selected = (newValue instanceof Customer) ? (Customer) newValue : null;
+                if (selected != null) {
+                    txtPhone.setText(selected.getPhone());
+                    txtAddress.setText(selected.getAddress());
+                } else {
+                    txtPhone.clear();
+                    txtAddress.clear();
+                }
+            } else {
+                txtPhone.clear();
+                txtAddress.clear();
+            }
+        });
+    }
     // ------------------ Load Loans ------------------
 
     private void loadAllLoans() {
@@ -234,7 +397,7 @@ public class LoanPaymentController {
     @FXML
     private void btnSaveLoanOnAction() {
 
-        if (txtCustomerName.getText().isEmpty() || txtPhone.getText().isEmpty()) {
+        if (cmbCustomer.getValue() == null || txtPhone.getText().isEmpty()) {
             new Alert(Alert.AlertType.ERROR, "Customer details are required!").show();
             return;
         }
@@ -251,12 +414,13 @@ public class LoanPaymentController {
                         tm.getCode(),             // code
                         tm.getQty()               // quantity
                 ))
-                .toList();
+                .collect(Collectors.toList());
 
+        String customerName = String.valueOf(cmbCustomer.getValue());
         LoanDTO dto = new LoanDTO(
                 lblLoanId.getText(),
                 lblOrderId.getText(),
-                txtCustomerName.getText(),
+                customerName,
                 txtPhone.getText(),
                 total,
                 downPayment,
@@ -272,7 +436,11 @@ public class LoanPaymentController {
             new Alert(saved ? Alert.AlertType.INFORMATION : Alert.AlertType.ERROR,
                     saved ? "Loan Saved Successfully!" : "Loan Save Failed!").show();
 
-            if (saved) loadAllLoans();
+            if (saved){
+                loadAllLoans();
+                printBill();
+
+            }
         } catch (Exception e) {
             e.printStackTrace();
             new Alert(Alert.AlertType.ERROR, "Error while saving loan!").show();
@@ -343,5 +511,119 @@ public class LoanPaymentController {
 
 
     public void openPaymentWindow(ActionEvent actionEvent) {
+    }
+    private void printBill() {
+        try {
+            // 1. පරාමිතීන් (Parameters) සිතියම සකස් කිරීම
+            HashMap<String, Object> map = new HashMap<>();
+            map.put("loanId", lblLoanId.getText());
+            map.put("orderId", lblOrderId.getText());
+
+            // Customer object එකෙන් නම ලබා ගැනීම
+            String customerName = "Guest";
+            if (cmbCustomer.getValue() != null) {
+                customerName = cmbCustomer.getValue().getName();
+            }
+            map.put("Name", customerName);
+
+            map.put("ServiceCharge", txtServiceCharge.getText());
+            map.put("discount", "0.00"); // දැනට 0 ලෙස යවමු
+            map.put("nettotal", lblTotal.getText());
+            map.put("downPayment", txtDownPayment.getText().isEmpty() ? "0.00" : txtDownPayment.getText());
+
+
+            // Balance එක Double අගයක් ලෙස යැවිය යුතුයි (JRXML එකේ class එක java.lang.Double නිසා)
+            double balance = 0.0;
+            try {
+                balance = Double.parseDouble(lblBalance.getText());
+            } catch (Exception e) { balance = 0.0; }
+            map.put("loanBalance", balance);
+
+            // 2. Table එකේ දත්ත (Collection) සකස් කිරීම
+            // මෙය Jasper Report එකේ Detail section එක පුරවයි
+            ObservableList<OrdersTm> items = tblOrderCart.getItems();
+            JRBeanCollectionDataSource dataSource = new JRBeanCollectionDataSource(items);
+
+            // 3. Report එක පූරණය කිරීම
+            InputStream resource = this.getClass().getResourceAsStream("/Reports/LoanReceipt.jrxml");
+
+            if (resource == null) {
+                new Alert(Alert.AlertType.ERROR, "Report file not found! Check resources/report/ folder.").show();
+                return;
+            }
+
+            // 4. Report එක Compile කර Preview කිරීම
+            JasperReport report = JasperCompileManager.compileReport(resource);
+            JasperPrint print = JasperFillManager.fillReport(report, map, dataSource);
+
+            // Viewer එක පෙන්වීම (false දැමීමෙන් මුළු App එකම වැසීම වැළකේ)
+            JasperViewer.viewReport(print, false);
+
+        } catch (JRException e) {
+            e.printStackTrace();
+            new Alert(Alert.AlertType.ERROR, "Jasper Error: " + e.getMessage()).show();
+        } catch (Exception e) {
+            e.printStackTrace();
+            new Alert(Alert.AlertType.ERROR, "Error: " + e.getMessage()).show();
+        }
+    }
+    // 1. මේ මෙතඩ් එකෙන් කරන්නේ තෝරාගත් කස්ටමර්ගේ මුළු හිඟ මුදල පරීක්ෂා කර පෙන්වන එකයි.
+    private double getTotalRemainingForCustomer(String customerName) {
+        double totalRemaining = 0;
+        // Table එකේ දැනට තියෙන පේළි පරීක්ෂා කර අදාළ කස්ටමර්ගේ Remaining මුදල් එකතු කරයි.
+        for (LoanTm loan : tblLoans.getItems()) {
+            if (loan.getCustomerName().equalsIgnoreCase(customerName)) {
+                totalRemaining += loan.getRemaining();
+            }
+        }
+        return totalRemaining;
+    }
+
+    @FXML
+    public void printTotalLoanBill() {
+        Customer selectedCustomer = cmbCustomer.getValue();
+
+        if (selectedCustomer == null) {
+            new Alert(Alert.AlertType.WARNING, "කරුණාකර පාරිභෝගිකයෙකු තෝරන්න!").show();
+            return;
+        }
+
+        try {
+            String targetName = selectedCustomer.getName();
+            double grandTotal = 0;
+            List<LoanTm> reportDataList = new ArrayList<>();
+
+            // 1. Table එකේ තිබෙන සියලුම Loans වලින් තෝරාගත් පාරිභෝගිකයාගේ ඒවා පමණක් තේරීම
+            for (LoanTm loan : tblLoans.getItems()) {
+                if (loan.getCustomerName().equalsIgnoreCase(targetName)) {
+                    reportDataList.add(loan);
+                    grandTotal += loan.getRemaining(); // හිඟ මුදල් එකතු කිරීම
+                }
+            }
+
+            if (reportDataList.isEmpty()) {
+                new Alert(Alert.AlertType.INFORMATION, "මෙම පාරිභෝගිකයාට දැනට හිඟ ණය මුදල් නොමැත.").show();
+                return;
+            }
+
+            // 2. Parameters සැකසීම
+            HashMap<String, Object> map = new HashMap<>();
+            map.put("custName", targetName);
+            map.put("custPhone", selectedCustomer.getPhone());
+            map.put("grandTotalRemaining", grandTotal);
+            map.put("printedDate", LocalDate.now().toString());
+
+            // 3. Report එක Fill කර Preview කිරීම
+            JRBeanCollectionDataSource dataSource = new JRBeanCollectionDataSource(reportDataList);
+            InputStream resource = this.getClass().getResourceAsStream("/Reports/CustomerLoanSummary.jrxml");
+
+            JasperReport report = JasperCompileManager.compileReport(resource);
+            JasperPrint print = JasperFillManager.fillReport(report, map, dataSource);
+            JasperViewer.viewReport(print, false);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            new Alert(Alert.AlertType.ERROR, "Report එක සකස් කිරීමේදී ගැටලුවක් මතු විය: " + e.getMessage()).show();
+        }
     }
 }

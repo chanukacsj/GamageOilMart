@@ -14,7 +14,7 @@ public class BOFactory {
     }
 
     public enum BOTypes {
-        SUPPLIER, MATERIAL, MATERIALDETAILS, PO, PAYMENT, LOAN, CHEQUE, LOANITEM, AGENTCOMMISSION
+        SUPPLIER, MATERIAL, MATERIALDETAILS, PO, PAYMENT, LOAN, CHEQUE, LOANITEM, AGENTCOMMISSION, CUSTOMER
     }
 
     public SuperBO getBO(BOTypes types) {
@@ -37,6 +37,8 @@ public class BOFactory {
                 return new LoanItemBOImpl();
             case AGENTCOMMISSION:
                 return new AgentCommissionBOImpl();
+            case CUSTOMER:
+                return new CustomerBOImpl();
             default:
                 return null;
         }

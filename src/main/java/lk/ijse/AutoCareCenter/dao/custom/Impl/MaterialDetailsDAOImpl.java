@@ -241,5 +241,19 @@ public class MaterialDetailsDAOImpl implements MaterialDetailDAO {
         return null;
     }
 
+    @Override
+    public double getUnitCostByCode(String code) {
+        try {
+            ResultSet rs = SqlUtil.execute(
+                    "SELECT unitCost FROM material_details WHERE code = ?", code
+            );
+            if (rs.next()) {
+                return rs.getDouble("unitCost");
+            }
+        } catch (SQLException | ClassNotFoundException e) {
+            e.printStackTrace();
+        }
+        return 0.0; // default value if not found
+    }
 
 }

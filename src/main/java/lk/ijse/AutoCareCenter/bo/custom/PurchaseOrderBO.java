@@ -37,4 +37,5 @@ public interface PurchaseOrderBO extends SuperBO {
 
     public ArrayList<Payment> loadAll() throws SQLException, ClassNotFoundException;
 
+    double getUnitCostByCode(String code);
 }

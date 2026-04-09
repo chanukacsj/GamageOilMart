@@ -1,7 +1,6 @@
 package lk.ijse.AutoCareCenter.controller;
 
-import com.jfoenix.controls.JFXComboBox;
-import com.jfoenix.controls.JFXTextField;
+
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -40,19 +39,19 @@ public class TyreFormController {
     private TableColumn<?, ?> colCode, colBarcode, colDescription, colUnitPrice, colQtyOnHand, colSupId, colBrand, colDate, colStatus, colUnitCost, colWholesalePrice;
 
     @FXML
-    private JFXComboBox<SupplierDTO> cmbSupId;
+    private ComboBox<SupplierDTO> cmbSupId;
 
     @FXML
-    private JFXTextField txtDescription, txtUnitPrice, txtQtyOnHand, txtBrand, txtUnitCost, txtWholesalePrice;
+    private TextField txtDescription, txtUnitPrice, txtQtyOnHand, txtBrand, txtUnitCost, txtWholesalePrice;
 
     @FXML
-    private JFXTextField txtBarcode;
+    private TextField txtBarcode;
 
     @FXML
     private Label lblId;
 
     @FXML
-    private JFXTextField txtSearchDescription;
+    private TextField txtSearchDescription;
 
     @FXML
     private AnchorPane root;

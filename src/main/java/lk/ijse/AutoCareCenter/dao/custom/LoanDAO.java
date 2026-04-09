@@ -13,4 +13,6 @@ public interface LoanDAO extends SuperDAO {
     boolean updateBalance(String loanId, double newBalance) throws Exception;
     boolean save(LoanDTO dto) throws Exception;
     String currentId() throws SQLException, ClassNotFoundException;
-}
+    public double getRemainingLoan(String name, String phone) throws Exception ;
+
+    }

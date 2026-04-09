@@ -1,7 +1,6 @@
 package lk.ijse.AutoCareCenter.controller;
 
-import com.jfoenix.controls.JFXComboBox;
-import com.jfoenix.controls.JFXTextField;
+
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -38,13 +37,13 @@ public class SpareFormController {
     private TableColumn<?, ?> colCode,colBarcode, colDescription, colUnitPrice, colQtyOnHand, colSupId, colBrand, colDate, colStatus, colUnitCost, colWholesalePrice;
 
     @FXML
-    private JFXComboBox<SupplierDTO> cmbSupId;
+    private ComboBox<SupplierDTO> cmbSupId;
 
     @FXML
-    private JFXTextField txtDescription, txtUnitCost,txtWholesalePrice, txtUnitPrice, txtQtyOnHand, txtBrand, txtSearchDescription;
+    private TextField txtDescription, txtUnitCost,txtWholesalePrice, txtUnitPrice, txtQtyOnHand, txtBrand, txtSearchDescription;
 
     @FXML
-    private JFXTextField txtBarcode;
+    private TextField txtBarcode;
 
     @FXML
     private Label lblId;

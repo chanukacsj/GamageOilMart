@@ -1,7 +1,6 @@
 package lk.ijse.AutoCareCenter.controller;
 
-import com.jfoenix.controls.JFXComboBox;
-import com.jfoenix.controls.JFXTextField;
+
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
@@ -37,7 +36,7 @@ public class MaterialFormController {
     @FXML
     private TableView<MaterialsTm> tblMaterial;
     @FXML
-    private JFXComboBox<String> cmbSupId;
+    private ComboBox<String> cmbSupId;
 
 
     @FXML

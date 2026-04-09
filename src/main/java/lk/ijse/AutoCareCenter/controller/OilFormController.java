@@ -1,7 +1,6 @@
 package lk.ijse.AutoCareCenter.controller;
 
-import com.jfoenix.controls.JFXComboBox;
-import com.jfoenix.controls.JFXTextField;
+
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -40,25 +39,25 @@ public class OilFormController {
     private TableColumn<?, ?> colCode, colDescription, colUnitPrice, colQtyOnHand, colSupId, colBrand, colDate, colStatus, colBarcode,colUnitCost, colWholesalePrice;
 
     @FXML
-    private JFXComboBox<SupplierDTO> cmbSupId;
+    private ComboBox<SupplierDTO> cmbSupId;
 
     @FXML
-    private JFXTextField txtBarcode;
+    private TextField txtBarcode;
 
     @FXML
-    private JFXTextField txtDescription, txtUnitPrice, txtQtyOnHand, txtBrand;
+    private TextField txtDescription, txtUnitPrice, txtQtyOnHand, txtBrand;
 
     @FXML
-    private JFXTextField txtWholesalePrice;
+    private TextField txtWholesalePrice;
 
     @FXML
-    private JFXTextField txtUnitCost;
+    private TextField txtUnitCost;
 
     @FXML
     private Label lblId;
 
     @FXML
-    private JFXTextField txtSearchDescription;
+    private TextField txtSearchDescription;
 
     @FXML
     private AnchorPane root;
@@ -261,8 +260,8 @@ public class OilFormController {
         double unitCost = Double.parseDouble(txtUnitCost.getText().trim());
         double wholesalePrice = Double.parseDouble(txtWholesalePrice.getText().trim());
 
-        MaterialDetailsDTO detailsDTO = new MaterialDetailsDTO(code, supId, description, unitPrice, qtyOnHand, "Tyres", brand, LocalDate.now().toString(), "Active",txtBarcode.getText(), unitCost, wholesalePrice);
-
+        MaterialDetailsDTO detailsDTO = new MaterialDetailsDTO(code, supId, description, unitPrice, qtyOnHand, "Oil", brand, LocalDate.now().toString(), "Active",txtBarcode.getText(), unitCost, wholesalePrice);
+        System.out.println("oil form controller detailsDTO = " + detailsDTO);
         if (isValid()) {
             try {
                 boolean isUpdated = materialDetailBO.update(detailsDTO);

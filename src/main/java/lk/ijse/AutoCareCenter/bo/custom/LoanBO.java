@@ -16,4 +16,6 @@ public interface LoanBO extends SuperBO {
     String currentId() throws SQLException, ClassNotFoundException;
 
     List<LoanItemDTO> getLoanItems(String loanId) throws SQLException, ClassNotFoundException;
+
+    double getRemainingLoan(String name, String phone) throws Exception;
 }

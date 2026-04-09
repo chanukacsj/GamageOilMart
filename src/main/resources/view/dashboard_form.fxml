@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import com.jfoenix.controls.JFXButton?>
 <?import javafx.scene.chart.BarChart?>
 <?import javafx.scene.chart.CategoryAxis?>
 <?import javafx.scene.chart.NumberAxis?>
-<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.*?>
 <?import javafx.scene.image.Image?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.AnchorPane?>
@@ -18,7 +17,6 @@
 
     <!-- ================= LEFT SIDEBAR ================= -->
     <Pane prefWidth="220" styleClass="sidebar" AnchorPane.bottomAnchor="0" AnchorPane.topAnchor="0">
-
         <children>
             <!-- Logo -->
             <ImageView fitHeight="90" fitWidth="120" layoutX="50" layoutY="20">
@@ -29,18 +27,18 @@
 
             <!-- Menu -->
             <VBox layoutX="20" layoutY="140" prefWidth="180" spacing="20">
-                <JFXButton onAction="#btnHomeOnAction" styleClass="nav-btn" text="🏠 Home" />
-                <JFXButton onAction="#btnMaterialsOnAction" styleClass="nav-btn" text="📦 Products" />
-                <JFXButton onAction="#btnSupplierOnAction" styleClass="nav-btn" text="🏭 Supplier" />
-                <JFXButton onAction="#btnOrdersOnAction" styleClass="nav-btn" text="💳 Payment" />
-                <JFXButton onAction="#btnAllPayOnAction" styleClass="nav-btn" text="📊 All Payments" />
-                <JFXButton onAction="#btnLoanOnAction" styleClass="nav-btn" text="💰 Loan Payments" />
-                <JFXButton onAction="#btnAllCheque" styleClass="nav-btn" text="🧾 Cheques" />
-                <JFXButton onAction="#btnCommission" styleClass="nav-btn" text="📈 Commission" />
+                <Button onAction="#btnHomeOnAction" styleClass="nav-btn" text="🏠 Home" />
+                <Button onAction="#btnMaterialsOnAction" styleClass="nav-btn" text="📦 Products" />
+                <Button onAction="#btnSupplierOnAction" styleClass="nav-btn" text="🏭 Supplier" />
+                <Button onAction="#btnOrdersOnAction" styleClass="nav-btn" text="💳 Payment" />
+                <Button onAction="#btnAllPayOnAction" styleClass="nav-btn" text="📊 All Payments" />
+                <Button onAction="#btnLoanOnAction" styleClass="nav-btn" text="💰 Loan Payments" />
+                <Button onAction="#btnAllCheque" styleClass="nav-btn" text="🧾 Cheques" />
+                <Button onAction="#btnCommission" styleClass="nav-btn" text="📈 Commission" />
             </VBox>
 
             <!-- Logout -->
-            <JFXButton layoutX="50.0" layoutY="634.0" onAction="#exit" prefWidth="120" styleClass="logout-btn" text="🚪 Logout" />
+            <Button layoutX="50.0" layoutY="634.0" onAction="#exit" prefWidth="120" styleClass="logout-btn" text="🚪 Logout" />
         </children>
     </Pane>
 
@@ -49,15 +47,10 @@
 
         <!-- TOP BAR -->
         <Pane prefHeight="70" styleClass="topbar" AnchorPane.leftAnchor="0" AnchorPane.rightAnchor="0" AnchorPane.topAnchor="0">
-
             <children>
                 <Text layoutX="30" layoutY="42" styleClass="topbar-title" text="Gamage Oil Mart - Admin" />
-
                 <Label fx:id="lblTime" layoutX="820" layoutY="25" styleClass="topbar-time" />
-
-                <ImageView fitHeight="40" fitWidth="40" layoutX="920" layoutY="15">
-
-                </ImageView>
+                <ImageView fitHeight="40" fitWidth="40" layoutX="920" layoutY="15" />
             </children>
         </Pane>
 
@@ -71,9 +64,10 @@
             <Rectangle arcHeight="15" arcWidth="15" height="110" layoutX="40" layoutY="80" styleClass="card" width="200" />
             <Label layoutX="60" layoutY="100" styleClass="card-title" text="Today Income" />
             <Label fx:id="lblTodayIncome" layoutX="60" layoutY="140" prefHeight="20.0" prefWidth="180" styleClass="card-value" text="Rs. 0.00" wrapText="true">
-            <font>
-               <Font size="8.0" />
-            </font></Label>
+                <font>
+                    <Font size="8.0" />
+                </font>
+            </Label>
 
             <Rectangle arcHeight="15" arcWidth="15" height="110" layoutX="260" layoutY="80" styleClass="card" width="200" />
             <Label layoutX="280" layoutY="100" styleClass="card-title" text="Monthly Income" />
@@ -85,22 +79,18 @@
 
             <!-- ===== CHART ===== -->
             <BarChart fx:id="incomeChart" layoutX="40" layoutY="230" prefHeight="350" prefWidth="700" title="Income Summary">
-
                 <xAxis>
                     <CategoryAxis label="Period" />
                 </xAxis>
-
                 <yAxis>
                     <NumberAxis label="Income (Rs)" />
                 </yAxis>
             </BarChart>
 
             <!-- CHART BUTTONS -->
-            <JFXButton layoutX="807.0" layoutY="318.0" onAction="#loadDaily" prefWidth="140" styleClass="secondary-btn" text="Daily" />
-
-            <JFXButton layoutX="807.0" layoutY="378.0" onAction="#loadMonthly" prefWidth="140" styleClass="secondary-btn" text="Monthly" />
-
-            <JFXButton layoutX="807.0" layoutY="438.0" onAction="#loadYearly" prefWidth="140" styleClass="secondary-btn" text="Yearly" />
+            <Button layoutX="807.0" layoutY="318.0" onAction="#loadDaily" prefWidth="140" styleClass="secondary-btn" text="Daily" />
+            <Button layoutX="807.0" layoutY="378.0" onAction="#loadMonthly" prefWidth="140" styleClass="secondary-btn" text="Monthly" />
+            <Button layoutX="807.0" layoutY="438.0" onAction="#loadYearly" prefWidth="140" styleClass="secondary-btn" text="Yearly" />
 
         </AnchorPane>
     </AnchorPane>
