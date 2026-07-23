@@ -84,7 +84,7 @@ public class PaymentDAOImpl implements PaymentDAO {
                 "SELECT SUM((p.unitPrice - md.unitCost) * p.qty) AS profit " +
                         "FROM payment p " +
                         "JOIN material_details md ON p.code = md.code " +
-                        "WHERE DATE(p.date) = DATE('now')"
+                        "WHERE DATE(p.date) = CURDATE()"
         );
         return rs.next() ? rs.getDouble("profit") : 0.0;
     }
@@ -95,7 +95,7 @@ public class PaymentDAOImpl implements PaymentDAO {
                 "SELECT SUM((p.unitPrice - md.unitCost) * p.qty) AS profit " +
                         "FROM payment p " +
                         "JOIN material_details md ON p.code = md.code " +
-                        "WHERE strftime('%Y-%m', p.date) = strftime('%Y-%m','now')"
+                        "WHERE DATE_FORMAT(p.date, '%Y-%m') = DATE_FORMAT(CURDATE(), '%Y-%m')"
         );
         return rs.next() ? rs.getDouble("profit") : 0.0;
     }
@@ -106,7 +106,7 @@ public class PaymentDAOImpl implements PaymentDAO {
                 "SELECT SUM((p.unitPrice - md.unitCost) * p.qty) AS profit " +
                         "FROM payment p " +
                         "JOIN material_details md ON p.code = md.code " +
-                        "WHERE strftime('%Y', p.date) = strftime('%Y','now')"
+                        "WHERE YEAR(p.date) = YEAR(CURDATE())"
         );
         return rs.next() ? rs.getDouble("profit") : 0.0;
     }

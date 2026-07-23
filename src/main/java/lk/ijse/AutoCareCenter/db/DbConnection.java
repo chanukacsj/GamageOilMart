@@ -1,6 +1,5 @@
 package lk.ijse.AutoCareCenter.db;
 
-import java.io.File;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -11,54 +10,48 @@ public class DbConnection {
 
     private DbConnection() throws SQLException {
         try {
-            Class.forName("org.sqlite.JDBC");  // <<< ADD THIS
+            Class.forName("com.mysql.cj.jdbc.Driver");
         } catch (ClassNotFoundException e) {
             e.printStackTrace();
         }
-        // ✅ Ensure database folder exists
-        // 📍 EXE location
-        // 📍 Use AppData folder (Windows safe location)
-        String basePath = System.getenv("APPDATA") + File.separator + "GamageOilMart";
 
-// 📁 database folder (same place as exe)
-        File dbDir = new File(basePath + File.separator + "database");
-        if (!dbDir.exists()) dbDir.mkdirs();
+        // MySQL connection parameters
+        String url = "jdbc:mysql://localhost:3306/gamageoilmart?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true";
+        String username = "root";
+        String password = "Ijse@123"; // Change this to your MySQL password
 
-// 🗄 SQLite DB path
-        String dbPath = dbDir.getAbsolutePath() + File.separator + "OilMart.db";
-        String url = "jdbc:sqlite:" + dbPath;
-
-        connection = DriverManager.getConnection(url);
-        System.out.println("✅ Connected to SQLite: " + dbPath);
+        connection = DriverManager.getConnection(url, username, password);
+        System.out.println("✅ Connected to MySQL: gamageoilmart");
 
         // ✅ Auto-create users table
         String usersTable = "CREATE TABLE IF NOT EXISTS users (" +
-                "username TEXT PRIMARY KEY, " +
-                "password TEXT NOT NULL)";
+                "username VARCHAR(50) PRIMARY KEY, " +
+                "password VARCHAR(255) NOT NULL)";
         connection.prepareStatement(usersTable).executeUpdate();
 
         // ✅ Auto-create suppliers table
         String supplierTable = "CREATE TABLE IF NOT EXISTS suppliers (" +
-                "supId TEXT PRIMARY KEY, " +
-                "supName TEXT NOT NULL, " +
-                "contact TEXT NOT NULL, " +
-                "address TEXT NOT NULL)";
+                "supId VARCHAR(50) PRIMARY KEY, " +
+                "supName VARCHAR(100) NOT NULL, " +
+                "contact VARCHAR(20) NOT NULL, " +
+                "address VARCHAR(255) NOT NULL)";
         connection.prepareStatement(supplierTable).executeUpdate();
-// ✅ Auto-create material_details table
+
+        // ✅ Auto-create material_details table
         String materialDetailTable =
                 "CREATE TABLE IF NOT EXISTS material_details (" +
-                        "code TEXT PRIMARY KEY, " +
-                        "supId TEXT NOT NULL, " +
-                        "description TEXT NOT NULL, " +
-                        "category TEXT NOT NULL, " +
-                        "brand TEXT, " +
-                        "unitCost REAL NOT NULL, " +        // stock price
-                        "wholesalePrice REAL NOT NULL, " +  // thoga price
-                        "unitPrice REAL NOT NULL, " +       // retail (sillara) price
-                        "qtyOnHand INTEGER NOT NULL, " +
-                        "addedDate TEXT DEFAULT (datetime('now')), " +
-                        "status TEXT DEFAULT 'Active', " +
-                        "barcode TEXT UNIQUE, " +
+                        "code VARCHAR(50) PRIMARY KEY, " +
+                        "supId VARCHAR(50) NOT NULL, " +
+                        "description VARCHAR(255) NOT NULL, " +
+                        "category VARCHAR(100) NOT NULL, " +
+                        "brand VARCHAR(100), " +
+                        "unitCost DOUBLE NOT NULL, " +        // stock price
+                        "wholesalePrice DOUBLE NOT NULL, " +  // thoga price
+                        "unitPrice DOUBLE NOT NULL, " +       // retail (sillara) price
+                        "qtyOnHand INT NOT NULL, " +
+                        "addedDate TIMESTAMP DEFAULT CURRENT_TIMESTAMP, " +
+                        "status VARCHAR(20) DEFAULT 'Active', " +
+                        "barcode VARCHAR(100) UNIQUE, " +
                         "FOREIGN KEY (supId) REFERENCES suppliers(supId)" +
                         ")";
 
@@ -66,37 +59,36 @@ public class DbConnection {
 
         // ✅ Orders table
         String ordersTable = "CREATE TABLE IF NOT EXISTS orders (" +
-                "orderId TEXT PRIMARY KEY, " +
-                "date TEXT NOT NULL)";
+                "orderId VARCHAR(50) PRIMARY KEY, " +
+                "date DATE NOT NULL)";
         connection.prepareStatement(ordersTable).executeUpdate();
 
-// ✅ Order Details table
+        // ✅ Order Details table
         String orderDetailsTable = "CREATE TABLE IF NOT EXISTS order_details (" +
-                "orderId TEXT NOT NULL, " +
-                "code TEXT NOT NULL, " +
-                "qty INTEGER NOT NULL, " +
-                "unitPrice REAL NOT NULL, " +
-                "service_charge REAL NOT NULL, " +
-                "total REAL NOT NULL, " +
-                "discount REAL DEFAULT 0, " +
+                "orderId VARCHAR(50) NOT NULL, " +
+                "code VARCHAR(50) NOT NULL, " +
+                "qty INT NOT NULL, " +
+                "unitPrice DOUBLE NOT NULL, " +
+                "service_charge DOUBLE NOT NULL, " +
+                "total DOUBLE NOT NULL, " +
+                "discount DOUBLE DEFAULT 0, " +
                 "FOREIGN KEY (orderId) REFERENCES orders(orderId), " +
                 "FOREIGN KEY (code) REFERENCES material_details(code))";
 
         connection.prepareStatement(orderDetailsTable).executeUpdate();
 
-
         // ✅ Payment table
         String paymentTable = "CREATE TABLE IF NOT EXISTS payment (" +
-                "id TEXT PRIMARY KEY, " +
-                "orderId TEXT NOT NULL, " +
-                "code TEXT NOT NULL, " +
-                "qty INTEGER NOT NULL, " +
-                "unitPrice REAL NOT NULL, " +
-                "service_charge REAL NOT NULL, " +
-                "total REAL NOT NULL, " +
-                "description TEXT, " +
-                "date TEXT," +
-                "discount REAL DEFAULT 0, " +
+                "id VARCHAR(50) PRIMARY KEY, " +
+                "orderId VARCHAR(50) NOT NULL, " +
+                "code VARCHAR(50) NOT NULL, " +
+                "qty INT NOT NULL, " +
+                "unitPrice DOUBLE NOT NULL, " +
+                "service_charge DOUBLE NOT NULL, " +
+                "total DOUBLE NOT NULL, " +
+                "description VARCHAR(255), " +
+                "date DATE," +
+                "discount DOUBLE DEFAULT 0, " +
                 "FOREIGN KEY (orderId) REFERENCES orders(orderId), " +
                 "FOREIGN KEY (code) REFERENCES material_details(code))";
 
@@ -104,72 +96,73 @@ public class DbConnection {
 
         // ✅ Loan table
         String loanTable = "CREATE TABLE IF NOT EXISTS loan (" +
-                "loanId TEXT PRIMARY KEY, " +
-                "orderId TEXT NOT NULL, " +
-                "customerName TEXT NOT NULL, " +
-                "phone TEXT NOT NULL, " +
-                "total REAL NOT NULL, " +
-                "paid REAL NOT NULL, " +
-                "remaining REAL NOT NULL, " +
-                "nextDue TEXT, " +
-                "status TEXT, " +
-                "date TEXT)";
+                "loanId VARCHAR(50) PRIMARY KEY, " +
+                "orderId VARCHAR(50) NOT NULL, " +
+                "customerName VARCHAR(100) NOT NULL, " +
+                "phone VARCHAR(20) NOT NULL, " +
+                "total DOUBLE NOT NULL, " +
+                "paid DOUBLE NOT NULL, " +
+                "remaining DOUBLE NOT NULL, " +
+                "nextDue DATE, " +
+                "status VARCHAR(20), " +
+                "date DATE)";
         connection.prepareStatement(loanTable).executeUpdate();
+
         // ✅ Loan Payment table
         String loanPaymentTable = "CREATE TABLE IF NOT EXISTS loan_payment (" +
-                "paymentId TEXT PRIMARY KEY, " +
-                "loanId TEXT NOT NULL, " +
-                "amount REAL NOT NULL, " +
-                "date TEXT NOT NULL, " +
+                "paymentId VARCHAR(50) PRIMARY KEY, " +
+                "loanId VARCHAR(50) NOT NULL, " +
+                "amount DOUBLE NOT NULL, " +
+                "date DATE NOT NULL, " +
                 "FOREIGN KEY (loanId) REFERENCES loan(loanId))";
         connection.prepareStatement(loanPaymentTable).executeUpdate();
 
         // ✅ Cheque Payment table
         String chequePaymentTable =
                 "CREATE TABLE IF NOT EXISTS cheque_payment (" +
-                        "chequeId TEXT PRIMARY KEY, " +
-                        "paymentId TEXT NOT NULL, " +
-                        "customerName TEXT NOT NULL, " +
-                        "customerPhone TEXT NOT NULL, " +
-                        "chequeNo TEXT NOT NULL, " +
-                        "bankName TEXT NOT NULL, " +
-                        "branch TEXT NOT NULL, " +
-                        "chequeDate TEXT NOT NULL, " +
-                        "amount REAL NOT NULL, " +
-                        "status TEXT DEFAULT 'PENDING', " +
+                        "chequeId VARCHAR(50) PRIMARY KEY, " +
+                        "paymentId VARCHAR(50) NOT NULL, " +
+                        "customerName VARCHAR(100) NOT NULL, " +
+                        "customerPhone VARCHAR(20) NOT NULL, " +
+                        "chequeNo VARCHAR(50) NOT NULL, " +
+                        "bankName VARCHAR(100) NOT NULL, " +
+                        "branch VARCHAR(100) NOT NULL, " +
+                        "chequeDate DATE NOT NULL, " +
+                        "amount DOUBLE NOT NULL, " +
+                        "status VARCHAR(20) DEFAULT 'PENDING', " +
                         "FOREIGN KEY (paymentId) REFERENCES payment(id))";
         connection.prepareStatement(chequePaymentTable).executeUpdate();
+
         // ✅ Loan Item table
         String loanItemTable = "CREATE TABLE IF NOT EXISTS loan_item (" +
-                "id INTEGER PRIMARY KEY AUTOINCREMENT, " + // optional, auto-increment ID
-                "loanId TEXT NOT NULL, " +
-                "itemName TEXT NOT NULL, " +
-                "qty INTEGER NOT NULL, " +
+                "id INT AUTO_INCREMENT PRIMARY KEY, " +
+                "loanId VARCHAR(50) NOT NULL, " +
+                "itemName VARCHAR(255) NOT NULL, " +
+                "qty INT NOT NULL, " +
                 "FOREIGN KEY (loanId) REFERENCES loan(loanId)" +
                 ")";
         connection.prepareStatement(loanItemTable).executeUpdate();
 
         String agentCommissionTable =
                 "CREATE TABLE IF NOT EXISTS agent_commission (" +
-                        "id TEXT PRIMARY KEY, " +
-                        "order_id TEXT, " +
-                        "agent_name TEXT, " +
-                        "commission_rate REAL, " +
-                        "commission_amount REAL, " +
-                        "order_total REAL, " +
-                        "paid REAL DEFAULT 0, " +
-                        "created_date TEXT, " +
+                        "id VARCHAR(50) PRIMARY KEY, " +
+                        "order_id VARCHAR(50), " +
+                        "agent_name VARCHAR(100), " +
+                        "commission_rate DOUBLE, " +
+                        "commission_amount DOUBLE, " +
+                        "order_total DOUBLE, " +
+                        "paid DOUBLE DEFAULT 0, " +
+                        "created_date DATE, " +
                         "FOREIGN KEY(order_id) REFERENCES orders(orderId)" +
                         ")";
-
 
         connection.prepareStatement(agentCommissionTable).executeUpdate();
 
         String customerTable = "CREATE TABLE IF NOT EXISTS customer (" +
-                "id TEXT PRIMARY KEY, " +
-                "name TEXT NOT NULL, " +
-                "phone TEXT NOT NULL, " +
-                "address TEXT NOT NULL" +
+                "id VARCHAR(50) PRIMARY KEY, " +
+                "name VARCHAR(100) NOT NULL, " +
+                "phone VARCHAR(20) NOT NULL, " +
+                "address VARCHAR(255) NOT NULL" +
                 ")";
         connection.prepareStatement(customerTable).executeUpdate();
 

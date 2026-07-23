@@ -425,7 +425,7 @@ public class LoanPaymentController {
                 total,
                 downPayment,
                 balance,
-                "0.0",
+                null,
                 "ONGOING",
                 LocalDate.now().toString(),
                 items

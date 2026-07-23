@@ -91,7 +91,7 @@ public class LoanDAOImpl implements LoanDAO {
     @Override
     public String currentId() throws SQLException, ClassNotFoundException {
         ResultSet rs = SqlUtil.execute(
-                "SELECT loanId FROM loan ORDER BY CAST(SUBSTR(loanId, 2) AS INTEGER) DESC LIMIT 1"
+                "SELECT loanId FROM loan ORDER BY CAST(SUBSTR(loanId, 2) AS SIGNED) DESC LIMIT 1"
         );
 
         if (rs.next()) {

@@ -149,7 +149,7 @@ public class MaterialDetailsDAOImpl implements MaterialDetailDAO {
     public String currentId() throws SQLException, ClassNotFoundException {
         System.out.println("in currentId method");
         ResultSet rst = SqlUtil.execute(
-                "SELECT code FROM material_details ORDER BY CAST(SUBSTR(code, 2) AS INTEGER) DESC LIMIT 1"
+                "SELECT code FROM material_details ORDER BY CAST(SUBSTR(code, 2) AS SIGNED) DESC LIMIT 1"
         );
 
 

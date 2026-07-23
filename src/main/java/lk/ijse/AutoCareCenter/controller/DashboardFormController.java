@@ -127,7 +127,7 @@ public class DashboardFormController {
             // ===== TODAY =====
             String todaySql =
                     "SELECT SUM((unitPrice*qty)+service_charge-discount) " +
-                            "FROM payment WHERE date(date)=date('now')";
+                            "FROM payment WHERE DATE(date)=CURDATE()";
 
 
             PreparedStatement pst1 = con.prepareStatement(todaySql);
@@ -139,7 +139,7 @@ public class DashboardFormController {
             String monthSql =
                     "SELECT SUM((unitPrice*qty)+service_charge-discount) " +
                             "FROM payment " +
-                            "WHERE strftime('%Y-%m',date)=strftime('%Y-%m','now')";
+                            "WHERE DATE_FORMAT(date, '%Y-%m')=DATE_FORMAT(CURDATE(), '%Y-%m')";
 
 
             PreparedStatement pst2 = con.prepareStatement(monthSql);
@@ -151,7 +151,7 @@ public class DashboardFormController {
             String yearSql =
                     "SELECT SUM((unitPrice*qty)+service_charge-discount) " +
                             "FROM payment " +
-                            "WHERE strftime('%Y',date)=strftime('%Y','now')";
+                            "WHERE YEAR(date)=YEAR(CURDATE())";
 
 
             PreparedStatement pst3 = con.prepareStatement(yearSql);
@@ -263,7 +263,7 @@ public class DashboardFormController {
         series.setName("Monthly Income");
 
         String sql =
-                "SELECT strftime('%Y-%m', date) AS month, SUM(total) AS income " +
+                "SELECT DATE_FORMAT(date, '%Y-%m') AS month, SUM(total) AS income " +
                         "FROM payment GROUP BY month ORDER BY month";
 
         try {
@@ -294,7 +294,7 @@ public class DashboardFormController {
         series.setName("Monthly Income");
 
         String sql =
-                "SELECT strftime('%Y-%m-%d', date) AS month, SUM(total) AS income " +
+                "SELECT DATE_FORMAT(date, '%Y-%m-%d') AS month, SUM(total) AS income " +
                         "FROM payment GROUP BY month ORDER BY month";
 
         try {
@@ -325,7 +325,7 @@ public class DashboardFormController {
         series.setName("Monthly Income");
 
         String sql =
-                "SELECT strftime('%Y', date) AS month, SUM(total) AS income " +
+                "SELECT YEAR(date) AS month, SUM(total) AS income " +
                         "FROM payment GROUP BY month ORDER BY month";
 
         try {
