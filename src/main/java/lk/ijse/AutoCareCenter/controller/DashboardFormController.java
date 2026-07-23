@@ -11,6 +11,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.scene.chart.BarChart;
 import javafx.scene.chart.XYChart;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
@@ -18,6 +19,7 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.Pane;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 import lk.ijse.AutoCareCenter.dao.custom.Impl.*;
 import lk.ijse.AutoCareCenter.db.DbConnection;
 import javafx.util.Duration;
@@ -33,6 +35,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class DashboardFormController {
+    public Button backupButton;
     @FXML
     private TableColumn<?, ?> colDescription;
 
@@ -365,5 +368,15 @@ public class DashboardFormController {
 
     public void btnCommission(ActionEvent actionEvent) throws IOException {
         setUi("customer_form.fxml");
+    }
+    @FXML
+    private void handleBackupButton(ActionEvent event) {
+        Window window = backupButton.getScene().getWindow();
+        DatabaseBackup.takeBackup(window);
+    }
+    @FXML
+    private void handleRestoreButton(ActionEvent event) {
+        Window window = ((javafx.scene.Node) event.getSource()).getScene().getWindow();
+        DatabaseRestore.restoreBackup(window);
     }
 }
