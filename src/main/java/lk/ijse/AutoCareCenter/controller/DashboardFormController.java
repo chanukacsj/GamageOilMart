@@ -20,6 +20,7 @@ import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.Pane;
 import javafx.stage.Stage;
 import javafx.stage.Window;
+import lk.ijse.AutoCareCenter.Util.GoogleDriveBackupManager;
 import lk.ijse.AutoCareCenter.dao.custom.Impl.*;
 import lk.ijse.AutoCareCenter.db.DbConnection;
 import javafx.util.Duration;
@@ -378,5 +379,21 @@ public class DashboardFormController {
     private void handleRestoreButton(ActionEvent event) {
         Window window = ((javafx.scene.Node) event.getSource()).getScene().getWindow();
         DatabaseRestore.restoreBackup(window);
+    }
+    @FXML
+    void btnBackupOnAction(ActionEvent event) {
+        // Background Thread එකක Run කිරීම මඟින් UI එක Freeze වීම වළකාගත හැක
+        new Thread(() -> {
+            GoogleDriveBackupManager.uploadDatabaseBackupToDrive();
+        }).start();
+    }
+
+    // Restore Button එක Click කළ විට
+    @FXML
+    void btnRestoreOnAction(ActionEvent event) {
+        // Background Thread එකක Run කිරීම
+        new Thread(() -> {
+            GoogleDriveBackupManager.restoreLatestBackupFromDrive();
+        }).start();
     }
 }

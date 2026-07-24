@@ -92,9 +92,17 @@
             <Button layoutX="807.0" layoutY="318.0" onAction="#loadDaily" prefWidth="140" styleClass="secondary-btn" text="Daily" />
             <Button layoutX="807.0" layoutY="378.0" onAction="#loadMonthly" prefWidth="140" styleClass="secondary-btn" text="Monthly" />
             <Button layoutX="807.0" layoutY="438.0" onAction="#loadYearly" prefWidth="140" styleClass="secondary-btn" text="Yearly" />
-         <Button fx:id="backupButton" layoutX="807.0" layoutY="560.0" onAction="#handleBackupButton" prefWidth="140" styleClass="secondary-btn" text="Backup" />
-         <Button layoutX="807.0" layoutY="606.0" onAction="#handleRestoreButton" prefWidth="140" styleClass="secondary-btn" text="Restore" />
 
+            <!-- Google Drive Backup/Restore Buttons -->
+            <Button fx:id="btnBackup" layoutX="807.0" layoutY="500.0" mnemonicParsing="false"
+                    onAction="#btnBackupOnAction" prefHeight="40.0" prefWidth="180.0"
+                    style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold;"
+                    text="Google Drive Backup" />
+
+            <Button fx:id="btnRestore" layoutX="807.0" layoutY="555.0" mnemonicParsing="false"
+                    onAction="#btnRestoreOnAction" prefHeight="40.0" prefWidth="180.0"
+                    style="-fx-background-color: #c0392b; -fx-text-fill: white; -fx-font-weight: bold;"
+                    text="Google Drive Restore" />
         </AnchorPane>
     </AnchorPane>
 </AnchorPane>
