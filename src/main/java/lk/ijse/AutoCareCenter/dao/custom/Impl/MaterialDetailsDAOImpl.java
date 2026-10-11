@@ -255,5 +255,52 @@ public class MaterialDetailsDAOImpl implements MaterialDetailDAO {
         }
         return 0.0; // default value if not found
     }
+    @Override
+    public String getNextCodeByCategory(String category)
+            throws SQLException, ClassNotFoundException {
 
+        String prefix = getPrefix(category);
+
+        String sql =
+                "SELECT MAX(CAST(SUBSTRING(code, ?) AS UNSIGNED)) AS maxNo " +
+                        "FROM material_details " +
+                        "WHERE category = ? AND code LIKE ?";
+
+        ResultSet rst = SqlUtil.execute(
+                sql,
+                prefix.length() + 1,
+                category,
+                prefix + "%"
+        );
+
+        int nextNumber = 1;
+
+        if (rst.next()) {
+            int maxNo = rst.getInt("maxNo");
+
+            if (!rst.wasNull()) {
+                nextNumber = maxNo + 1;
+            }
+        }
+
+        return prefix + String.format("%03d", nextNumber);
+    }
+
+    private String getPrefix(String category) {
+
+        return switch (category) {
+            case "Oil" -> "OIL";
+            case "Filter" -> "FIL";
+            case "Tyres" -> "TYR";
+            case "Battery" -> "BAT";
+            case "Nut & Bolt" -> "NBT";
+            case "Spare Parts" -> "SPR";
+            case "Tube" -> "TUB";
+            case "Other" -> "OTH";
+
+            default -> throw new IllegalArgumentException(
+                    "Unknown material category: " + category
+            );
+        };
+    }
 }

@@ -10,27 +10,48 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class PaymentDAOImpl implements PaymentDAO {
-    @Override
-    public ArrayList<Payment> loadAll() throws SQLException, ClassNotFoundException {
-        ArrayList<Payment> all = new ArrayList<>();
-        ResultSet resultSet = SqlUtil.execute("SELECT * FROM payment");
-        while (resultSet.next()) {
-            all.add(new Payment(
-                    resultSet.getString("id"),
-                    resultSet.getString("orderId"),
-                    resultSet.getString("code"),
-                    resultSet.getInt("qty"),
-                    resultSet.getDouble("unitPrice"),
-                    resultSet.getDouble("service_charge"),
-                    resultSet.getDouble("total"),
-                    resultSet.getString("description"),
-                    resultSet.getString("date"),
-                    resultSet.getDouble("discount")
-            ));
 
+    @Override
+    public ArrayList<Payment> loadAll()
+            throws SQLException, ClassNotFoundException {
+
+        ArrayList<Payment> all = new ArrayList<>();
+
+        String sql =
+                "SELECT p.*, " +
+                        "md.description AS materialDescription " +
+                        "FROM payment p " +
+                        "LEFT JOIN material_details md ON p.code = md.code";
+
+        try (ResultSet resultSet = SqlUtil.execute(sql)) {
+
+            while (resultSet.next()) {
+
+                String materialDescription =
+                        resultSet.getString("materialDescription");
+
+                if (materialDescription == null) {
+                    materialDescription = resultSet.getString("code");
+                }
+
+                all.add(new Payment(
+                        resultSet.getString("id"),
+                        resultSet.getString("orderId"),
+                        resultSet.getString("code"),
+                        resultSet.getInt("qty"),
+                        resultSet.getDouble("unitPrice"),
+                        resultSet.getDouble("service_charge"),
+                        resultSet.getDouble("total"),
+                        materialDescription,
+                        resultSet.getString("date"),
+                        resultSet.getDouble("discount")
+                ));
+            }
         }
+
         return all;
     }
+
 
     @Override
     public boolean save(Payment DTO) throws SQLException, ClassNotFoundException {
@@ -78,36 +99,53 @@ public class PaymentDAOImpl implements PaymentDAO {
     public String currentId() throws SQLException, ClassNotFoundException {
         return "";
     }
+
+
     @Override
     public double getDailyProfit() throws Exception {
-        ResultSet rs = SqlUtil.execute(
-                "SELECT SUM((p.unitPrice - md.unitCost) * p.qty) AS profit " +
-                        "FROM payment p " +
-                        "JOIN material_details md ON p.code = md.code " +
-                        "WHERE DATE(p.date) = CURDATE()"
+        return calculateProfit(
+                "DATE(p.date) = CURDATE()"
         );
-        return rs.next() ? rs.getDouble("profit") : 0.0;
     }
 
     @Override
     public double getMonthlyProfit() throws Exception {
-        ResultSet rs = SqlUtil.execute(
-                "SELECT SUM((p.unitPrice - md.unitCost) * p.qty) AS profit " +
-                        "FROM payment p " +
-                        "JOIN material_details md ON p.code = md.code " +
-                        "WHERE DATE_FORMAT(p.date, '%Y-%m') = DATE_FORMAT(CURDATE(), '%Y-%m')"
+        return calculateProfit(
+                "p.date >= DATE_FORMAT(CURDATE(), '%Y-%m-01') " +
+                        "AND p.date < DATE_FORMAT(CURDATE() + INTERVAL 1 MONTH, '%Y-%m-01')"
         );
-        return rs.next() ? rs.getDouble("profit") : 0.0;
     }
 
     @Override
     public double getYearlyProfit() throws Exception {
-        ResultSet rs = SqlUtil.execute(
-                "SELECT SUM((p.unitPrice - md.unitCost) * p.qty) AS profit " +
+        return calculateProfit(
+                "YEAR(p.date) = YEAR(CURDATE())"
+        );
+    }
+
+    private double calculateProfit(String dateCondition)
+            throws Exception {
+
+        String sql =
+                "SELECT COALESCE(SUM(" +
+                        "COALESCE(p.total, 0) " +
+                        "+ COALESCE(p.service_charge, 0) " +
+                        "- COALESCE(p.discount, 0) " +
+                        "- (COALESCE(md.unitCost, 0) * " +
+                        "CASE " +
+                        "WHEN LOWER(TRIM(md.category)) = 'oil' " +
+                        "THEN p.qty / 1000.0 " +
+                        "ELSE p.qty " +
+                        "END) " +
+                        "), 0) AS profit " +
                         "FROM payment p " +
                         "JOIN material_details md ON p.code = md.code " +
-                        "WHERE YEAR(p.date) = YEAR(CURDATE())"
-        );
-        return rs.next() ? rs.getDouble("profit") : 0.0;
+                        "WHERE " + dateCondition;
+
+        try (ResultSet rs = SqlUtil.execute(sql)) {
+            return rs.next()
+                    ? rs.getDouble("profit")
+                    : 0.0;
+        }
     }
 }

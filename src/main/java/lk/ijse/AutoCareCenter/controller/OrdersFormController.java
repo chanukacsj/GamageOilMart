@@ -16,7 +16,6 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.AnchorPane;
-import javafx.stage.Stage;
 import javafx.util.Duration;
 import javafx.util.StringConverter;
 import lk.ijse.AutoCareCenter.Util.Regex;
@@ -121,7 +120,7 @@ public class OrdersFormController {
     private TableColumn<?, ?> colItemCode;
 
     @FXML
-    private TableColumn<?, ?> colQty;
+    private TableColumn<OrdersTm, Integer> colQty;
 
     @FXML
     private TableColumn<?, ?> colTotal;
@@ -184,7 +183,7 @@ public class OrdersFormController {
     private double wholesalePrice = 0;
 
     private Map<String, MaterialDetailsDTO> materialMap = new HashMap<>();
-
+    private boolean materialSelectionInProgress = false;
 
     @FXML
     private TextField txtBarcode;
@@ -270,7 +269,13 @@ public class OrdersFormController {
         cmbMaterialDesc.setEditable(true);
 
         txtQty.setOnAction(event -> {
-            btnPlaceCartOnAction(new ActionEvent());
+            try {
+                btnPlaceCartOnAction(new ActionEvent());
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            } catch (ClassNotFoundException e) {
+                throw new RuntimeException(e);
+            }
             txtBarcode.requestFocus(); // next scan ready
         });
         root.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
@@ -314,10 +319,32 @@ public class OrdersFormController {
         });
 
         txtDiscount.textProperty().addListener((obs, oldVal, newVal) -> {
-            if (newVal.matches("\\d*(\\.\\d*)?")) { // allow numbers with decimal
+
+            if (newVal == null || newVal.isEmpty()) {
                 calculateNetTotal();
-            } else {
-                txtDiscount.setText(oldVal); // prevent invalid input
+                return;
+            }
+
+            if (!newVal.matches("\\d*(\\.\\d*)?")) {
+                txtDiscount.setText(oldVal);
+                return;
+            }
+
+            try {
+                double discountPercent = Double.parseDouble(newVal);
+
+                if (!Double.isFinite(discountPercent)
+                        || discountPercent < 0
+                        || discountPercent > 100) {
+
+                    txtDiscount.setText(oldVal);
+                    return;
+                }
+
+                calculateNetTotal();
+
+            } catch (NumberFormatException e) {
+                txtDiscount.setText(oldVal);
             }
         });
         cmbPriceType.setItems(FXCollections.observableArrayList(
@@ -351,6 +378,42 @@ public class OrdersFormController {
         colItemCode.setCellValueFactory(new PropertyValueFactory<>("code"));
         colDescription.setCellValueFactory(new PropertyValueFactory<>("description"));
         colQty.setCellValueFactory(new PropertyValueFactory<>("qty"));
+        colQty.setCellFactory(column -> new TableCell<OrdersTm, Integer>() {
+
+            @Override
+            protected void updateItem(Integer qty, boolean empty) {
+                super.updateItem(qty, empty);
+
+                if (empty || qty == null) {
+                    setText(null);
+                    return;
+                }
+
+                OrdersTm order = getTableRow().getItem();
+
+                if (order != null
+                        && order.getCode() != null
+                        && order.getCode().toUpperCase().startsWith("OIL")) {
+
+                    if (qty >= 1000) {
+                        double liters = qty / 1000.0;
+
+                        setText(String.format(
+                                        java.util.Locale.US,
+                                        "%.3f",
+                                        liters
+                                ).replaceAll("0+$", "")
+                                .replaceAll("\\.$", "") + " L");
+
+                    } else {
+                        setText(qty + " ML");
+                    }
+
+                } else {
+                    setText(String.valueOf(qty));
+                }
+            }
+        });
         colUnitPrice.setCellValueFactory(new PropertyValueFactory<>("unitPrice"));
         colTotal.setCellValueFactory(new PropertyValueFactory<>("total"));
         colAction.setCellValueFactory(new PropertyValueFactory<>("btnRemove"));
@@ -528,7 +591,7 @@ public class OrdersFormController {
     }
 
     @FXML
-    void btnPlaceCartOnAction(ActionEvent event) {
+    void btnPlaceCartOnAction(ActionEvent event) throws SQLException, ClassNotFoundException {
 
         String code = cmbMaterialCode.getValue();
         String description = lblDescription.getText();
@@ -536,11 +599,24 @@ public class OrdersFormController {
         String unitPriceText = lblUnitPrice.getText();
         //   int qtyOnHand = Integer.parseInt(lblQtyOnHand.getText());
         double inputQty = Double.parseDouble(qtyText);
-        double qtyOnHand = Double.parseDouble(lblQtyOnHand.getText());
+        MaterialDetailsDTO selectedMaterial = materialDetailBO.loadAll()
+                .stream()
+                .filter(m -> m.getCode().equals(code))
+                .findFirst()
+                .orElse(null);
+
+        if (selectedMaterial == null) {
+            new Alert(Alert.AlertType.WARNING, "Material not found!").show();
+            return;
+        }
+
+        double qtyOnHand = selectedMaterial.getQtyOnHand();
 
         String unit = cmbUnit.isDisabled() ? "PCS" : cmbUnit.getValue();
 
         double finalQty = convertToBaseUnit(inputQty, unit);
+
+        boolean isOil = !cmbUnit.isDisabled();
 
         if (finalQty > qtyOnHand) {
             new Alert(Alert.AlertType.WARNING,
@@ -576,21 +652,32 @@ public class OrdersFormController {
             return;
         }
 
-        int qty = Integer.parseInt(qtyText);
         double unitPrice = Double.parseDouble(unitPriceText);
 
         if (qtyOnHand <= 0) {
-            new Alert(Alert.AlertType.WARNING, "Item is out of stock!").show();
+            new Alert(
+                    Alert.AlertType.WARNING,
+                    "Item is out of stock!"
+            ).show();
+
             txtQty.clear();
             return;
         }
 
-        if (qty > qtyOnHand) {
-            new Alert(Alert.AlertType.WARNING, "Quantity exceeds available stock!").show();
+        if (finalQty > qtyOnHand) {
+            new Alert(
+                    Alert.AlertType.WARNING,
+                    "Quantity exceeds available stock!"
+            ).show();
+
             txtQty.clear();
             return;
         }
-        double total = finalQty * unitPrice;
+        double total = calculateItemTotal(
+                finalQty,
+                unitPrice,
+                isOil
+        );
 
         //double total = qty * unitPrice;
 
@@ -638,8 +725,14 @@ public class OrdersFormController {
             }
 
             tm.setQty((int) newQty);
-            tm.setTotal(newQty * unitPrice);
 
+            tm.setTotal(
+                    calculateItemTotal(
+                            newQty,
+                            unitPrice,
+                            isOil
+                    )
+            );
             tblOrderCart.refresh();
             calculateNetTotal();
             txtQty.clear();
@@ -662,120 +755,287 @@ public class OrdersFormController {
         calculateNetTotal();
     }
 
+    private double calculateItemTotal(
+            double baseQty,
+            double unitPrice,
+            boolean oil
+    ) {
+
+        if (oil) {
+            // baseQty is stored in ML
+            // Oil price is per Liter
+            return (baseQty / 1000.0) * unitPrice;
+        }
+
+        // Other products: PCS × price
+        return baseQty * unitPrice;
+    }
+
 
 
     private void calculateNetTotal() {
+
         netTotal = 0;
 
-        for (int i = 0; i < tblOrderCart.getItems().size(); i++) {
-            netTotal += (double) colTotal.getCellData(i);
+        for (OrdersTm item : tblOrderCart.getItems()) {
+            netTotal += item.getTotal();
         }
 
-        // Service charge
-        if (txtServiceCharge.getText() == null || txtServiceCharge.getText().isEmpty()) {
-            serviceCharge = 0;
-        } else {
-            try {
-                serviceCharge = Double.parseDouble(txtServiceCharge.getText());
-            } catch (NumberFormatException e) {
-                serviceCharge = 0;
+        // Service Charge
+        serviceCharge = 0;
+
+        try {
+            if (!txtServiceCharge.getText().trim().isEmpty()) {
+                serviceCharge = Double.parseDouble(
+                        txtServiceCharge.getText().trim()
+                );
             }
+        } catch (NumberFormatException e) {
+            serviceCharge = 0;
         }
 
         double totalBeforeDiscount = netTotal + serviceCharge;
 
-        // Direct discount amount
-        double discountAmount = 0;
-        if (txtDiscount.getText() != null && !txtDiscount.getText().isEmpty()) {
-            try {
-                discountAmount = Double.parseDouble(txtDiscount.getText());
-            } catch (NumberFormatException e) {
-                discountAmount = 0;
+        // Discount Percentage
+        double discountPercent = 0;
+
+        try {
+            if (!txtDiscount.getText().trim().isEmpty()) {
+                discountPercent = Double.parseDouble(
+                        txtDiscount.getText().trim()
+                );
             }
+        } catch (NumberFormatException e) {
+            discountPercent = 0;
         }
 
-        if (discountAmount > totalBeforeDiscount) {
-            discountAmount = totalBeforeDiscount;
-        }
+        // Limit 0% - 100%
+        discountPercent = Math.max(0, Math.min(100, discountPercent));
 
-      //  lblDiscountAmount.setText(String.format("%.2f", discountAmount));
+        // Calculate Discount Amount
+        discountAmount = totalBeforeDiscount * discountPercent / 100.0;
 
         double finalTotal = totalBeforeDiscount - discountAmount;
-        lblNetTotal.setText(String.format("%.2f", finalTotal));
+
+        lblDiscountAmount.setText(
+                String.format(java.util.Locale.US, "%.2f", discountAmount)
+        );
+
+        lblNetTotal.setText(
+                String.format(java.util.Locale.US, "%.2f", finalTotal)
+        );
     }
 
 
     @FXML
     void btnPlaceOrderOnAction(ActionEvent event) throws Exception {
 
+        // ================================
+        // 1. CHECK CART
+        // ================================
         if (tblOrderCart.getItems().isEmpty()) {
-            new Alert(Alert.AlertType.WARNING,
-                    "Cart is empty! Please add items before placing an order.").show();
-            return;
-        }
-        if (cmbPaymentMethod.getValue() == null) {
-            new Alert(Alert.AlertType.WARNING,
-                    "Select payment method!").show();
+            new Alert(
+                    Alert.AlertType.WARNING,
+                    "Cart is empty! Please add items before placing an order."
+            ).show();
             return;
         }
 
+        // ================================
+        // 2. CHECK PAYMENT METHOD
+        // ================================
+        if (cmbPaymentMethod.getValue() == null) {
+            new Alert(
+                    Alert.AlertType.WARNING,
+                    "Select payment method!"
+            ).show();
+            return;
+        }
+
+        // ================================
+        // 3. ORDER DETAILS
+        // ================================
         String orderId = lblOrderId.getText();
         Date date = Date.valueOf(LocalDate.now());
 
-        if (txtDiscount.getText() != null && !txtDiscount.getText().isEmpty()) {
+        // ================================
+        // 4. GET SERVICE CHARGE
+        // ================================
+        serviceCharge = 0.0;
+
+        if (txtServiceCharge.getText() != null &&
+                !txtServiceCharge.getText().trim().isEmpty()) {
+
             try {
-                discountAmount = Double.parseDouble(txtDiscount.getText());
-                if (discountAmount < 0) {
-                    new Alert(Alert.AlertType.WARNING, "Discount cannot be negative!").show();
-                    txtDiscount.requestFocus();
+                serviceCharge =
+                        Double.parseDouble(txtServiceCharge.getText().trim());
+
+                if (serviceCharge < 0) {
+                    new Alert(
+                            Alert.AlertType.WARNING,
+                            "Service charge cannot be negative!"
+                    ).show();
+
+                    txtServiceCharge.requestFocus();
                     return;
                 }
+
             } catch (NumberFormatException e) {
-                new Alert(Alert.AlertType.WARNING, "Invalid discount value!").show();
-                txtDiscount.requestFocus();
+
+                new Alert(
+                        Alert.AlertType.WARNING,
+                        "Invalid service charge value!"
+                ).show();
+
+                txtServiceCharge.requestFocus();
                 return;
             }
         }
 
+        // ================================
+        // 5. GET DISCOUNT
+        // ================================
+        // 5. GET DISCOUNT PERCENTAGE
+
+        double discountPercent = 0.0;
+
+        try {
+            String discountText = txtDiscount.getText();
+
+            if (discountText != null && !discountText.trim().isEmpty()) {
+                discountPercent = Double.parseDouble(discountText.trim());
+            }
+
+            if (!Double.isFinite(discountPercent)
+                    || discountPercent < 0
+                    || discountPercent > 100) {
+
+                new Alert(
+                        Alert.AlertType.WARNING,
+                        "Discount must be between 0% and 100%!"
+                ).show();
+
+                txtDiscount.requestFocus();
+                return;
+            }
+
+        } catch (NumberFormatException e) {
+            new Alert(
+                    Alert.AlertType.WARNING,
+                    "Invalid discount percentage!"
+            ).show();
+            return;
+        }
+
+// Calculate actual discount amount
+        double totalBeforeDiscount = netTotal + serviceCharge;
+
+        discountAmount = totalBeforeDiscount * discountPercent / 100.0;
+
+        // ================================
+        // 6. PAYMENT METHOD
+        // ================================
+        String method = cmbPaymentMethod.getValue();
 
         String paymentId;
-        String method = cmbPaymentMethod.getValue();
+
         try {
+
+            // ================================
+            // 7. CREATE ORDER DETAILS
+            // ================================
+            List<OrderDetailsDTO> orderDetails = new ArrayList<>();
+
+            for (int i = 0; i < tblOrderCart.getItems().size(); i++) {
+
+                OrdersTm tm = tblOrderCart.getItems().get(i);
+
+                /*
+                 * IMPORTANT:
+                 *
+                 * Service Charge සහ Discount කියන්නේ
+                 * මුළු ORDER එකට අදාල values.
+                 *
+                 * ඒ නිසා හැම item row එකටම save කරන්න එපා.
+                 *
+                 * First row එකට විතරක් save කරනවා.
+                 */
+
+                double rowServiceCharge = 0.0;
+                double rowDiscount = 0.0;
+
+                if (i == 0) {
+                    rowServiceCharge = serviceCharge;
+                    rowDiscount = discountAmount;
+                }
+
+                OrderDetailsDTO dto = new OrderDetailsDTO(
+                        orderId,
+                        tm.getCode(),
+                        tm.getQty(),
+                        tm.getUnitPrice(),
+
+                        // Only first item
+                        rowServiceCharge,
+
+                        tm.getTotal(),
+
+                        // Only first item
+                        rowDiscount
+                );
+
+                orderDetails.add(dto);
+            }
+
+            // ================================
+            // 8. SAVE ORDER
+            // ================================
             paymentId = saveOrder(
                     orderId,
                     date,
                     method,
-                    tblOrderCart.getItems().stream()
-                            .map(tm -> new OrderDetailsDTO(
-                                    orderId,
-                                    tm.getCode(),
-                                    tm.getQty(),
-                                    tm.getUnitPrice(),
-                                    serviceCharge,
-                                    tm.getTotal(),
-                                    discountAmount
-                            ))
-                            .collect(Collectors.toList())
+                    orderDetails
             );
+
         } catch (Exception e) {
+
             e.printStackTrace();
-            new Alert(Alert.AlertType.ERROR, "Order failed!").show();
+
+            new Alert(
+                    Alert.AlertType.ERROR,
+                    "Order failed!"
+            ).show();
+
             return;
         }
 
+        // ================================
+        // 9. ORDER SAVED SUCCESSFULLY
+        // ================================
         if (paymentId != null) {
 
+            // ================================
+            // 10. SAVE AGENT COMMISSION
+            // ================================
             if (txtAgentName.getText() != null &&
                     !txtAgentName.getText().trim().isEmpty()) {
 
-                saveAgentCommissionIfNeeded(orderId,
-                        Double.parseDouble(lblNetTotal.getText()));
+                saveAgentCommissionIfNeeded(
+                        orderId,
+                        Double.parseDouble(lblNetTotal.getText())
+                );
             }
 
+            // ================================
+            // 11. SAVE CHEQUE
+            // ================================
             if ("CHEQUE".equals(cmbPaymentMethod.getValue())) {
                 saveChequePayment(paymentId);
             }
 
+            // ================================
+            // 12. PRINT BILL
+            // ================================
             Optional<ButtonType> result = new Alert(
                     Alert.AlertType.CONFIRMATION,
                     "Print bill now?",
@@ -787,15 +1047,35 @@ public class OrdersFormController {
                 printBill();
             }
 
-            new Alert(Alert.AlertType.INFORMATION, "Order placed successfully!").show();
+            // ================================
+            // 13. SUCCESS MESSAGE
+            // ================================
+            new Alert(
+                    Alert.AlertType.INFORMATION,
+                    "Order placed successfully!"
+            ).show();
+
+            // ================================
+            // 14. NEXT ORDER ID
+            // ================================
             loadNextOrderId();
 
-            PauseTransition pause = new PauseTransition(Duration.seconds(1.5));
+            // ================================
+            // 15. REFRESH PAGE
+            // ================================
+            PauseTransition pause =
+                    new PauseTransition(Duration.seconds(1.5));
+
             pause.setOnFinished(e -> refreshPage());
+
             pause.play();
 
         } else {
-            new Alert(Alert.AlertType.WARNING, "Order not placed!").show();
+
+            new Alert(
+                    Alert.AlertType.WARNING,
+                    "Order not placed!"
+            ).show();
         }
     }
 
@@ -852,7 +1132,7 @@ public class OrdersFormController {
 
 
     @FXML
-    void txtQtyOnAction(ActionEvent event) {
+    void txtQtyOnAction(ActionEvent event) throws SQLException, ClassNotFoundException {
         btnPlaceCartOnAction(event);
 
     }
@@ -881,138 +1161,144 @@ public class OrdersFormController {
             throw new RuntimeException(e);
         }
     }
+    @FXML
     public void btnPrintBillOnAction(ActionEvent actionEvent) {
-
-        try {
-
-            // ✅ Load JRXML file (classpath method eka use karanawa)
-            InputStream reportStream = getClass().getResourceAsStream("/Reports/newOne.jrxml");
-
-            JasperDesign jasperDesign = JRXmlLoader.load(reportStream);
-            JasperReport jasperReport = JasperCompileManager.compileReport(jasperDesign);
-
-            Customer customer = cmbCustomer.getValue();
-
-            double loanBalance = 0;
-
-            if (customer != null) {
-                loanBalance = loanBO.getRemainingLoan(
-                        customer.getName(),
-                        customer.getPhone()
-                );
-            }
-            System.out.println("loan balance"+loanBalance);
-            // ✅ Parameters map
-            Map<String, Object> data = new HashMap<>();
-            data.put("orderId", lblOrderId.getText());
-            data.put("nettotal", lblNetTotal.getText());
-            data.put("loanBalance", loanBalance);
-            data.put("ServiceCharge",
-                    txtServiceCharge.getText().isEmpty() ? "0.00" : txtServiceCharge.getText());
-
-            // ✅ Fill report
-            JasperPrint jasperPrint = JasperFillManager.fillReport(
-                    jasperReport,
-                    data,
-                    DbConnection.getInstance().getConnection()
-            );
-
-            // ✅ Save PDF to Desktop
-            String filePath = System.getProperty("user.home")
-                    + File.separator + "Desktop"
-                    + File.separator + "Bill_" + lblOrderId.getText() + ".pdf";
-
-            JasperExportManager.exportReportToPdfFile(jasperPrint, filePath);
-
-            // ✅ Print directly (no dialog)
-            JasperPrintManager.printReport(jasperPrint, false);
-
-            System.out.println("PDF Saved & Printed Successfully");
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            new Alert(Alert.AlertType.ERROR, "Bill print failed!").show();
-        }
+        printBill();
     }
-
     private void printBill() {
         try {
-            // 1. Report එක Load කර Compile කිරීම
-            InputStream reportStream = getClass().getResourceAsStream("/Reports/newOne.jrxml");
-            JasperDesign jasperDesign = JRXmlLoader.load(reportStream);
-            JasperReport jasperReport = JasperCompileManager.compileReport(jasperDesign);
+            // 1. Load Jasper Report
+            JasperReport jasperReport =
+                    lk.ijse.AutoCareCenter.Util.ReportUtil
+                            .getCompiledReport("/Reports/newOne.jrxml");
 
-            // 2. දත්ත ලබා ගැනීම (Loan Balance ආදිය)
-            double loanBalance = 0;
+            // 2. Customer
             Customer customer = cmbCustomer.getValue();
+
+            String customerName =
+                    (customer != null)
+                            ? customer.getName()
+                            : "Guest Customer";
+
+            // 3. Loan balance
+            double loanBalance = 0.0;
+
             if (customer != null) {
                 try {
-                    loanBalance = loanBO.getRemainingLoan(customer.getName(), customer.getPhone());
+                    loanBalance = loanBO.getRemainingLoan(
+                            customer.getName(),
+                            customer.getPhone()
+                    );
                 } catch (Exception e) {
-                    loanBalance = 0;
+                    loanBalance = 0.0;
                 }
             }
 
-            // 3. Parameters Map එක සකස් කිරීම
-            Map<String, Object> data = new HashMap<>();
-            data.put("orderId", lblOrderId.getText());
-            data.put("nettotal", lblNetTotal.getText());
-            data.put("loanBalance", loanBalance);
-            data.put("ServiceCharge", txtServiceCharge.getText().isEmpty() ? "0.00" : txtServiceCharge.getText());
-            data.put("discount", lblDiscountAmount.getText());
-            // customer කෙනෙක් සිටී නම් නම ගන්න, නැත්නම් "Guest" ලෙස දමන්න
-            data.put("Name", (customer != null) ? customer.getName() : "Guest Customer");
+            // 4. Service Charge
+            double billServiceCharge = 0.0;
 
-            // 4. Report එක Fill කිරීම
-            JasperPrint jasperPrint = JasperFillManager.fillReport(
-                    jasperReport,
-                    data,
-                    DbConnection.getInstance().getConnection()
+            if (txtServiceCharge.getText() != null &&
+                    !txtServiceCharge.getText().trim().isEmpty()) {
+
+                billServiceCharge =
+                        Double.parseDouble(txtServiceCharge.getText().trim());
+            }
+
+            // 5. Discount
+            double billDiscount = discountAmount;
+
+            // 6. Jasper Parameters
+            Map<String, Object> data = new HashMap<>();
+
+            data.put("orderId", lblOrderId.getText());
+
+            data.put(
+                    "Name",
+                    customerName
             );
 
-            // --- 5. ✅ AUTO SAVE (Documents ෆෝල්ඩරය තුළ) ---
+            data.put(
+                    "nettotal",
+                    String.format("%.2f",
+                            Double.parseDouble(lblNetTotal.getText()))
+            );
+
+            data.put(
+                    "ServiceCharge",
+                    String.format("%.2f", billServiceCharge)
+            );
+
+            data.put(
+                    "Discount",
+                    String.format("%.2f", billDiscount)
+            );
+
+            data.put(
+                    "loanBalance",
+                    loanBalance
+            );
+
+            // 7. Fill Report
+            JasperPrint jasperPrint =
+                    JasperFillManager.fillReport(
+                            jasperReport,
+                            data,
+                            DbConnection.getInstance().getConnection()
+                    );
+
+            // 8. Create Bill Folder
             String userHome = System.getProperty("user.home");
-            // Documents ඇතුළේ OilMart_Bills නමින් ෆෝල්ඩරය සෑදීම
-            File billDir = new File(userHome + File.separator + "Documents" + File.separator + "OilMart_Bills");
+
+            File billDir = new File(
+                    userHome
+                            + File.separator
+                            + "Documents"
+                            + File.separator
+                            + "OilMart_Bills"
+            );
 
             if (!billDir.exists()) {
                 billDir.mkdirs();
             }
 
-            // Overwrite නොවීමට Timestamp එකක් සහිතව නම සෑදීම
-            String filePath = billDir.getAbsolutePath()
-                    + File.separator
-                    + "Bill_" + lblOrderId.getText()
-                    + "_" + System.currentTimeMillis() + ".pdf";
+            // 9. PDF File Name
+            String filePath =
+                    billDir.getAbsolutePath()
+                            + File.separator
+                            + "Bill_"
+                            + lblOrderId.getText()
+                            + "_"
+                            + System.currentTimeMillis()
+                            + ".pdf";
 
-            // කිසිවක් නොඅසා PDF එක සේව් කිරීම
-            JasperExportManager.exportReportToPdfFile(jasperPrint, filePath);
-            System.out.println("✅ PDF Auto-saved at: " + filePath);
+            // 10. Save PDF
+            JasperExportManager.exportReportToPdfFile(
+                    jasperPrint,
+                    filePath
+            );
 
+            System.out.println(
+                    "PDF saved: " + filePath
+            );
 
-            // --- 6. ✅ PRINT CONFIRMATION (ප්‍රින්ට් කරන්නද අහන කොටස) ---
-            Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-            alert.setTitle("Print Confirmation");
-            alert.setHeaderText("Bill Saved to Documents!");
-            alert.setContentText("Do you want to print a physical copy of this bill?");
+            // 11. Direct Print
+            JasperPrintManager.printReport(
+                    jasperPrint,
+                    false
+            );
 
-            ButtonType btnYes = new ButtonType("Yes, Print");
-            ButtonType btnNo = new ButtonType("No, Just Save", ButtonBar.ButtonData.CANCEL_CLOSE);
-            alert.getButtonTypes().setAll(btnYes, btnNo);
-
-            Optional<ButtonType> result = alert.showAndWait();
-
-            if (result.isPresent() && result.get() == btnYes) {
-                // ප්‍රින්ටර් එකට දත්ත යැවීම (Silent Print)
-                JasperPrintManager.printReport(jasperPrint, false);
-                System.out.println("✅ Printing...");
-            } else {
-                System.out.println("❌ Print cancelled by user, but file remains saved.");
-            }
+            System.out.println(
+                    "Bill sent to printer successfully."
+            );
 
         } catch (Exception e) {
+
             e.printStackTrace();
-            new Alert(Alert.AlertType.ERROR, "Bill Process failed!").show();
+
+            new Alert(
+                    Alert.AlertType.ERROR,
+                    "Bill print failed!\n" + e.getMessage()
+            ).show();
         }
     }
     @FXML
@@ -1052,96 +1338,479 @@ public class OrdersFormController {
     public void ServiceChargeOnAction(ActionEvent actionEvent) {
     }
 
-    private void handleBarcodeScan() {
-        String barcode = txtBarcode.getText().trim();
-        if (barcode.isEmpty()) return;
+//    private void handleBarcodeScan() {
+//        String barcode = txtBarcode.getText().trim();
+//        if (barcode.isEmpty()) return;
+//
+//        try {
+//            MaterialDetailsDTO dto = materialDetailBO.findByBarcode(barcode);
+//            if (dto == null) {
+//                new Alert(Alert.AlertType.WARNING, "Item not found for barcode!").show();
+//                txtBarcode.clear();
+//                return;
+//            }
+//
+//            double qtyOnHand = dto.getQtyOnHand();
+//
+//            // 🔹 Qty (default = 1)
+//            double inputQty = 1;
+//            if (txtQty.getText() != null && txtQty.getText().matches("\\d+")) {
+//                inputQty = Double.parseDouble(txtQty.getText());
+//            }
+//
+//            double finalQty = convertToBaseUnit(inputQty, "PCS");
+//
+//            if (finalQty > qtyOnHand) {
+//                new Alert(Alert.AlertType.WARNING, "Quantity exceeds available stock!").show();
+//                txtQty.clear();
+//                return;
+//            }
+//
+//
+//            double selectedPrice =
+//                    "WHOLESALE".equals(cmbPriceType.getValue())
+//                            ? dto.getWholesalePrice()
+//                            : dto.getUnitPrice();
+//
+//
+//            // 🔹 Check cart
+//            Optional<OrdersTm> existing = ordersList.stream()
+//                    .filter(item -> item.getCode().equals(dto.getCode()))
+//                    .findFirst();
+//
+//            if (existing.isPresent()) {
+//                OrdersTm tm = existing.get();
+//                double newQty = tm.getQty() + finalQty;
+//
+//                if (newQty > qtyOnHand) {
+//                    new Alert(Alert.AlertType.WARNING, "Cannot add more than available stock!").show();
+//                    return;
+//                }
+//
+//                tm.setQty((int) newQty);
+//                tm.setTotal(newQty * tm.getUnitPrice());
+//                tblOrderCart.refresh();
+//
+//            } else {
+//                Button btnRemove = new Button("remove");
+//                btnRemove.setCursor(Cursor.HAND);
+//                btnRemove.setOnAction(e -> {
+//                    ordersList.removeIf(item -> item.getBtnRemove() == btnRemove);
+//                    tblOrderCart.refresh();
+//                    calculateNetTotal();
+//                });
+//
+//                OrdersTm ordersTm = new OrdersTm(
+//                        dto.getCode(),
+//                        dto.getDescription(),
+//                        (int) finalQty,
+//                        selectedPrice,
+//                        finalQty * selectedPrice,
+//                        btnRemove
+//                );
+//
+//                ordersList.add(ordersTm);
+//                tblOrderCart.setItems(ordersList);
+//            }
+//
+//            // 🔹 UI updates
+//            applyMaterialToUI(dto);
+//            //  lblQtyOnHand.setText(String.valueOf(dto.getQtyOnHand()));
+//
+//            calculateNetTotal();
+//            txtQty.clear();
+//            txtBarcode.clear();
+//            txtBarcode.requestFocus();
+//
+//        } catch (Exception e) {
+//            e.printStackTrace();
+//            java.awt.Toolkit.getDefaultToolkit().beep();
+//        }
+//    }
+private void handleBarcodeScan() {
 
-        try {
-            MaterialDetailsDTO dto = materialDetailBO.findByBarcode(barcode);
-            if (dto == null) {
-                new Alert(Alert.AlertType.WARNING, "Item not found for barcode!").show();
-                txtBarcode.clear();
+    String barcode = txtBarcode.getText() == null
+            ? ""
+            : txtBarcode.getText().trim();
+
+    if (barcode.isEmpty()) {
+        return;
+    }
+
+    try {
+
+        // ==========================================
+        // 1. FIND MATERIAL USING BARCODE
+        // ==========================================
+        MaterialDetailsDTO dto =
+                materialDetailBO.findByBarcode(barcode);
+
+        if (dto == null) {
+
+            new Alert(
+                    Alert.AlertType.WARNING,
+                    "Item not found for barcode!"
+            ).show();
+
+            txtBarcode.clear();
+            txtBarcode.requestFocus();
+            return;
+        }
+
+        // ==========================================
+        // 2. CHECK PRODUCT TYPE
+        // ==========================================
+        boolean isOil =
+                dto.getCategory() != null &&
+                        dto.getCategory().equalsIgnoreCase("Oil");
+
+        double qtyOnHand = dto.getQtyOnHand();
+
+        if (qtyOnHand <= 0) {
+
+            new Alert(
+                    Alert.AlertType.WARNING,
+                    "Item is out of stock!"
+            ).show();
+
+            txtQty.clear();
+            txtBarcode.clear();
+            txtBarcode.requestFocus();
+            return;
+        }
+
+        // ==========================================
+        // 3. GET QUANTITY
+        // ==========================================
+        double inputQty = 1.0;
+
+        String qtyText = txtQty.getText();
+
+        if (qtyText != null && !qtyText.trim().isEmpty()) {
+
+            qtyText = qtyText.trim();
+
+            if (!qtyText.matches("\\d+(\\.\\d+)?")) {
+
+                new Alert(
+                        Alert.AlertType.WARNING,
+                        "Quantity must be numeric!"
+                ).show();
+
+                txtQty.clear();
+                txtQty.requestFocus();
                 return;
             }
 
-            double qtyOnHand = dto.getQtyOnHand();
+            inputQty = Double.parseDouble(qtyText);
+        }
 
-            // 🔹 Qty (default = 1)
-            double inputQty = 1;
-            if (txtQty.getText() != null && txtQty.getText().matches("\\d+")) {
-                inputQty = Double.parseDouble(txtQty.getText());
+        if (inputQty <= 0) {
+
+            new Alert(
+                    Alert.AlertType.WARNING,
+                    "Quantity must be greater than 0!"
+            ).show();
+
+            txtQty.clear();
+            txtQty.requestFocus();
+            return;
+        }
+
+        // ==========================================
+        // 4. DETERMINE UNIT
+        // ==========================================
+        String unit;
+
+        if (isOil) {
+
+            /*
+             * Oil:
+             * User can select ML or L.
+             *
+             * Example:
+             * 500 ML -> 500 ML
+             * 1 L    -> 1000 ML
+             * 1.5 L  -> 1500 ML
+             */
+
+            if (cmbUnit.getValue() == null) {
+                unit = "ML";
+            } else {
+                unit = cmbUnit.getValue();
             }
 
-            double finalQty = convertToBaseUnit(inputQty, "PCS");
+        } else {
 
-            if (finalQty > qtyOnHand) {
-                new Alert(Alert.AlertType.WARNING, "Quantity exceeds available stock!").show();
+            // Tyre / Battery / Spare Parts etc.
+            unit = "PCS";
+        }
+
+        // ==========================================
+        // 5. CONVERT TO DATABASE BASE UNIT
+        // ==========================================
+        double finalQty =
+                convertToBaseUnit(inputQty, unit);
+
+        /*
+         * Oil:
+         * finalQty = ML
+         *
+         * Other:
+         * finalQty = PCS
+         */
+
+        // ==========================================
+        // 6. STOCK CHECK
+        // ==========================================
+        if (finalQty > qtyOnHand) {
+
+            String availableStock;
+
+            if (isOil) {
+
+                availableStock =
+                        String.format(
+                                "%.3f L",
+                                qtyOnHand / 1000.0
+                        );
+
+            } else {
+
+                availableStock =
+                        String.format(
+                                "%.0f PCS",
+                                qtyOnHand
+                        );
+            }
+
+            new Alert(
+                    Alert.AlertType.WARNING,
+                    "Quantity exceeds available stock!\n"
+                            + "Available: "
+                            + availableStock
+            ).show();
+
+            txtQty.clear();
+            txtQty.requestFocus();
+            return;
+        }
+
+        // ==========================================
+        // 7. SELECT RETAIL / WHOLESALE PRICE
+        // ==========================================
+        double selectedPrice =
+                "WHOLESALE".equalsIgnoreCase(
+                        cmbPriceType.getValue()
+                )
+                        ? dto.getWholesalePrice()
+                        : dto.getUnitPrice();
+
+        // ==========================================
+        // 8. CHECK WHETHER ITEM ALREADY IN CART
+        // ==========================================
+        Optional<OrdersTm> existing =
+                ordersList.stream()
+                        .filter(item ->
+                                item.getCode().equals(dto.getCode())
+                        )
+                        .findFirst();
+
+        if (existing.isPresent()) {
+
+            OrdersTm tm = existing.get();
+
+            double newQty =
+                    tm.getQty() + finalQty;
+
+            // --------------------------------------
+            // CHECK TOTAL CART QTY AGAINST STOCK
+            // --------------------------------------
+            if (newQty > qtyOnHand) {
+
+                String availableStock;
+
+                if (isOil) {
+
+                    availableStock =
+                            String.format(
+                                    "%.3f L",
+                                    qtyOnHand / 1000.0
+                            );
+
+                } else {
+
+                    availableStock =
+                            String.format(
+                                    "%.0f PCS",
+                                    qtyOnHand
+                            );
+                }
+
+                new Alert(
+                        Alert.AlertType.WARNING,
+                        "Cannot add more than available stock!\n"
+                                + "Available: "
+                                + availableStock
+                ).show();
+
                 txtQty.clear();
                 return;
             }
 
+            // Qty stored in BASE UNIT
+            tm.setQty((int) Math.round(newQty));
 
-            double selectedPrice =
-                    "WHOLESALE".equals(cmbPriceType.getValue())
-                            ? dto.getWholesalePrice()
-                            : dto.getUnitPrice();
+            // --------------------------------------
+            // CORRECT TOTAL CALCULATION
+            // --------------------------------------
+            tm.setTotal(
+                    calculateItemTotal(
+                            newQty,
+                            selectedPrice,
+                            isOil
+                    )
+            );
 
+            tblOrderCart.refresh();
 
-            // 🔹 Check cart
-            Optional<OrdersTm> existing = ordersList.stream()
-                    .filter(item -> item.getCode().equals(dto.getCode()))
-                    .findFirst();
+        } else {
 
-            if (existing.isPresent()) {
-                OrdersTm tm = existing.get();
-                double newQty = tm.getQty() + finalQty;
+            // ======================================
+            // 9. CREATE REMOVE BUTTON
+            // ======================================
+            Button btnRemove =
+                    new Button("remove");
 
-                if (newQty > qtyOnHand) {
-                    new Alert(Alert.AlertType.WARNING, "Cannot add more than available stock!").show();
-                    return;
-                }
+            btnRemove.setCursor(Cursor.HAND);
 
-                tm.setQty((int) newQty);
-                tm.setTotal(newQty * tm.getUnitPrice());
-                tblOrderCart.refresh();
+            btnRemove.setOnAction(e -> {
 
-            } else {
-                Button btnRemove = new Button("remove");
-                btnRemove.setCursor(Cursor.HAND);
-                btnRemove.setOnAction(e -> {
-                    ordersList.removeIf(item -> item.getBtnRemove() == btnRemove);
+                ButtonType yes =
+                        new ButtonType(
+                                "Yes",
+                                ButtonBar.ButtonData.OK_DONE
+                        );
+
+                ButtonType no =
+                        new ButtonType(
+                                "No",
+                                ButtonBar.ButtonData.CANCEL_CLOSE
+                        );
+
+                Optional<ButtonType> result =
+                        new Alert(
+                                Alert.AlertType.CONFIRMATION,
+                                "Are you sure to remove?",
+                                yes,
+                                no
+                        ).showAndWait();
+
+                if (result.orElse(no) == yes) {
+
+                    ordersList.removeIf(
+                            item ->
+                                    item.getBtnRemove()
+                                            == btnRemove
+                    );
+
                     tblOrderCart.refresh();
                     calculateNetTotal();
-                });
+                }
+            });
 
-                OrdersTm ordersTm = new OrdersTm(
-                        dto.getCode(),
-                        dto.getDescription(),
-                        (int) finalQty,
-                        selectedPrice,
-                        finalQty * selectedPrice,
-                        btnRemove
-                );
+            // ======================================
+            // 10. DESCRIPTION
+            // ======================================
+            String displayDescription;
 
-                ordersList.add(ordersTm);
-                tblOrderCart.setItems(ordersList);
+            if (isOil) {
+
+                displayDescription =
+                        dto.getDescription()
+                                + " ("
+                                + inputQty
+                                + " "
+                                + unit
+                                + ")";
+
+            } else {
+
+                displayDescription =
+                        dto.getDescription();
             }
 
-            // 🔹 UI updates
-            applyMaterialToUI(dto);
-            //  lblQtyOnHand.setText(String.valueOf(dto.getQtyOnHand()));
+            // ======================================
+            // 11. CALCULATE TOTAL
+            // ======================================
+            double total =
+                    calculateItemTotal(
+                            finalQty,
+                            selectedPrice,
+                            isOil
+                    );
 
-            calculateNetTotal();
-            txtQty.clear();
-            txtBarcode.clear();
-            txtBarcode.requestFocus();
+            // ======================================
+            // 12. ADD TO CART
+            // ======================================
+            OrdersTm ordersTm =
+                    new OrdersTm(
+                            dto.getCode(),
+                            displayDescription,
+                            (int) Math.round(finalQty),
+                            selectedPrice,
+                            total,
+                            btnRemove
+                    );
 
-        } catch (Exception e) {
-            e.printStackTrace();
-            java.awt.Toolkit.getDefaultToolkit().beep();
+            ordersList.add(ordersTm);
+
+            tblOrderCart.setItems(ordersList);
         }
-    }
 
+        // ==========================================
+        // 13. UPDATE UI
+        // ==========================================
+        applyMaterialToUI(dto);
+
+        calculateNetTotal();
+
+        // ==========================================
+        // 14. CLEAR FOR NEXT BARCODE
+        // ==========================================
+        txtQty.clear();
+        txtBarcode.clear();
+
+        txtBarcode.requestFocus();
+
+    } catch (NumberFormatException e) {
+
+        new Alert(
+                Alert.AlertType.ERROR,
+                "Invalid quantity or price!"
+        ).show();
+
+        txtQty.clear();
+        txtQty.requestFocus();
+
+    } catch (Exception e) {
+
+        e.printStackTrace();
+
+        java.awt.Toolkit
+                .getDefaultToolkit()
+                .beep();
+
+        new Alert(
+                Alert.AlertType.ERROR,
+                "Barcode processing failed!\n"
+                        + e.getMessage()
+        ).show();
+
+        txtBarcode.clear();
+        txtBarcode.requestFocus();
+    }
+}
 
     public void txtBarcodeOnAction(ActionEvent actionEvent) {
         //handleBarcodeScan();
@@ -1273,7 +1942,16 @@ public class OrdersFormController {
 
         // Labels
         lblDescription.setText(dto.getDescription());
-        lblQtyOnHand.setText(String.valueOf(dto.getQtyOnHand()));
+        int stockQty = dto.getQtyOnHand();
+        String category = dto.getCategory();
+
+        if ("Oil".equalsIgnoreCase(category == null ? "" : category.trim())) {
+            lblQtyOnHand.setText(
+                    String.format(Locale.US, "%.3f L", stockQty / 1000.0)
+            );
+        } else {
+            lblQtyOnHand.setText(String.valueOf(stockQty));
+        }
 
         // Prices (🔥 update controller level variables)
         retailPrice = dto.getUnitPrice();
@@ -1297,21 +1975,39 @@ public class OrdersFormController {
     }
 
     private void loadMaterialDescriptions() {
-        ObservableList<String> descList = FXCollections.observableArrayList();
 
         try {
             List<MaterialDetailsDTO> list = materialDetailBO.loadAll();
 
+            materialMap.clear();
+
+            ObservableList<String> items =
+                    FXCollections.observableArrayList();
+
             for (MaterialDetailsDTO dto : list) {
-                descList.add(dto.getDescription());
-                materialMap.put(dto.getDescription(), dto);
+
+                String display =
+                        dto.getCode()
+                                + " | "
+                                + dto.getDescription()
+                                + " | "
+                                + (dto.getBrand() == null ? "" : dto.getBrand());
+
+                materialMap.put(display, dto);
+                items.add(display);
             }
 
-            cmbMaterialDesc.setItems(descList);
+            cmbMaterialDesc.setItems(items);
+
             enableDescriptionFilter();
 
         } catch (Exception e) {
             e.printStackTrace();
+
+            new Alert(
+                    Alert.AlertType.ERROR,
+                    "Failed to load materials!"
+            ).show();
         }
     }
 
@@ -1338,47 +2034,119 @@ public class OrdersFormController {
 //    }
     private void enableDescriptionFilter() {
 
+        cmbMaterialDesc.setEditable(true);
+
         TextField editor = cmbMaterialDesc.getEditor();
 
         editor.textProperty().addListener((obs, oldText, newText) -> {
 
-            if (newText == null || newText.isEmpty()) {
-                cmbMaterialDesc.hide();
-                cmbMaterialDesc.setItems(
-                        FXCollections.observableArrayList(materialMap.keySet())
-                );
+            // Item select/clear කරන වෙලාවේ filter එක run කරන්න එපා
+            if (materialSelectionInProgress) {
                 return;
             }
 
-            List<String> filtered = materialMap.keySet().stream()
-                    .filter(desc -> desc.toLowerCase().contains(newText.toLowerCase()))
-                    .collect(Collectors.toList());
+            if (newText == null) {
+                return;
+            }
 
-            cmbMaterialDesc.setItems(FXCollections.observableArrayList(filtered));
+            String searchText = newText.trim().toLowerCase();
 
-            if (!filtered.isEmpty()) {
-                cmbMaterialDesc.show();
+            ObservableList<String> filtered =
+                    FXCollections.observableArrayList();
+
+            if (searchText.isEmpty()) {
+
+                ObservableList<String> allItems =
+                        FXCollections.observableArrayList(materialMap.keySet());
+
+                cmbMaterialDesc.setItems(allItems);
+
+                return; // IMPORTANT: මෙතන show() කරන්න එපා
+            } else {
+
+                for (String description : materialMap.keySet()) {
+
+                    if (description != null &&
+                            description.toLowerCase().contains(searchText)) {
+
+                        filtered.add(description);
+                    }
+                }
+            }
+
+            cmbMaterialDesc.setItems(filtered);
+
+            if (!searchText.isEmpty() && !filtered.isEmpty()) {
+
+                Platform.runLater(() -> {
+
+                    if (!cmbMaterialDesc.isShowing()) {
+                        cmbMaterialDesc.show();
+                    }
+
+                });
+
+            } else {
+
+                cmbMaterialDesc.hide();
             }
         });
     }
 
-
     @FXML
     void cmbMaterialDescOnAction(ActionEvent event) {
 
-        String desc = cmbMaterialDesc.getValue();
-        if (desc == null) return;
+        if (materialSelectionInProgress) {
+            return;
+        }
 
-        MaterialDetailsDTO dto = materialMap.get(desc);
-        if (dto == null) return;
+        String selected = cmbMaterialDesc.getValue();
 
-        applyMaterialToUI(dto);
-        cmbMaterialDesc.getEditor().clear();
-        txtQty.requestFocus();
+        if (selected == null || selected.trim().isEmpty()) {
+            return;
+        }
 
+        MaterialDetailsDTO dto = materialMap.get(selected);
+
+        if (dto == null) {
+            return;
+        }
+
+        materialSelectionInProgress = true;
+
+        try {
+            // Selected material details show කරන්න
+            applyMaterialToUI(dto);
+
+            // Search box එක reset කරන්න
+            cmbMaterialDesc.hide();
+            cmbMaterialDesc.getSelectionModel().clearSelection();
+            cmbMaterialDesc.setValue(null);
+            cmbMaterialDesc.getEditor().clear();
+
+            // Next search එකට all materials load කරන්න
+            cmbMaterialDesc.setItems(
+                    FXCollections.observableArrayList(materialMap.keySet())
+            );
+
+        } finally {
+            materialSelectionInProgress = false;
+        }
+
+        Platform.runLater(() -> {
+            materialSelectionInProgress = true;
+
+            try {
+                cmbMaterialDesc.hide();
+                cmbMaterialDesc.setValue(null);
+                cmbMaterialDesc.getEditor().clear();
+            } finally {
+                materialSelectionInProgress = false;
+            }
+
+            txtQty.requestFocus();
+        });
     }
-
-
     private void setupArrowNavigation(Control current, Control next, Control previous) {
 
         current.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
@@ -1438,11 +2206,15 @@ public class OrdersFormController {
 
             root.getChildren().setAll(pane);
 
+            AnchorPane.setTopAnchor(pane, 0.0);
+            AnchorPane.setBottomAnchor(pane, 0.0);
+            AnchorPane.setLeftAnchor(pane, 0.0);
+            AnchorPane.setRightAnchor(pane, 0.0);
+
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
-
     private void saveAgentCommissionIfNeeded(String orderId, double orderTotal) {
 
         try {

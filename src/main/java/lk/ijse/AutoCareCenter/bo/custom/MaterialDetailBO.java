@@ -25,4 +25,7 @@ public interface MaterialDetailBO extends SuperBO {
     String getDescriptionByCode(String code) throws Exception;
 
     MaterialDetailsDTO findByBarcode(String barcode);
+
+    String getNextCodeByCategory(String category)
+            throws SQLException, ClassNotFoundException;
 }

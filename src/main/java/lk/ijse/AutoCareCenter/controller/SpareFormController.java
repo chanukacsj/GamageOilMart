@@ -8,6 +8,10 @@ import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.input.KeyCode;
@@ -24,6 +28,7 @@ import lk.ijse.AutoCareCenter.model.SupplierDTO;
 import lk.ijse.AutoCareCenter.model.tm.MaterialsTm;
 
 import java.io.IOException;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -67,11 +72,20 @@ public class SpareFormController {
         loadNextId();
         loadAllSpareParts();
         loadSuppliers();
-        setupKeyListeners();
+        setupFieldNavigation();
 
-        Platform.runLater(() ->
-                lblId.getScene().getWindow().setOnHidden(event -> onClose())
-        );
+        Platform.runLater(() -> {
+
+            txtBarcode.requestFocus();
+
+            if (lblId.getScene() != null &&
+                    lblId.getScene().getWindow() != null) {
+
+                lblId.getScene()
+                        .getWindow()
+                        .setOnHidden(event -> onClose());
+            }
+        });
     }
 
     private void setCellValueFactory() {
@@ -87,14 +101,82 @@ public class SpareFormController {
         colUnitCost.setCellValueFactory(new PropertyValueFactory<>("unitCost"));
         colWholesalePrice.setCellValueFactory(new PropertyValueFactory<>("wholesalePrice"));
     }
+    private void setupFieldNavigation() {
 
+        List<Control> fields = List.of(
+                txtBarcode,
+                txtDescription,
+                cmbSupId,
+                txtBrand,
+                txtUnitPrice,
+                txtQtyOnHand,
+                txtUnitCost,
+                txtWholesalePrice
+        );
+
+        for (int i = 0; i < fields.size(); i++) {
+
+            Control current = fields.get(i);
+            final int index = i;
+
+            current.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+
+                // ==============================
+                // ENTER
+                // ==============================
+                if (event.getCode() == KeyCode.ENTER) {
+
+                    // Last field -> SAVE
+                    if (index == fields.size() - 1) {
+
+                        btnSaveOnAction(new ActionEvent());
+
+                    } else {
+
+                        // Next field
+                        fields.get(index + 1).requestFocus();
+                    }
+
+                    event.consume();
+                }
+
+                // ==============================
+                // DOWN -> NEXT FIELD
+                // ==============================
+                else if (event.getCode() == KeyCode.DOWN) {
+
+                    if (index < fields.size() - 1) {
+                        fields.get(index + 1).requestFocus();
+                    }
+
+                    event.consume();
+                }
+
+                // ==============================
+                // UP -> PREVIOUS FIELD
+                // ==============================
+                else if (event.getCode() == KeyCode.UP) {
+
+                    if (index > 0) {
+                        fields.get(index - 1).requestFocus();
+                    }
+
+                    event.consume();
+                }
+            });
+        }
+    }
+
+    // SpareFormController
     private void loadNextId() {
         try {
-            String currentId = materialDetailBO.currentId();
-            String nextId = currentId != null ? "M" + (Integer.parseInt(currentId.split("M")[1]) + 1) : "M1";
-            lblId.setText(nextId);
-        } catch (Exception e) {
+            lblId.setText(
+                    materialDetailBO.getNextCodeByCategory("Spare Parts")
+            );
+        } catch (SQLException | ClassNotFoundException e) {
             e.printStackTrace();
+            new Alert(Alert.AlertType.ERROR,
+                    "Failed to generate Spare Part ID!").show();
         }
     }
 
@@ -208,6 +290,109 @@ public class SpareFormController {
 
         } catch (Exception e) {
             new Alert(Alert.AlertType.ERROR, e.getMessage()).show();
+        }
+    }
+    @FXML
+    void btnAddSupplierOnAction(ActionEvent event) {
+
+        try {
+
+            FXMLLoader loader =
+                    new FXMLLoader(
+                            getClass().getResource(
+                                    "/view/quick_supplier_form.fxml"
+                            )
+                    );
+
+            Parent popupRoot =
+                    loader.load();
+
+            QuickSupplierController controller =
+                    loader.getController();
+
+            Stage stage = new Stage();
+
+            stage.setTitle("Quick Add Supplier");
+
+            stage.setScene(
+                    new Scene(popupRoot)
+            );
+
+            stage.initModality(
+                    Modality.APPLICATION_MODAL
+            );
+
+            stage.setResizable(false);
+
+            // Wait until popup closes
+            stage.showAndWait();
+
+            // ==================================
+            // GET NEWLY SAVED SUPPLIER
+            // ==================================
+
+            SupplierDTO newSupplier =
+                    controller.getSavedSupplier();
+
+            if (newSupplier != null) {
+
+                // Refresh ComboBox from database
+                getSupplierIds();
+
+                // ==================================
+                // AUTO SELECT NEW SUPPLIER
+                // ==================================
+
+                for (SupplierDTO supplier :
+                        cmbSupId.getItems()) {
+
+                    if (supplier.getId().equals(
+                            newSupplier.getId()
+                    )) {
+
+                        cmbSupId.setValue(supplier);
+                        break;
+                    }
+                }
+            }
+
+        } catch (IOException e) {
+
+            e.printStackTrace();
+
+            new Alert(
+                    Alert.AlertType.ERROR,
+                    "Unable to open Quick Supplier form!\n"
+                            + e.getMessage()
+            ).show();
+        }
+    }
+    private void getSupplierIds() {
+        ObservableList<SupplierDTO> obList = FXCollections.observableArrayList();
+
+        try {
+            List<SupplierDTO> supplierList = materialBO.getAllSuppliers();
+
+            obList.addAll(supplierList);
+            cmbSupId.setItems(obList);
+
+            cmbSupId.setCellFactory(param -> new ListCell<>() {
+                @Override
+                protected void updateItem(SupplierDTO item, boolean empty) {
+                    super.updateItem(item, empty);
+                    setText(empty || item == null ? null : item.getName());
+                }
+            });
+
+            cmbSupId.setButtonCell(new ListCell<>() {
+                protected void updateItem(SupplierDTO item, boolean empty) {
+                    super.updateItem(item, empty);
+                    setText(empty || item == null ? null : item.getName());
+                }
+            });
+
+        } catch (SQLException | ClassNotFoundException e) {
+            throw new RuntimeException(e);
         }
     }
 
@@ -328,22 +513,6 @@ public class SpareFormController {
         }
     }
 
-    private void setupKeyListeners() {
-        Platform.runLater(() -> {
-            keyHandler = event -> {
-                if (event.getCode() == KeyCode.ENTER) {
-
-                    if (!txtBarcode.isFocused()) {
-                        btnSaveOnAction(new ActionEvent());
-                    }
-                }
-                else if (event.getCode() == KeyCode.DELETE) {
-                    btnDeleteOnAction(new ActionEvent());
-                }
-            };
-            lblId.getScene().addEventFilter(KeyEvent.KEY_PRESSED, keyHandler);
-        });
-    }
 
     private boolean isValid() {
 //        if (txtBarcode.getText().isEmpty()) {
@@ -395,6 +564,10 @@ public class SpareFormController {
     private void setUi(String fileName) throws IOException {
         FXMLLoader fxmlLoader = new FXMLLoader(getClass().getResource("/view/" + fileName));
         Pane newRoot = fxmlLoader.load();
+        AnchorPane.setTopAnchor(newRoot, 0.0);
+        AnchorPane.setBottomAnchor(newRoot, 0.0);
+        AnchorPane.setLeftAnchor(newRoot, 0.0);
+        AnchorPane.setRightAnchor(newRoot, 0.0);
         root.getChildren().clear();
         root.getChildren().setAll(newRoot);
     }

@@ -20,9 +20,10 @@ import java.util.regex.Pattern;
 
 public class GoogleDriveBackupManager {
 
-    private static final String FOLDER_ID = "1_9XtjeSS63-D9kOlvlzE6r6DHgEpYBWu";
+    // private static final String FOLDER_ID = "1_9XtjeSS63-D9kOlvlzE6r6DHgEpYBWu";
+    private static final String FOLDER_ID = "1Vz35obV0U1d45Oq7Xk12ZetD22TN9EGt";
     private static final String CREDENTIAL_PATH = "src/main/resources/credentials.json";
-    private static final int MAX_BACKUP_LIMIT = 10; // Max limit eka 10 kiyala define karanu labe
+    private static final int MAX_BACKUP_LIMIT = 10;
 
     // ==================== 1. BACKUP TO GOOGLE DRIVE ====================
     public static void uploadDatabaseBackupToDrive() {
@@ -240,7 +241,7 @@ public class GoogleDriveBackupManager {
                         clientSecrets,
                         Collections.singleton(DriveScopes.DRIVE_FILE))
                         .setDataStoreFactory(new com.google.api.client.util.store.FileDataStoreFactory(new java.io.File(System.getProperty("user.home"), "tokens_drive")))
-                        .setApprovalPrompt("auto")
+                        .setApprovalPrompt("force")
                         .build();
 
         com.google.api.client.auth.oauth2.Credential credential = new com.google.api.client.extensions.java6.auth.oauth2.AuthorizationCodeInstalledApp(

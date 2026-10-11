@@ -10,77 +10,143 @@
 <?import javafx.scene.image.Image?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.shape.Rectangle?>
 <?import javafx.scene.text.Font?>
 
-<AnchorPane fx:id="rootNode" prefHeight="700" prefWidth="1200" style="-fx-background-color: #f4f6fb;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="lk.ijse.AutoCareCenter.controller.LoginFormController">
+<AnchorPane fx:id="rootNode" style="-fx-background-color: #0f172a;" stylesheets="@../css/login.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="lk.ijse.AutoCareCenter.controller.LoginFormController">
 
-   <AnchorPane prefHeight="700" prefWidth="600" style="-fx-background-color: #141e30;">
-      <ImageView fitHeight="700.0" fitWidth="600.0" pickOnBounds="true">
-         <image>
-            <Image url="@../asserts/Gemini_Generated_Image_b69dn4b69dn4b69d.png" />
-         </image>
-      </ImageView>
-      <AnchorPane prefHeight="700.0" prefWidth="600.0" style="-fx-background-color: rgba(20, 30, 48, 0.4);">
+   <HBox spacing="0" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
+
+      <!-- ================= LEFT SIDE ================= -->
+
+      <AnchorPane minWidth="0" prefWidth="512" style="-fx-background-color: #141e30;" HBox.hgrow="ALWAYS">
+
          <children>
-      
-            <VBox alignment="CENTER" layoutX="150.0" layoutY="200.0" spacing="20">
-               <ImageView fitHeight="300.0" fitWidth="400.0" preserveRatio="true">
-                  <image>
-                     <Image url="@../asserts/Gemini_Generated_Image_45mldj45mldj45ml-removebg-preview.png" />
-                  </image>
-               </ImageView>
-            </VBox>
-         </children></AnchorPane>
-   </AnchorPane>
 
-   <AnchorPane layoutX="600" prefHeight="700" prefWidth="600">
+            <!-- Dark overlay -->
 
-      <Rectangle arcHeight="40.0" arcWidth="40.0" fill="WHITE" height="450.0" layoutX="100.0" layoutY="125.0" width="400.0">
-         <effect>
-            <DropShadow blurType="GAUSSIAN" color="#00000022" height="50.0" radius="24.5" width="50.0" />
-         </effect>
-      </Rectangle>
+            <AnchorPane style="-fx-background-color: rgba(20, 30, 48, 0.4);" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
 
-      <VBox alignment="CENTER_LEFT" layoutX="140.0" layoutY="160.0" prefWidth="320.0" spacing="25">
-         <VBox spacing="5">
-            <Label text="Welcome Back!" textFill="#141e30">
-               <font>
-                  <Font name="System Bold" size="28.0" />
-               </font>
-            </Label>
-            <Label text="Please login to your account" textFill="#7f8c8d">
-               <font>
-                  <Font size="14.0" />
-               </font>
-            </Label>
-         </VBox>
+               <children>
 
-         <VBox spacing="15">
-            <TextField fx:id="txtUserId" prefHeight="50.0" promptText="Username" style="-fx-background-radius: 10; -fx-border-radius: 10; -fx-border-color: #dcdde1; -fx-background-color: #fff;" />
-            <PasswordField fx:id="txtPassword" prefHeight="50.0" promptText="Password" style="-fx-background-radius: 10; -fx-border-radius: 10; -fx-border-color: #dcdde1; -fx-background-color: #fff;" />
-         </VBox>
+                  <StackPane AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
 
-         <Button fx:id="btnLogin" defaultButton="true" onAction="#btnLoginOnAction" prefHeight="50.0" prefWidth="320.0" style="-fx-background-color: #141e30; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 10;" text="LOGIN">
-            <cursor>
-               <Cursor fx:constant="HAND" />
-            </cursor>
-            <font>
-               <Font size="16.0" />
-            </font>
-         </Button>
+                     <ImageView fitHeight="280" fitWidth="350" preserveRatio="true" smooth="true">
 
-         <VBox alignment="CENTER" spacing="10">
-            <Hyperlink onAction="#linkRegistrationOnAction" style="-fx-text-fill: #141e30;" text="Don't have an account? Register Now" underline="true" />
-         </VBox>
-      </VBox>
+                        <image>
+                           <Image url="@../asserts/Gemini_Generated_Image_45mldj45mldj45ml-removebg-preview.png" />
+                        </image>
 
-      <ImageView fitHeight="286.0" fitWidth="344.0" layoutX="-3.0" pickOnBounds="true" preserveRatio="true">
-         <image>
-            <Image url="@../asserts/8153538-removebg-preview.png" />
-         </image>
-      </ImageView>
-   </AnchorPane>
+                     </ImageView>
+
+                  </StackPane>
+
+               </children>
+
+            </AnchorPane>
+
+         </children>
+
+      </AnchorPane>
+
+
+      <!-- ================= RIGHT SIDE ================= -->
+
+      <StackPane minWidth="430" prefWidth="512" style="-fx-background-color: #0f172a;" HBox.hgrow="ALWAYS">
+
+         <children>
+
+            <!-- LOGIN CARD -->
+
+            <AnchorPane maxHeight="480" maxWidth="420" prefHeight="480" prefWidth="420">
+
+               <children>
+
+                  <!-- Card -->
+
+                  <Rectangle arcHeight="40" arcWidth="40" fill="#1e293b" height="450" stroke="#334155" strokeType="INSIDE" width="400" AnchorPane.bottomAnchor="0" AnchorPane.leftAnchor="10" AnchorPane.rightAnchor="10" AnchorPane.topAnchor="15">
+
+                     <effect>
+                        <DropShadow blurType="GAUSSIAN" color="#00000066" height="50" radius="24.5" width="50" />
+                     </effect>
+
+                  </Rectangle>
+
+
+                  <!-- LOGIN CONTENT -->
+
+                  <VBox alignment="CENTER_LEFT" prefWidth="340" spacing="25" AnchorPane.leftAnchor="40" AnchorPane.rightAnchor="40" AnchorPane.topAnchor="50">
+
+                     <!-- Title -->
+
+                     <VBox spacing="5">
+
+                        <Label text="Welcome Back!" textFill="#f8fafc">
+
+                           <font>
+                              <Font name="System Bold" size="28" />
+                           </font>
+
+                        </Label>
+
+                        <Label text="Please login to your POS system account" textFill="#94a3b8">
+
+                           <font>
+                              <Font size="14" />
+                           </font>
+
+                        </Label>
+
+                     </VBox>
+
+
+                     <!-- INPUTS -->
+
+                     <VBox spacing="15">
+
+                        <TextField fx:id="txtUserId" maxWidth="Infinity" prefHeight="50" promptText="Username" style="-fx-background-radius: 10;                                                   -fx-border-radius: 10;                                                   -fx-border-color: #334155;                                                   -fx-background-color: #0f172a;                                                   -fx-text-fill: #f8fafc;" />
+
+                        <PasswordField fx:id="txtPassword" maxWidth="Infinity" prefHeight="50" promptText="Password" style="-fx-background-radius: 10;                                                       -fx-border-radius: 10;                                                       -fx-border-color: #334155;                                                       -fx-background-color: #0f172a;                                                       -fx-text-fill: #f8fafc;" />
+
+                     </VBox>
+
+
+                     <!-- LOGIN BUTTON -->
+
+                     <Button fx:id="btnLogin" defaultButton="true" maxWidth="Infinity" onAction="#btnLoginOnAction" prefHeight="50" style="-fx-background-color: linear-gradient(to right, #059669, #10b981);                                            -fx-text-fill: white;                                            -fx-font-weight: bold;                                            -fx-background-radius: 10;" text="LOGIN">
+
+                        <cursor>
+                           <Cursor fx:constant="HAND" />
+                        </cursor>
+
+                        <font>
+                           <Font size="16" />
+                        </font>
+
+                     </Button>
+
+
+                     <!-- REGISTER -->
+
+                     <VBox alignment="CENTER" spacing="10">
+
+                        <Hyperlink onAction="#linkRegistrationOnAction" style="-fx-text-fill: #38bdf8;" text="Don't have an account? Register Now" underline="true" />
+
+                     </VBox>
+
+                  </VBox>
+
+               </children>
+
+            </AnchorPane>
+
+         </children>
+
+      </StackPane>
+
+   </HBox>
 
 </AnchorPane>

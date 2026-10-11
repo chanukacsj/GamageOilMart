@@ -1,126 +1,208 @@
-.dashboard-root {
-    -fx-background-color: linear-gradient(to right, #f8fafc, #e0f2fe);
-    -fx-font-family: "Segoe UI", sans-serif;
+/* ============================================================
+   GAMAGE OIL MART - ULTRA-PREMIUM ENTERPRISE DASHBOARD STYLING
+   ============================================================ */
+
+.root {
+    -fx-font-family: "Segoe UI", "Inter", sans-serif;
+    -fx-background-color: #0b132b;
 }
 
-/* Sidebar */
+.dashboard-root {
+    -fx-background-color: #0b132b;
+}
+
+/* ===== LEFT SIDEBAR ===== */
 .sidebar {
-    -fx-background-color: #1e3a8a;
-    -fx-border-radius: 0 20 20 0;
-    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.2), 10, 0, 0, 3);
+    -fx-background-color: linear-gradient(to bottom, #090d16, #0f172a);
+    -fx-border-color: #1e293b;
+    -fx-border-width: 0 1 0 0;
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.4), 20, 0, 4, 0);
 }
 
 .nav-btn {
     -fx-background-color: transparent;
-    -fx-text-fill: #e0e7ff;
-    -fx-font-size: 15px;
+    -fx-text-fill: #94a3b8;
+    -fx-font-size: 14px;
     -fx-font-weight: bold;
     -fx-cursor: hand;
-    -fx-pref-width: 180;
     -fx-alignment: CENTER_LEFT;
-    -fx-padding: 8 0 8 15;
+    -fx-padding: 12 18;
     -fx-background-radius: 10;
+    -fx-transition: 0.2s;
 }
 
 .nav-btn:hover {
-    -fx-background-color: rgba(255,255,255,0.15);
+    -fx-background-color: rgba(56, 189, 248, 0.12);
+    -fx-text-fill: #38bdf8;
+    -fx-scale-x: 1.02;
+}
+
+.nav-btn:focused, .nav-btn:pressed {
+    -fx-background-color: linear-gradient(to right, rgba(16, 185, 129, 0.2), rgba(6, 182, 212, 0.2));
+    -fx-text-fill: #10b981;
+    -fx-border-color: #10b981;
+    -fx-border-width: 0 0 0 3;
 }
 
 .logout-btn {
-    -fx-background-color: #ef4444;
+    -fx-background-color: linear-gradient(to right, #e11d48, #f43f5e);
     -fx-text-fill: white;
     -fx-font-size: 14px;
     -fx-font-weight: bold;
     -fx-background-radius: 10;
+    -fx-cursor: hand;
+    -fx-padding: 10;
 }
 
 .logout-btn:hover {
-    -fx-background-color: #dc2626;
+    -fx-background-color: linear-gradient(to right, #be123c, #e11d48);
+    -fx-effect: dropshadow(three-pass-box, rgba(225, 29, 72, 0.45), 12, 0, 0, 3);
 }
 
-/* Top bar */
+/* ===== TOP BAR ===== */
 .topbar {
-    -fx-background-color: white;
-    -fx-border-color: #d1d5db;
+    -fx-background-color: #0f172a;
+    -fx-border-color: #1e293b;
     -fx-border-width: 0 0 1 0;
-    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.05), 8, 0, 0, 1);
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.3), 10, 0, 0, 3);
 }
 
 .topbar-title {
-    -fx-font-size: 20px;
+    -fx-font-size: 22px;
     -fx-font-weight: bold;
-    -fx-fill: #1e3a8a;
+    -fx-fill: linear-gradient(to right, #ffffff, #38bdf8);
 }
 
 .topbar-time {
-    -fx-font-size: 14px;
-    -fx-text-fill: #475569;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #10b981;
+    -fx-background-color: #1e293b;
+    -fx-padding: 6 16;
+    -fx-background-radius: 20;
+    -fx-border-color: #334155;
+    -fx-border-radius: 20;
 }
 
-/* Main content */
+/* ===== MAIN CONTENT ===== */
 .content-background {
-    -fx-background-color: white;
-    -fx-background-radius: 15;
-    -fx-padding: 25;
-    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.08), 12, 0, 0, 3);
+    -fx-background-color: #0b132b;
 }
 
 .welcome-text {
-    -fx-font-size: 28px;
-    -fx-text-fill: #1d4ed8;
+    -fx-font-size: 24px;
+    -fx-text-fill: #f8fafc;
     -fx-font-weight: bold;
 }
 
-/* Card styles */
-/* ===== Summary Cards ===== */
-
+/* ===== SUMMARY METRIC CARDS ===== */
 .card {
-    -fx-fill: linear-gradient(to bottom right, #dbeafe, #bfdbfe);
+    -fx-fill: linear-gradient(to bottom right, #1e293b, #0f172a);
     -fx-arc-width: 20;
     -fx-arc-height: 20;
-    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.15), 12, 0, 0, 4);
+    -fx-stroke: #334155;
+    -fx-stroke-width: 1;
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.4), 14, 0, 0, 4);
 }
 
-
 .card-title {
-    -fx-font-size: 14px;
+    -fx-font-size: 12px;
     -fx-font-weight: bold;
-    -fx-text-fill: #1e3a8a;
-    -fx-opacity: 0.9;
+    -fx-text-fill: #94a3b8;
+    -fx-text-transform: uppercase;
+    -fx-letter-spacing: 1.2px;
 }
 
 .card-value {
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #10b981;
+    -fx-effect: dropshadow(three-pass-box, rgba(16, 185, 129, 0.3), 8, 0, 0, 0);
+}
+
+/* ===== CHART STYLING ===== */
+.chart-plot-background {
+    -fx-background-color: transparent;
+}
+
+.chart-title {
+    -fx-text-fill: #f8fafc;
     -fx-font-size: 16px;
     -fx-font-weight: bold;
-    -fx-text-fill: #1d4ed8;
-}
-.card-hover:hover {
-    -fx-fill: linear-gradient(to bottom right, #bfdbfe, #93c5fd);
 }
 
-
-.secondary-btn {
-    -fx-background-color: #e0f2fe;
-    -fx-text-fill: #1e3a8a;
-    -fx-font-size: 14px;
+.axis-label {
+    -fx-text-fill: #94a3b8;
     -fx-font-weight: bold;
-    -fx-background-radius: 22;
-    -fx-border-radius: 22;
-    -fx-border-color: #93c5fd;
+}
+
+.axis {
+    -fx-tick-label-fill: #cbd5e1;
+}
+
+.chart-vertical-grid-lines, .chart-horizontal-grid-lines {
+    -fx-stroke: #1e293b;
+    -fx-stroke-dash-array: 4 4;
+}
+
+.default-color0.chart-bar {
+    -fx-bar-fill: linear-gradient(to top, #059669, #10b981);
+    -fx-background-radius: 8 8 0 0;
+    -fx-effect: dropshadow(three-pass-box, rgba(16, 185, 129, 0.35), 10, 0, 0, 0);
+}
+
+/* ===== CHART ACTION BUTTONS ===== */
+.secondary-btn {
+    -fx-background-color: linear-gradient(to right, #1e293b, #334155);
+    -fx-text-fill: #f8fafc;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 25;
+    -fx-border-radius: 25;
+    -fx-border-color: #38bdf8;
     -fx-border-width: 1.5;
-    -fx-padding: 8 0 8 0;
+    -fx-padding: 10 0;
     -fx-cursor: hand;
-    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.08), 6, 0, 0, 2);
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.2), 8, 0, 0, 2);
 }
+
 .secondary-btn:hover {
-    -fx-background-color: #1e3a8a;
+    -fx-background-color: linear-gradient(to right, #0284c7, #38bdf8);
     -fx-text-fill: white;
-    -fx-border-color: #1e3a8a;
-    -fx-effect: dropshadow(gaussian, rgba(30,58,138,0.4), 10, 0, 0, 3);
-}
-.secondary-btn:pressed {
-    -fx-background-color: #1d4ed8;
-    -fx-translate-y: 1;
+    -fx-scale-x: 1.04;
+    -fx-scale-y: 1.04;
+    -fx-effect: dropshadow(three-pass-box, rgba(56, 189, 248, 0.4), 12, 0, 0, 3);
 }
 
+/* ===== BACKUP & RESTORE BUTTONS ===== */
+#btnBackup {
+    -fx-background-color: linear-gradient(to right, #059669, #10b981) !important;
+    -fx-text-fill: white !important;
+    -fx-font-weight: bold !important;
+    -fx-font-size: 13px !important;
+    -fx-background-radius: 10 !important;
+    -fx-cursor: hand !important;
+    -fx-effect: dropshadow(three-pass-box, rgba(16, 185, 129, 0.4), 10, 0, 0, 3) !important;
+}
 
+#btnBackup:hover {
+    -fx-background-color: linear-gradient(to right, #047857, #059669) !important;
+    -fx-scale-x: 1.03;
+    -fx-scale-y: 1.03;
+}
+
+#btnRestore {
+    -fx-background-color: linear-gradient(to right, #dc2626, #f43f5e) !important;
+    -fx-text-fill: white !important;
+    -fx-font-weight: bold !important;
+    -fx-font-size: 13px !important;
+    -fx-background-radius: 10 !important;
+    -fx-cursor: hand !important;
+    -fx-effect: dropshadow(three-pass-box, rgba(239, 68, 68, 0.4), 10, 0, 0, 3) !important;
+}
+
+#btnRestore:hover {
+    -fx-background-color: linear-gradient(to right, #b91c1c, #dc2626) !important;
+    -fx-scale-x: 1.03;
+    -fx-scale-y: 1.03;
+}

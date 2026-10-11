@@ -4,75 +4,67 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<AnchorPane prefHeight="500.0" prefWidth="700.0"
-            xmlns="http://javafx.com/javafx/21"
-            xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="lk.ijse.AutoCareCenter.controller.CustomerController">
+<AnchorPane prefHeight="500.0" prefWidth="700.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="lk.ijse.AutoCareCenter.controller.CustomerController" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
 
     <children>
 
-        <VBox spacing="20" prefWidth="650" layoutX="20" layoutY="20">
+        <VBox spacing="20" AnchorPane.bottomAnchor="20.0" AnchorPane.leftAnchor="20.0" AnchorPane.rightAnchor="20.0" AnchorPane.topAnchor="20.0">
 
             <padding>
-                <Insets top="10" left="10" right="10" bottom="10"/>
+                <Insets bottom="10" left="10" right="10" top="10" />
             </padding>
 
             <!-- Title -->
-            <Label text="Customer Management"
-                   style="-fx-font-size:20px; -fx-font-weight:bold;" />
+            <Label style="-fx-font-size:20px; -fx-font-weight:bold;" text="Customer Management" />
 
             <!-- Customer Form -->
             <GridPane hgap="20" vgap="15">
+                <columnConstraints>
+                    <ColumnConstraints prefWidth="120" />
+                    <ColumnConstraints hgrow="ALWAYS" />
+                </columnConstraints>
 
-                <Label text="Customer ID:" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
-                <TextField fx:id="txtCustomerId" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                <Label text="Customer ID:" GridPane.columnIndex="0" GridPane.rowIndex="0" />
+                <TextField fx:id="txtCustomerId" GridPane.columnIndex="1" GridPane.rowIndex="0" />
 
-                <Label text="Customer Name:" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
-                <TextField fx:id="txtCustomerName" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                <Label text="Customer Name:" GridPane.columnIndex="0" GridPane.rowIndex="1" />
+                <TextField fx:id="txtCustomerName" GridPane.columnIndex="1" GridPane.rowIndex="1" />
 
-                <Label text="Phone Number:" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
-                <TextField fx:id="txtPhone" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                <Label text="Phone Number:" GridPane.columnIndex="0" GridPane.rowIndex="2" />
+                <TextField fx:id="txtPhone" GridPane.columnIndex="1" GridPane.rowIndex="2" />
 
-                <Label text="Address:" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
-                <TextField fx:id="txtAddress" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+                <Label text="Address:" GridPane.columnIndex="0" GridPane.rowIndex="3" />
+                <TextField fx:id="txtAddress" GridPane.columnIndex="1" GridPane.rowIndex="3" />
 
             </GridPane>
 
             <!-- Buttons -->
             <HBox spacing="20">
 
-                <Button fx:id="btnAdd"
-                        text="Add Customer"
-                        style="-fx-background-color:#43a047; -fx-text-fill:white;"
-                        onAction="#btnAddCustomer"/>
+                <Button fx:id="btnAdd" onAction="#btnAddCustomer" style="-fx-background-color:#43a047; -fx-text-fill:white;" text="Add Customer" />
 
-                <Button fx:id="btnUpdate"
-                        text="Update"
-                        style="-fx-background-color:#1e88e5; -fx-text-fill:white;"
-                        onAction="#btnUpdateCustomer"/>
+                <Button fx:id="btnUpdate" onAction="#btnUpdateCustomer" style="-fx-background-color:#1e88e5; -fx-text-fill:white;" text="Update" />
 
-                <Button fx:id="btnDelete"
-                        text="Delete"
-                        style="-fx-background-color:#e53935; -fx-text-fill:white;"
-                        onAction="#btnDeleteCustomer"/>
+                <Button fx:id="btnDelete" onAction="#btnDeleteCustomer" style="-fx-background-color:#e53935; -fx-text-fill:white;" text="Delete" />
 
-                <Button fx:id="btnClear"
-                        text="Clear"
-                        onAction="#btnClear"/>
+                <Button fx:id="btnClear" onAction="#btnClear" text="Clear" />
 
             </HBox>
 
             <!-- Customer Table -->
-            <TableView fx:id="tblCustomers" prefHeight="250">
+            <TableView fx:id="tblCustomers" VBox.vgrow="ALWAYS">
 
                 <columns>
 
-                    <TableColumn fx:id="colId" text="Customer ID" prefWidth="100"/>
-                    <TableColumn fx:id="colName" text="Name" prefWidth="180"/>
-                    <TableColumn fx:id="colPhone" text="Phone" prefWidth="150"/>
-                    <TableColumn fx:id="colAddress" text="Address" prefWidth="200"/>
+                    <TableColumn fx:id="colId" prefWidth="100" text="Customer ID" />
+                    <TableColumn fx:id="colName" prefWidth="180" text="Name" />
+                    <TableColumn fx:id="colPhone" prefWidth="150" text="Phone" />
+                    <TableColumn fx:id="colAddress" prefWidth="200" text="Address" />
 
                 </columns>
+                <columnResizePolicy>
+                    <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+                </columnResizePolicy>
 
             </TableView>
 

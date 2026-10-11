@@ -1,0 +1,120 @@
+/* =========================
+   LOAN TABLE DARK THEME
+   ========================= */
+
+.table-view {
+    -fx-background-color: #111c33;
+    -fx-control-inner-background: #111c33;
+    -fx-control-inner-background-alt: #142038;
+    -fx-table-cell-border-color: #263754;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+
+/* Empty table area */
+.table-view .virtual-flow,
+.table-view .virtual-flow .clipped-container,
+.table-view .virtual-flow .sheet {
+    -fx-background-color: #111c33;
+}
+
+
+/* Column header main background */
+.table-view .column-header-background {
+    -fx-background-color: #17233a;
+}
+
+.table-view .column-header-background .filler {
+    -fx-background-color: #17233a;
+}
+
+
+/* Individual headers */
+.table-view .column-header {
+    -fx-background-color: #17233a;
+    -fx-border-color: transparent #263754 #263754 transparent;
+}
+
+
+/* Header text */
+.table-view .column-header .label {
+    -fx-text-fill: #38bdf8;
+    -fx-font-weight: bold;
+}
+
+
+/* Normal rows */
+.table-row-cell {
+    -fx-background-color: #111c33;
+    -fx-border-color: transparent transparent #1e293b transparent;
+}
+
+
+/* Alternate rows */
+.table-row-cell:odd {
+    -fx-background-color: #142038;
+}
+
+
+/* Hover */
+.table-row-cell:hover {
+    -fx-background-color: #1e304d;
+}
+
+
+/* Selected */
+.table-row-cell:selected {
+    -fx-background-color: #164e63;
+}
+
+
+/* Cell text */
+.table-cell {
+    -fx-text-fill: #e2e8f0;
+    -fx-border-color: transparent;
+    -fx-padding: 7px;
+}
+
+
+/* Empty table message */
+.table-view .placeholder .label {
+    -fx-text-fill: #64748b;
+}
+
+
+/* Scroll bars */
+.scroll-bar {
+    -fx-background-color: #0f172a;
+}
+
+.scroll-bar .thumb {
+    -fx-background-color: #334155;
+    -fx-background-radius: 10px;
+}
+
+.scroll-bar .thumb:hover {
+    -fx-background-color: #475569;
+}
+
+
+/* ComboBox popup */
+.combo-box-popup .list-view {
+    -fx-background-color: #111c33;
+    -fx-border-color: #334155;
+}
+
+.combo-box-popup .list-cell {
+    -fx-background-color: #111c33;
+    -fx-text-fill: #e2e8f0;
+    -fx-padding: 8px;
+}
+
+.combo-box-popup .list-cell:hover {
+    -fx-background-color: #1e3a5f;
+}
+
+.combo-box-popup .list-cell:selected {
+    -fx-background-color: #0ea5e9;
+    -fx-text-fill: white;
+}

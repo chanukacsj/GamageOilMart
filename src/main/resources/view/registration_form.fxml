@@ -7,69 +7,69 @@
 <?import javafx.scene.control.PasswordField?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.effect.DropShadow?>
-<?import javafx.scene.image.Image?>
-<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.shape.Rectangle?>
 <?import javafx.scene.text.Font?>
 
-<AnchorPane fx:id="rootNode" stylesheets="@../css/login.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="lk.ijse.AutoCareCenter.controller.RegistrationFormController">
+<AnchorPane fx:id="rootNode"
+            minHeight="0.0"
+            minWidth="0.0"
+            style="-fx-background-color: #0f172a;"
+            stylesheets="@../css/login.css"
+            xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="lk.ijse.AutoCareCenter.controller.RegistrationFormController">
 
-   <!-- ===== LEFT PANEL ===== -->
-   <AnchorPane prefHeight="700" prefWidth="550" style="-fx-background-color: linear-gradient(to bottom,#141e30,#243b55);">
-      <children>
-         <ImageView fitHeight="700.0" fitWidth="1200.0">
-            <image>
-               <Image url="@../asserts/Gemini_Generated_Image_b69dn4b69dn4b69d.png" />
-            </image>
-         </ImageView>
-         <ImageView fitHeight="325.0" fitWidth="360.0" layoutX="106.0" layoutY="188.0">
-            <image>
-               <Image url="@../asserts/Gemini_Generated_Image_45mldj45mldj45ml-removebg-preview.png" />
-            </image>
-         </ImageView>
-      </children>
-   </AnchorPane>
+   <HBox AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
 
-   <!-- ===== RIGHT PANEL ===== -->
-   <AnchorPane layoutX="550" prefHeight="700" prefWidth="650" style="-fx-background-color:#f4f6fb;">
+      <!-- ===== RIGHT REGISTER CARD PANEL ===== -->
+      <StackPane minWidth="0.0"
+                 style="-fx-background-color:#0f172a;"
+                 HBox.hgrow="ALWAYS">
+         <children>
+            <AnchorPane maxHeight="420.0"
+                        maxWidth="420.0"
+                        prefHeight="420.0"
+                        prefWidth="420.0">
 
-      <!-- Card -->
-      <Rectangle arcHeight="30" arcWidth="30" fill="#f4f6fb" height="381.0" layoutX="170.0" layoutY="160.0" width="380">
-         <effect>
-            <DropShadow color="#00000030" radius="20" />
-         </effect>
-      </Rectangle>
+               <children>
+                  <Rectangle arcHeight="30" arcWidth="30" fill="#1e293b" stroke="#334155" strokeType="INSIDE" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="10.0" AnchorPane.rightAnchor="10.0" AnchorPane.topAnchor="0.0">
+                     <effect>
+                        <DropShadow color="#00000066" radius="20" />
+                     </effect>
+                  </Rectangle>
 
-      <VBox layoutX="200.0" layoutY="197.0" prefWidth="320" spacing="18">
+                  <VBox alignment="CENTER_LEFT" spacing="18" AnchorPane.bottomAnchor="30.0" AnchorPane.leftAnchor="40.0" AnchorPane.rightAnchor="40.0" AnchorPane.topAnchor="30.0">
+                     <Label text="Create Account" textFill="#f8fafc">
+                        <font>
+                           <Font name="System Bold" size="24.0" />
+                        </font>
+                     </Label>
 
-         <Label text="Create Account">
-            <font>
-               <Font size="24" />
-            </font>
-         </Label>
+                     <Label style="-fx-text-fill:#94a3b8;" text="Fill details to register a new admin account" wrapText="true" />
 
-         <Label style="-fx-text-fill:#777;" text="Fill details to register" />
+                     <TextField fx:id="txtUserName" onKeyReleased="#userNameKey" prefHeight="45" promptText="Username" style="-fx-background-radius: 10; -fx-border-radius: 10; -fx-border-color: #334155; -fx-background-color: #0f172a; -fx-text-fill: #f8fafc;" />
 
-         <TextField fx:id="txtUserName" onKeyReleased="#userNameKey" prefHeight="45" promptText="Full Name" />
+                     <PasswordField fx:id="txtPw" onKeyReleased="#passwordKey" prefHeight="45" promptText="Password" style="-fx-background-radius: 10; -fx-border-radius: 10; -fx-border-color: #334155; -fx-background-color: #0f172a; -fx-text-fill: #f8fafc;" />
 
-         <PasswordField fx:id="txtPw" onKeyReleased="#passwordKey" prefHeight="45" promptText="Password" />
+                     <Button defaultButton="true" onAction="#btnRegisterOnAction" prefHeight="45" prefWidth="340" style="-fx-background-color: linear-gradient(to right, #059669, #10b981); -fx-text-fill: white; -fx-font-size: 14; -fx-font-weight: bold; -fx-background-radius: 10;" text="REGISTER">
+                        <cursor>
+                           <Cursor fx:constant="HAND" />
+                        </cursor>
+                     </Button>
 
-         <Button defaultButton="true" onAction="#btnRegisterOnAction" prefHeight="45" prefWidth="320" style="-fx-background-color:#141e30; -fx-text-fill:white; -fx-font-size:14; -fx-font-weight:bold; -fx-background-radius:20;" text="REGISTER">
-            <cursor>
-               <Cursor fx:constant="HAND" />
-            </cursor>
-         </Button>
+                     <VBox alignment="CENTER">
+                        <Hyperlink onAction="#LinkOnBackButton" style="-fx-text-fill:#38bdf8;" text="Already have an account? Login" />
+                     </VBox>
+                  </VBox>
+               </children>
+            </AnchorPane>
+         </children>
+      </StackPane>
 
-         <Hyperlink onAction="#LinkOnBackButton" style="-fx-text-fill:#141e30;" text="Already have an account? Login" />
-
-      </VBox>
-      <ImageView fitHeight="92.0" fitWidth="97.0" layoutX="38.0" layoutY="32.0">
-         <image>
-            <Image url="@../asserts/signup.png" />
-         </image>
-      </ImageView>
-   </AnchorPane>
+   </HBox>
 
 </AnchorPane>

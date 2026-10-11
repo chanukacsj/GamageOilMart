@@ -48,6 +48,10 @@ public class SupplierFormController {
 
     @FXML
     private TextField txtName;
+
+    @FXML
+    private TextField txtId;
+
     @FXML
     private AnchorPane root;
     @FXML
@@ -63,8 +67,7 @@ public class SupplierFormController {
         setCellValueFactory();
         loadAllSupplier();
         loadNextId();
-        setupKeyListeners();
-
+        setupFieldNavigation();
     }
 
     private void setCellValueFactory() {
@@ -165,42 +168,99 @@ public class SupplierFormController {
 
     @FXML
     void btnSaveOnAction(ActionEvent event) {
+
         String id = lblId.getText();
-        String name = txtName.getText();
-        String address = txtAddress.getText();
-        String contact = txtContact.getText();
+        String name = txtName.getText().trim();
+        String address = txtAddress.getText().trim();
+        String contact = txtContact.getText().trim();
 
-        SupplierDTO supplierDTO = new SupplierDTO(id, name, address, contact);
-            try {
-                boolean isSaved = supplierBO.save(supplierDTO);
-                if (isSaved) {
-                    new Alert(Alert.AlertType.CONFIRMATION, "Supplier saved!").show();
-                }
-            } catch (SQLException e) {
-                System.out.println("e = " + e);
-                new Alert(Alert.AlertType.ERROR, e.getMessage()).show();
-            } catch (ClassNotFoundException e) {
-                throw new RuntimeException(e);
-            } catch (Exception e) {
-                throw new RuntimeException(e);
+        // =========================
+        // VALIDATION
+        // =========================
+
+        if (name.isEmpty()) {
+            new Alert(
+                    Alert.AlertType.WARNING,
+                    "Supplier name is required!"
+            ).show();
+
+            txtName.requestFocus();
+            return;
+        }
+
+        if (contact.isEmpty()) {
+            new Alert(
+                    Alert.AlertType.WARNING,
+                    "Contact number is required!"
+            ).show();
+
+            txtContact.requestFocus();
+            return;
+        }
+
+        if (address.isEmpty()) {
+            new Alert(
+                    Alert.AlertType.WARNING,
+                    "Address is required!"
+            ).show();
+
+            txtAddress.requestFocus();
+            return;
+        }
+
+        // Sri Lankan phone number - 10 digits
+        if (!contact.matches("\\d{10}")) {
+            new Alert(
+                    Alert.AlertType.WARNING,
+                    "Contact number must contain exactly 10 digits!"
+            ).show();
+
+            txtContact.requestFocus();
+            return;
+        }
+
+        // =========================
+        // SAVE
+        // =========================
+
+        SupplierDTO supplierDTO =
+                new SupplierDTO(id, name, address, contact);
+
+        try {
+
+            boolean isSaved = supplierBO.save(supplierDTO);
+
+            if (isSaved) {
+                new Alert(
+                        Alert.AlertType.INFORMATION,
+                        "Supplier saved successfully!"
+                ).show();
+
+                loadAllSupplier();
+                clearFields();
+                txtName.requestFocus();
             }
-            loadAllSupplier();
-            clearFields();
 
-    }
-    private void setupKeyListeners() {
-        Platform.runLater(() -> {
-            keyHandler = event -> {
-                if (event.getCode() == KeyCode.ENTER) {
-                    btnSaveOnAction(new ActionEvent());
-                    event.consume();
-                } else if (event.getCode() == KeyCode.DELETE) {
-                    btnDeleteOnAction(new ActionEvent());
-                    event.consume();
-                }
-            };
-            lblId.getScene().addEventFilter(KeyEvent.KEY_PRESSED, keyHandler);
-        });
+        } catch (SQLException e) {
+
+            new Alert(
+                    Alert.AlertType.ERROR,
+                    e.getMessage()
+            ).show();
+
+        } catch (ClassNotFoundException e) {
+
+            throw new RuntimeException(e);
+
+        } catch (Exception e) {
+
+            new Alert(
+                    Alert.AlertType.ERROR,
+                    "Failed to save supplier!"
+            ).show();
+
+            e.printStackTrace();
+        }
     }
     @FXML
     void btnUpdateOnAction(ActionEvent event) {
@@ -225,7 +285,46 @@ public class SupplierFormController {
         loadAllSupplier();
         clearFields();
     }
+    private void setupFieldNavigation() {
 
+        txtName.setOnKeyPressed(event -> {
+            if (event.getCode() == KeyCode.ENTER ||
+                    event.getCode() == KeyCode.DOWN) {
+
+                txtContact.requestFocus();
+                event.consume();
+            }
+        });
+
+        txtContact.setOnKeyPressed(event -> {
+
+            if (event.getCode() == KeyCode.ENTER ||
+                    event.getCode() == KeyCode.DOWN) {
+
+                txtAddress.requestFocus();
+                event.consume();
+
+            } else if (event.getCode() == KeyCode.UP) {
+
+                txtName.requestFocus();
+                event.consume();
+            }
+        });
+
+        txtAddress.setOnKeyPressed(event -> {
+
+            if (event.getCode() == KeyCode.UP) {
+
+                txtContact.requestFocus();
+                event.consume();
+
+            } else if (event.getCode() == KeyCode.ENTER) {
+
+                btnSaveOnAction(new ActionEvent());
+                event.consume();
+            }
+        });
+    }
     @FXML
     void txtSearchOnAction(ActionEvent event) {
         String id = txtContact.getText();

@@ -64,5 +64,12 @@ public class MaterialDetailBOImpl implements MaterialDetailBO {
         return materialDetailDAO.findByBarcode(barcode);
     }
 
+    @Override
+    public String getNextCodeByCategory(String category)
+            throws SQLException, ClassNotFoundException {
+
+        return materialDetailDAO.getNextCodeByCategory(category);
+    }
+
 
 }

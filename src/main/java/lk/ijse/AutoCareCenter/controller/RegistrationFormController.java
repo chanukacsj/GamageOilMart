@@ -1,10 +1,9 @@
 package lk.ijse.AutoCareCenter.controller;
 
-
-
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.PasswordField;
@@ -14,9 +13,12 @@ import javafx.scene.layout.AnchorPane;
 import javafx.stage.Stage;
 import lk.ijse.AutoCareCenter.Util.Regex;
 import lk.ijse.AutoCareCenter.db.DbConnection;
+import org.mindrot.jbcrypt.BCrypt;
+
 import java.io.IOException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 
 public class RegistrationFormController {
@@ -32,33 +34,39 @@ public class RegistrationFormController {
     @FXML
     void btnRegisterOnAction(ActionEvent event) {
         if (isValid()) {
-            String user_id = txtUserName.getText();
+            String userName = txtUserName.getText().trim();
             String pw = txtPw.getText();
-            System.out.println("" + user_id + " " + pw);
-            saveUser(user_id, pw);
+            saveUser(userName, pw);
         }
     }
 
-    private void saveUser(String user_Name, String pw) {
+    private void saveUser(String userName, String pw) {
+        String checkSql = "SELECT username FROM users WHERE username = ?";
+        String insertSql = "INSERT INTO users (username, password) VALUES (?, ?)";
+
         try {
             Connection connection = DbConnection.getInstance().getConnection();
 
-            String checkSql = "SELECT username FROM users WHERE username = ?";
-            PreparedStatement checkPstm = connection.prepareStatement(checkSql);
-            checkPstm.setString(1, user_Name);
-            if (checkPstm.executeQuery().next()) {
-                new Alert(Alert.AlertType.WARNING, "Username already exists!").show();
-                return;
+            try (PreparedStatement checkPstm = connection.prepareStatement(checkSql)) {
+                checkPstm.setString(1, userName);
+                try (ResultSet rs = checkPstm.executeQuery()) {
+                    if (rs.next()) {
+                        new Alert(Alert.AlertType.WARNING, "Username already exists!").show();
+                        return;
+                    }
+                }
             }
 
-            String sql = "INSERT INTO users (username, password) VALUES (?, ?)";
-            PreparedStatement pstm = connection.prepareStatement(sql);
-            pstm.setString(1, user_Name);
-            pstm.setString(2, pw);
+            String hashedPassword = BCrypt.hashpw(pw, BCrypt.gensalt());
 
-            if (pstm.executeUpdate() > 0) {
-                new Alert(Alert.AlertType.CONFIRMATION, "User registered successfully!").show();
-                navigateToTheDashboard();
+            try (PreparedStatement pstm = connection.prepareStatement(insertSql)) {
+                pstm.setString(1, userName);
+                pstm.setString(2, hashedPassword);
+
+                if (pstm.executeUpdate() > 0) {
+                    new Alert(Alert.AlertType.INFORMATION, "User registered successfully!").show();
+                    navigateToTheDashboard();
+                }
             }
 
         } catch (SQLException e) {
@@ -67,29 +75,47 @@ public class RegistrationFormController {
             throw new RuntimeException(e);
         }
     }
+
     @FXML
     private void navigateToTheDashboard() throws IOException {
-        AnchorPane rootNode = FXMLLoader.load(this.getClass().getResource("/view/dashboard_form.fxml"));
 
-        Scene scene = new Scene(rootNode);
+        FXMLLoader loader = new FXMLLoader(
+                getClass().getResource("/view/dashboard_form.fxml")
+        );
 
-        Stage stage = (Stage)this.rootNode.getScene().getWindow();
-        stage.setScene(scene);
-        stage.centerOnScreen();
-        stage.setTitle("Dashboard Form");
+        Parent dashboardRoot = loader.load();
+
+        Stage stage = (Stage) rootNode.getScene().getWindow();
+
+        // Keep SAME Scene
+        Scene currentScene = stage.getScene();
+        currentScene.setRoot(dashboardRoot);
+
+        stage.setTitle("Gamage Oil Mart - Dashboard");
+        stage.setResizable(true);
+        stage.setMaximized(true);
     }
 
+
+    @FXML
     public void LinkOnBackButton(ActionEvent actionEvent) throws IOException {
-        AnchorPane rootNode = FXMLLoader.load(this.getClass().getResource("/view/login_form.fxml"));
 
-        Scene scene = new Scene(rootNode);
+        FXMLLoader loader = new FXMLLoader(
+                getClass().getResource("/view/login_form.fxml")
+        );
 
-        Stage stage = (Stage)this.rootNode.getScene().getWindow();
-        stage.setScene(scene);
-        stage.centerOnScreen();
-        stage.setTitle("Login Form");
+        Parent loginRoot = loader.load();
+
+        Stage stage = (Stage) rootNode.getScene().getWindow();
+
+        // Keep SAME Scene
+        Scene currentScene = stage.getScene();
+        currentScene.setRoot(loginRoot);
+
+        stage.setTitle("Gamage Oil Mart");
+        stage.setResizable(true);
+        stage.setMaximized(true);
     }
-
     public boolean isValid() {
         if (txtUserName.getText().trim().isEmpty()) {
             new Alert(Alert.AlertType.WARNING, "Username cannot be empty!").show();
@@ -106,7 +132,6 @@ public class RegistrationFormController {
         return true;
     }
 
-
     public void userNameKey(KeyEvent keyEvent) {
         Regex.setTextColor(lk.ijse.AutoCareCenter.Util.TextField.USERNAME, txtUserName);
     }
@@ -114,5 +139,4 @@ public class RegistrationFormController {
     public void passwordKey(KeyEvent keyEvent) {
         Regex.setTextColor(lk.ijse.AutoCareCenter.Util.TextField.PASSWORD, txtPw);
     }
-
 }

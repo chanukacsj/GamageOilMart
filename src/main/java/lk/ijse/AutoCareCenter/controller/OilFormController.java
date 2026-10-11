@@ -29,6 +29,10 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
 
 public class OilFormController {
 
@@ -76,11 +80,21 @@ public class OilFormController {
         loadNextId();
         loadAllOilMaterials();
         getSupplierIds();
-        setupKeyListeners();
-        Platform.runLater(() -> {
-            lblId.getScene().getWindow().setOnHidden(event -> onClose());
-        });
 
+        setupFieldNavigation();
+
+        Platform.runLater(() -> {
+
+            txtBarcode.requestFocus();
+
+            if (lblId.getScene() != null &&
+                    lblId.getScene().getWindow() != null) {
+
+                lblId.getScene()
+                        .getWindow()
+                        .setOnHidden(event -> onClose());
+            }
+        });
     }
 
     private void setCellValueFactory() {
@@ -88,6 +102,29 @@ public class OilFormController {
         colDescription.setCellValueFactory(new PropertyValueFactory<>("description"));
         colUnitPrice.setCellValueFactory(new PropertyValueFactory<>("unitPrice"));
         colQtyOnHand.setCellValueFactory(new PropertyValueFactory<>("qtyOnHand"));
+        ((TableColumn<MaterialsTm, Number>) colQtyOnHand)
+                .setCellFactory(column -> new TableCell<>() {
+
+                    @Override
+                    protected void updateItem(
+                            Number item,
+                            boolean empty
+                    ) {
+                        super.updateItem(item, empty);
+
+                        if (empty || item == null) {
+                            setText(null);
+                        } else {
+
+                            double liters =
+                                    item.doubleValue() / 1000.0;
+
+                            setText(
+                                    String.format("%.3f L", liters)
+                            );
+                        }
+                    }
+                });
         colSupId.setCellValueFactory(new PropertyValueFactory<>("supId"));
         colBrand.setCellValueFactory(new PropertyValueFactory<>("brand"));
         colDate.setCellValueFactory(new PropertyValueFactory<>("addedDate"));
@@ -97,25 +134,111 @@ public class OilFormController {
         colWholesalePrice.setCellValueFactory(new PropertyValueFactory<>("wholesalePrice"));
     }
 
+//    private void loadNextId() {
+//        try {
+//            String currentId = materialDetailBO.currentId();
+//            System.out.println("currentId = " + currentId);
+//            String nextId = nextId(currentId);
+//            System.out.println("nextId = " + nextId);
+//            lblId.setText(nextId);
+//        } catch (SQLException | ClassNotFoundException e) {
+//            throw new RuntimeException(e);
+//        }
+//    }
+
+//    private String nextId(String currentId) {
+//        if (currentId != null) {
+//            String[] split = currentId.split("M");
+//            int id = Integer.parseInt(split[1]);
+//            return "M" + ++id;
+//        }
+//        return "M1";
+//    }
+
     private void loadNextId() {
         try {
-            String currentId = materialDetailBO.currentId();
-            System.out.println("currentId = " + currentId);
-            String nextId = nextId(currentId);
-            System.out.println("nextId = " + nextId);
+
+            String nextId =
+                    materialDetailBO.getNextCodeByCategory("Oil");
+
             lblId.setText(nextId);
+
+            System.out.println("Next Oil ID = " + nextId);
+
         } catch (SQLException | ClassNotFoundException e) {
-            throw new RuntimeException(e);
+
+            e.printStackTrace();
+
+            new Alert(
+                    Alert.AlertType.ERROR,
+                    "Failed to generate Oil ID!"
+            ).show();
         }
     }
+    private void setupFieldNavigation() {
 
-    private String nextId(String currentId) {
-        if (currentId != null) {
-            String[] split = currentId.split("M");
-            int id = Integer.parseInt(split[1]);
-            return "M" + ++id;
+        List<Control> fields = List.of(
+                txtBarcode,
+                txtDescription,
+                cmbSupId,
+                txtBrand,
+                txtUnitPrice,
+                txtQtyOnHand,
+                txtUnitCost,
+                txtWholesalePrice
+        );
+
+        for (int i = 0; i < fields.size(); i++) {
+
+            Control current = fields.get(i);
+            final int index = i;
+
+            current.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+
+                // ==============================
+                // ENTER
+                // ==============================
+                if (event.getCode() == KeyCode.ENTER) {
+
+                    // Last field -> SAVE
+                    if (index == fields.size() - 1) {
+
+                        btnSaveOnAction(new ActionEvent());
+
+                    } else {
+
+                        // Next field
+                        fields.get(index + 1).requestFocus();
+                    }
+
+                    event.consume();
+                }
+
+                // ==============================
+                // DOWN -> NEXT FIELD
+                // ==============================
+                else if (event.getCode() == KeyCode.DOWN) {
+
+                    if (index < fields.size() - 1) {
+                        fields.get(index + 1).requestFocus();
+                    }
+
+                    event.consume();
+                }
+
+                // ==============================
+                // UP -> PREVIOUS FIELD
+                // ==============================
+                else if (event.getCode() == KeyCode.UP) {
+
+                    if (index > 0) {
+                        fields.get(index - 1).requestFocus();
+                    }
+
+                    event.consume();
+                }
+            });
         }
-        return "M1";
     }
 
     private void loadAllOilMaterials() {
@@ -153,7 +276,12 @@ public class OilFormController {
         lblId.setText(tm.getCode());
         txtDescription.setText(tm.getDescription());
         txtUnitPrice.setText(String.valueOf(tm.getUnitPrice()));
-        txtQtyOnHand.setText(String.valueOf(tm.getQtyOnHand()));
+        double liters =
+                tm.getQtyOnHand() / 1000.0;
+
+        txtQtyOnHand.setText(
+                String.valueOf(liters)
+        );
         txtBrand.setText(tm.getBrand());
         txtUnitCost.setText(String.valueOf(tm.getUnitCost()));
         txtWholesalePrice.setText(String.valueOf(tm.getWholesalePrice()));
@@ -171,27 +299,40 @@ public class OilFormController {
     @FXML
     void btnSaveOnAction(ActionEvent event) {
 
-        if (!validateForm()) return;
+        if (!validateForm()) {
+            return;
+        }
 
         String barcode = txtBarcode.getText() == null
                 ? ""
                 : txtBarcode.getText().trim();
 
+        // ==============================
+        // CHECK DUPLICATE BARCODE
+        // ==============================
         if (!barcode.isEmpty()) {
             try {
                 MaterialDetailsDTO existing =
                         materialDetailBO.findByBarcode(barcode);
 
                 if (existing != null) {
-                    new Alert(Alert.AlertType.WARNING,
+                    new Alert(
+                            Alert.AlertType.WARNING,
                             "This barcode already exists for material: "
-                                    + existing.getDescription()).show();
+                                    + existing.getDescription()
+                    ).show();
+
                     return;
                 }
 
             } catch (Exception e) {
-                new Alert(Alert.AlertType.ERROR,
-                        "Barcode check failed").show();
+                e.printStackTrace();
+
+                new Alert(
+                        Alert.AlertType.ERROR,
+                        "Barcode check failed"
+                ).show();
+
                 return;
             }
         }
@@ -199,48 +340,195 @@ public class OilFormController {
         if (barcode.isBlank()) {
             barcode = null;
         }
-        String code = lblId.getText();
-        SupplierDTO selectedSupplier = cmbSupId.getValue();
-        String supId = selectedSupplier != null ? selectedSupplier.getId() : null;
-        String description = txtDescription.getText();
-        String category = "Oil";
-        String brand = txtBrand.getText();
-        double unitPrice = Double.parseDouble(txtUnitPrice.getText().trim());
-        int qtyOnHand = Integer.parseInt(txtQtyOnHand.getText().trim());
-        String addedDate = LocalDate.now().toString();
-        String status = "Active";
-        double unitCost = Double.parseDouble(txtUnitCost.getText().trim());
-        double wholesalePrice = Double.parseDouble(txtWholesalePrice.getText().trim());
 
-        MaterialsDTO materialsDTO = new MaterialsDTO(code);
-        MaterialDetailsDTO detailsDTO = new MaterialDetailsDTO(
-                code,
-                supId,
-                description,
-                unitPrice,
-                qtyOnHand,
-                category,
-                brand,
-                addedDate,
-                status,
-                barcode,
-                unitCost,
-                wholesalePrice
-        );
+        String code = lblId.getText();
+
+        SupplierDTO selectedSupplier = cmbSupId.getValue();
+
+        String supId = selectedSupplier != null
+                ? selectedSupplier.getId()
+                : null;
+
+        String description =
+                txtDescription.getText().trim();
+
+        String category = "Oil";
+
+        String brand =
+                txtBrand.getText().trim();
+
+        double unitPrice =
+                Double.parseDouble(
+                        txtUnitPrice.getText().trim()
+                );
+
+        // ==========================================
+        // USER ENTERS LITERS
+        // DATABASE STORES MILLILITERS
+        // Example:
+        // 200 L  -> 200000 ML
+        // 1.5 L  -> 1500 ML
+        // 0.5 L  -> 500 ML
+        // ==========================================
+        double enteredLiters =
+                Double.parseDouble(
+                        txtQtyOnHand.getText().trim()
+                );
+
+        int qtyOnHand =
+                (int) Math.round(
+                        enteredLiters * 1000
+                );
+
+        String addedDate =
+                LocalDate.now().toString();
+
+        String status = "Active";
+
+        double unitCost =
+                Double.parseDouble(
+                        txtUnitCost.getText().trim()
+                );
+
+        double wholesalePrice =
+                Double.parseDouble(
+                        txtWholesalePrice.getText().trim()
+                );
+
+        MaterialDetailsDTO detailsDTO =
+                new MaterialDetailsDTO(
+                        code,
+                        supId,
+                        description,
+                        unitPrice,
+                        qtyOnHand,
+                        category,
+                        brand,
+                        addedDate,
+                        status,
+                        barcode,
+                        unitCost,
+                        wholesalePrice
+                );
 
         try {
-            boolean isDetailSaved = materialDetailBO.save(detailsDTO);
+
+            boolean isDetailSaved =
+                    materialDetailBO.save(detailsDTO);
+
             if (isDetailSaved) {
-                new Alert(Alert.AlertType.INFORMATION, "Oil item saved successfully!").show();
+
+                new Alert(
+                        Alert.AlertType.INFORMATION,
+                        "Oil item saved successfully!\n"
+                                + "Stock: "
+                                + enteredLiters
+                                + " L"
+                ).show();
+
                 loadAllOilMaterials();
+
                 clearFields();
+
                 loadNextId();
+
                 txtBarcode.setEditable(true);
             }
-        } catch (SQLException | ClassNotFoundException e) {
-            new Alert(Alert.AlertType.ERROR, e.getMessage()).show();
+
+        } catch (SQLException |
+                 ClassNotFoundException e) {
+
+            e.printStackTrace();
+
+            new Alert(
+                    Alert.AlertType.ERROR,
+                    e.getMessage()
+            ).show();
+
         } catch (Exception e) {
-            throw new RuntimeException(e);
+
+            e.printStackTrace();
+
+            new Alert(
+                    Alert.AlertType.ERROR,
+                    "Failed to save Oil item."
+            ).show();
+        }
+    }
+
+    @FXML
+    void btnAddSupplierOnAction(ActionEvent event) {
+
+        try {
+
+            FXMLLoader loader =
+                    new FXMLLoader(
+                            getClass().getResource(
+                                    "/view/quick_supplier_form.fxml"
+                            )
+                    );
+
+            Parent popupRoot =
+                    loader.load();
+
+            QuickSupplierController controller =
+                    loader.getController();
+
+            Stage stage = new Stage();
+
+            stage.setTitle("Quick Add Supplier");
+
+            stage.setScene(
+                    new Scene(popupRoot)
+            );
+
+            stage.initModality(
+                    Modality.APPLICATION_MODAL
+            );
+
+            stage.setResizable(false);
+
+            // Wait until popup closes
+            stage.showAndWait();
+
+            // ==================================
+            // GET NEWLY SAVED SUPPLIER
+            // ==================================
+
+            SupplierDTO newSupplier =
+                    controller.getSavedSupplier();
+
+            if (newSupplier != null) {
+
+                // Refresh ComboBox from database
+                getSupplierIds();
+
+                // ==================================
+                // AUTO SELECT NEW SUPPLIER
+                // ==================================
+
+                for (SupplierDTO supplier :
+                        cmbSupId.getItems()) {
+
+                    if (supplier.getId().equals(
+                            newSupplier.getId()
+                    )) {
+
+                        cmbSupId.setValue(supplier);
+                        break;
+                    }
+                }
+            }
+
+        } catch (IOException e) {
+
+            e.printStackTrace();
+
+            new Alert(
+                    Alert.AlertType.ERROR,
+                    "Unable to open Quick Supplier form!\n"
+                            + e.getMessage()
+            ).show();
         }
     }
 
@@ -248,32 +536,96 @@ public class OilFormController {
     @FXML
     void btnUpdateOnAction(ActionEvent event) {
 
-        if (!validateForm()) return;
+        if (!validateForm()) {
+            return;
+        }
 
-        String code = lblId.getText();
-        SupplierDTO selectedSupplier = cmbSupId.getValue();
-        String supId = selectedSupplier != null ? selectedSupplier.getId() : null;
-        String description = txtDescription.getText();
-        String brand = txtBrand.getText();
-        double unitPrice = Double.parseDouble(txtUnitPrice.getText().trim());
-        int qtyOnHand = Integer.parseInt(txtQtyOnHand.getText().trim());
-        double unitCost = Double.parseDouble(txtUnitCost.getText().trim());
-        double wholesalePrice = Double.parseDouble(txtWholesalePrice.getText().trim());
+        MaterialsTm selected =
+                tblMaterial.getSelectionModel().getSelectedItem();
 
-        MaterialDetailsDTO detailsDTO = new MaterialDetailsDTO(code, supId, description, unitPrice, qtyOnHand, "Oil", brand, LocalDate.now().toString(), "Active",txtBarcode.getText(), unitCost, wholesalePrice);
-        System.out.println("oil form controller detailsDTO = " + detailsDTO);
-        if (isValid()) {
-            try {
-                boolean isUpdated = materialDetailBO.update(detailsDTO);
-                if (isUpdated) {
-                    new Alert(Alert.AlertType.INFORMATION, "Oil item updated!").show();
-                    loadAllOilMaterials();
-                    clearFields();
-                    loadNextId();
-                }
-            } catch (SQLException | ClassNotFoundException e) {
-                new Alert(Alert.AlertType.ERROR, e.getMessage()).show();
+        if (selected == null) {
+            new Alert(
+                    Alert.AlertType.WARNING,
+                    "Please select an Oil item to update!"
+            ).show();
+            return;
+        }
+
+        String code = selected.getCode();
+
+        try {
+            SupplierDTO supplier = cmbSupId.getValue();
+
+            String supId = supplier.getId();
+            String description = txtDescription.getText().trim();
+            String brand = txtBrand.getText().trim();
+
+            double unitPrice =
+                    Double.parseDouble(txtUnitPrice.getText().trim());
+
+            double enteredLiters =
+                    Double.parseDouble(txtQtyOnHand.getText().trim());
+
+            int qtyOnHand =
+                    (int) Math.round(enteredLiters * 1000);
+
+            double unitCost =
+                    Double.parseDouble(txtUnitCost.getText().trim());
+
+            double wholesalePrice =
+                    Double.parseDouble(txtWholesalePrice.getText().trim());
+
+            String barcode = txtBarcode.getText() == null
+                    ? null
+                    : txtBarcode.getText().trim();
+
+            if (barcode != null && barcode.isEmpty()) {
+                barcode = null;
             }
+
+            MaterialDetailsDTO detailsDTO =
+                    new MaterialDetailsDTO(
+                            code,
+                            supId,
+                            description,
+                            unitPrice,
+                            qtyOnHand,
+                            "Oil",
+                            brand,
+                            LocalDate.now().toString(),
+                            "Active",
+                            barcode,
+                            unitCost,
+                            wholesalePrice
+                    );
+
+            boolean updated = materialDetailBO.update(detailsDTO);
+
+            if (updated) {
+                new Alert(
+                        Alert.AlertType.INFORMATION,
+                        "Oil item updated successfully!"
+                ).show();
+
+                loadAllOilMaterials();
+                clearFields();
+                tblMaterial.getSelectionModel().clearSelection();
+                loadNextId();
+
+            } else {
+                new Alert(
+                        Alert.AlertType.WARNING,
+                        "Update failed! Please check the material code."
+                ).show();
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+
+            new Alert(
+                    Alert.AlertType.ERROR,
+                    "Update failed: " + e.getMessage()
+            ).show();
         }
     }
 
@@ -364,7 +716,12 @@ public class OilFormController {
         lblId.setText(dto.getCode());
         txtDescription.setText(dto.getDescription());
         txtUnitPrice.setText(String.valueOf(dto.getUnitPrice()));
-        txtQtyOnHand.setText(String.valueOf(dto.getQtyOnHand()));
+        double liters =
+                dto.getQtyOnHand() / 1000.0;
+
+        txtQtyOnHand.setText(
+                String.valueOf(liters)
+        );
         txtBrand.setText(dto.getBrand());
         txtUnitCost.setText(String.valueOf(dto.getUnitCost()));
         txtWholesalePrice.setText(String.valueOf(dto.getWholesalePrice()));
@@ -451,6 +808,10 @@ public class OilFormController {
         FXMLLoader fxmlLoader = new FXMLLoader(getClass().getResource("/view/" + fileName));
         Pane Newroot = fxmlLoader.load();
         try {
+            AnchorPane.setTopAnchor(Newroot, 0.0);
+            AnchorPane.setBottomAnchor(Newroot, 0.0);
+            AnchorPane.setLeftAnchor(Newroot, 0.0);
+            AnchorPane.setRightAnchor(Newroot, 0.0);
             root.getChildren().clear();
             root.getChildren().setAll(Newroot);
 
@@ -605,7 +966,10 @@ public class OilFormController {
             double price = Double.parseDouble(txtUnitPrice.getText().trim());
             double cost = Double.parseDouble(txtUnitCost.getText().trim());
             double wholesale = Double.parseDouble(txtWholesalePrice.getText().trim());
-            int qty = Integer.parseInt(txtQtyOnHand.getText().trim());
+            double qty =
+                    Double.parseDouble(
+                            txtQtyOnHand.getText().trim()
+                    );
 
             if (price < 0 || cost < 0 || wholesale < 0 || qty < 0) {
                 new Alert(Alert.AlertType.WARNING, "Values cannot be negative").show();

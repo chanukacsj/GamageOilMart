@@ -1,217 +1,441 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="OilMartBill" pageWidth="420" pageHeight="595" columnWidth="380" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" whenNoDataType="AllSectionsNoDetail">
 
+<jasperReport
+		xmlns="http://jasperreports.sourceforge.net/jasperreports"
+		xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+		xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports
+    http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+		name="GamageOilMartReceipt"
+		pageWidth="226"
+		pageHeight="842"
+		columnWidth="194"
+		leftMargin="8"
+		rightMargin="24"
+		topMargin="8"
+		bottomMargin="8"
+		isIgnorePagination="true">
+
+	<!-- PARAMETERS -->
 	<parameter name="orderId" class="java.lang.String"/>
 	<parameter name="Name" class="java.lang.String"/>
 	<parameter name="nettotal" class="java.lang.String"/>
 	<parameter name="ServiceCharge" class="java.lang.String"/>
+	<parameter name="Discount" class="java.lang.String"/>
 	<parameter name="loanBalance" class="java.lang.Double"/>
 
+	<!-- DATABASE QUERY -->
 	<queryString>
-		<![CDATA[select * from order_details a inner join material_details md on a.code = md.code where a.orderId = $P{orderId}]]>
+		<![CDATA[
+            SELECT
+                md.description AS description,
+                md.category AS category,
+                a.qty AS qty,
+                a.unitPrice AS unitPrice,
+                a.total AS total
+            FROM order_details a
+            INNER JOIN material_details md
+                ON a.code = md.code
+            WHERE a.orderId = $P{orderId}
+        ]]>
 	</queryString>
 
+	<!-- FIELDS -->
 	<field name="description" class="java.lang.String"/>
+	<field name="category" class="java.lang.String"/>
 	<field name="qty" class="java.lang.Integer"/>
-	<field name="unitPrice" class="java.lang.Double"/>
-	<field name="total" class="java.lang.Double"/>
-	<field name="discount" class="java.lang.String"/>
+	<field name="unitPrice" class="java.math.BigDecimal"/>
+	<field name="total" class="java.math.BigDecimal"/>
 
+	<!-- SHOP HEADER -->
 	<title>
-		<band height="80">
+		<band height="76">
+
 			<staticText>
-				<reportElement x="0" y="0" width="380" height="30"/>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font fontName="SansSerif" size="20" isBold="true"/>
+				<reportElement x="0" y="2" width="194" height="22"/>
+				<textElement textAlignment="Center"
+							 verticalAlignment="Middle">
+					<font fontName="SansSerif"
+						  size="14" isBold="true"/>
 				</textElement>
 				<text><![CDATA[GAMAGE OIL MART]]></text>
 			</staticText>
+
 			<staticText>
-				<reportElement x="0" y="30" width="380" height="15"/>
+				<reportElement x="0" y="25" width="194" height="13"/>
 				<textElement textAlignment="Center">
-					<font size="9" isItalic="true"/>
+					<font size="7"/>
 				</textElement>
-				<text><![CDATA[Urawa, Rotumba | 077 287 0101]]></text>
+				<text><![CDATA[Akuressa Road, Urawa, Rotumba]]></text>
 			</staticText>
-			<line>
-				<reportElement x="100" y="50" width="180" height="1" forecolor="#999999"/>
-			</line>
+
 			<staticText>
-				<reportElement x="0" y="55" width="380" height="20"/>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font size="12" isBold="true"/>
+				<reportElement x="0" y="39" width="194" height="13"/>
+				<textElement textAlignment="Center">
+					<font size="7"/>
 				</textElement>
-				<text><![CDATA[INVOICE]]></text>
+				<text><![CDATA[077 287 0101 / 077 678 5549]]></text>
 			</staticText>
+
+			<staticText>
+				<reportElement x="0" y="53" width="194" height="16"/>
+				<textElement textAlignment="Center"
+							 verticalAlignment="Middle">
+					<font size="10" isBold="true"
+						  isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[SALES RECEIPT]]></text>
+			</staticText>
+
+			<line>
+				<reportElement x="0" y="73"
+							   width="194" height="1"/>
+			</line>
+
 		</band>
 	</title>
 
+	<!-- ORDER INFORMATION -->
 	<pageHeader>
-		<band height="55">
-			<rectangle radius="4">
-				<reportElement mode="Transparent" x="0" y="0" width="380" height="45" forecolor="#DDDDDD"/>
-			</rectangle>
+		<band height="62">
+
 			<staticText>
-				<reportElement x="10" y="7" width="60" height="15"/>
-				<textElement><font isBold="true"/></textElement>
-				<text><![CDATA[Order ID :]]></text>
+				<reportElement x="0" y="3" width="43" height="14"/>
+				<textElement verticalAlignment="Middle">
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Order ID:]]></text>
 			</staticText>
+
 			<textField>
-				<reportElement x="70" y="7" width="120" height="15"/>
-				<textFieldExpression><![CDATA[$P{orderId}]]></textFieldExpression>
+				<reportElement x="45" y="3" width="149" height="14"/>
+				<textElement verticalAlignment="Middle">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[
+                    $P{orderId}
+                ]]></textFieldExpression>
 			</textField>
+
 			<staticText>
-				<reportElement x="10" y="22" width="60" height="15"/>
-				<textElement><font isBold="true"/></textElement>
-				<text><![CDATA[Customer :]]></text>
+				<reportElement x="0" y="21" width="43" height="14"/>
+				<textElement verticalAlignment="Middle">
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Customer:]]></text>
 			</staticText>
-			<textField>
-				<reportElement x="70" y="22" width="150" height="15"/>
-				<textFieldExpression><![CDATA[$P{Name}]]></textFieldExpression>
+
+			<textField isStretchWithOverflow="true">
+				<reportElement x="45" y="21"
+							   width="149" height="14"
+							   positionType="Float"/>
+				<textElement verticalAlignment="Middle">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[
+                    $P{Name}
+                ]]></textFieldExpression>
 			</textField>
-			<textField pattern="yyyy-MM-dd">
-				<reportElement x="270" y="7" width="100" height="15"/>
-				<textElement textAlignment="Right"/>
-				<textFieldExpression><![CDATA[new java.util.Date()]]></textFieldExpression>
+
+			<staticText>
+				<reportElement x="0" y="39" width="43" height="14"/>
+				<textElement verticalAlignment="Middle">
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Date:]]></text>
+			</staticText>
+
+			<textField pattern="yyyy-MM-dd HH:mm">
+				<reportElement x="45" y="39"
+							   width="149" height="14"/>
+				<textElement verticalAlignment="Middle">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[
+                    new java.util.Date()
+                ]]></textFieldExpression>
 			</textField>
-			<textField pattern="hh:mm a">
-				<reportElement x="270" y="22" width="100" height="15"/>
-				<textElement textAlignment="Right"/>
-				<textFieldExpression><![CDATA[new java.util.Date()]]></textFieldExpression>
-			</textField>
+
+			<line>
+				<reportElement x="0" y="58"
+							   width="194" height="1"/>
+			</line>
+
 		</band>
 	</pageHeader>
 
+	<!-- ITEM TABLE HEADER -->
 	<columnHeader>
 		<band height="25">
-			<rectangle>
-				<reportElement mode="Opaque" x="0" y="0" width="380" height="20" backcolor="#F2F2F2"/>
-				<graphicElement><pen lineWidth="0.0"/></graphicElement>
-			</rectangle>
+
 			<staticText>
-				<reportElement x="5" y="2" width="155" height="16"/>
-				<textElement verticalAlignment="Middle"><font size="9" isBold="true"/></textElement>
+				<reportElement x="0" y="4" width="79" height="16"/>
+				<textElement verticalAlignment="Middle">
+					<font size="7" isBold="true"/>
+				</textElement>
 				<text><![CDATA[DESCRIPTION]]></text>
 			</staticText>
+
 			<staticText>
-				<reportElement x="160" y="2" width="40" height="16"/>
-				<textElement textAlignment="Center" verticalAlignment="Middle"><font size="9" isBold="true"/></textElement>
+				<reportElement x="80" y="4" width="24" height="16"/>
+				<textElement textAlignment="Center"
+							 verticalAlignment="Middle">
+					<font size="7" isBold="true"/>
+				</textElement>
 				<text><![CDATA[QTY]]></text>
 			</staticText>
+
 			<staticText>
-				<reportElement x="200" y="2" width="80" height="16"/>
-				<textElement textAlignment="Right" verticalAlignment="Middle"><font size="9" isBold="true"/></textElement>
+				<reportElement x="105" y="4" width="42" height="16"/>
+				<textElement textAlignment="Right"
+							 verticalAlignment="Middle">
+					<font size="7" isBold="true"/>
+				</textElement>
 				<text><![CDATA[PRICE]]></text>
 			</staticText>
+
 			<staticText>
-				<reportElement x="280" y="2" width="95" height="16"/>
-				<textElement textAlignment="Right" verticalAlignment="Middle"><font size="9" isBold="true"/></textElement>
+				<reportElement x="149" y="4" width="45" height="16"/>
+				<textElement textAlignment="Right"
+							 verticalAlignment="Middle">
+					<font size="7" isBold="true"/>
+				</textElement>
 				<text><![CDATA[TOTAL]]></text>
 			</staticText>
+
 			<line>
-				<reportElement x="0" y="22" width="380" height="1" forecolor="#666666"/>
+				<reportElement x="0" y="23"
+							   width="194" height="1"/>
 			</line>
+
 		</band>
 	</columnHeader>
 
+	<!-- ITEM DETAILS -->
 	<detail>
-		<band height="20">
+		<band height="24" splitType="Stretch">
+
+			<!-- ITEM NAME -->
 			<textField isStretchWithOverflow="true">
-				<reportElement x="5" y="2" width="155" height="15"/>
-				<textElement verticalAlignment="Middle"><font size="9"/></textElement>
-				<textFieldExpression><![CDATA[$F{description}]]></textFieldExpression>
+				<reportElement x="0" y="2"
+							   width="79" height="18"/>
+				<textElement verticalAlignment="Middle">
+					<font size="7"/>
+				</textElement>
+				<textFieldExpression><![CDATA[
+                    $F{description}
+                ]]></textFieldExpression>
 			</textField>
+
+			<!-- QUANTITY: OIL L/ML, OTHER PCS -->
 			<textField>
-				<reportElement x="160" y="2" width="40" height="15"/>
-				<textElement textAlignment="Center" verticalAlignment="Middle"><font size="9"/></textElement>
-				<textFieldExpression><![CDATA[$F{qty}]]></textFieldExpression>
+				<reportElement x="80" y="2"
+							   width="24" height="18"/>
+				<textElement textAlignment="Center"
+							 verticalAlignment="Middle">
+					<font size="6"/>
+				</textElement>
+				<textFieldExpression><![CDATA[
+                    $F{qty} == null ? "" :
+                    ("OIL".equalsIgnoreCase(
+                        $F{category} == null
+                        ? ""
+                        : $F{category}.trim()
+                    )
+                    ? (
+                        $F{qty}.intValue() >= 1000
+                        ? new java.text.DecimalFormat(
+                            "0.###",
+                            java.text.DecimalFormatSymbols
+                                .getInstance(java.util.Locale.US)
+                          ).format(
+                            $F{qty}.doubleValue() / 1000.0
+                          ) + " L"
+                        : $F{qty}.toString() + " ML"
+                      )
+                    : $F{qty}.toString() + " PCS")
+                ]]></textFieldExpression>
 			</textField>
+
+			<!-- UNIT PRICE -->
 			<textField>
-				<reportElement x="200" y="2" width="80" height="15"/>
-				<textElement textAlignment="Right" verticalAlignment="Middle"><font size="9"/></textElement>
-				<textFieldExpression><![CDATA[String.format("%.2f",$F{unitPrice})]]></textFieldExpression>
+				<reportElement x="105" y="2"
+							   width="42" height="18"/>
+				<textElement textAlignment="Right"
+							 verticalAlignment="Middle">
+					<font size="7"/>
+				</textElement>
+				<textFieldExpression><![CDATA[
+                    $F{unitPrice} == null
+                    ? "0.00"
+                    : String.format(
+                        java.util.Locale.US,
+                        "%.2f",
+                        $F{unitPrice}
+                    )
+                ]]></textFieldExpression>
 			</textField>
+
+			<!-- ITEM TOTAL -->
 			<textField>
-				<reportElement x="280" y="2" width="95" height="15"/>
-				<textElement textAlignment="Right" verticalAlignment="Middle"><font size="9"/></textElement>
-				<textFieldExpression><![CDATA[String.format("%.2f",$F{total})]]></textFieldExpression>
+				<reportElement x="149" y="2"
+							   width="45" height="18"/>
+				<textElement textAlignment="Right"
+							 verticalAlignment="Middle">
+					<font size="7"/>
+				</textElement>
+				<textFieldExpression><![CDATA[
+                    $F{total} == null
+                    ? "0.00"
+                    : String.format(
+                        java.util.Locale.US,
+                        "%.2f",
+                        $F{total}
+                    )
+                ]]></textFieldExpression>
 			</textField>
+
 			<line>
-				<reportElement x="0" y="18" width="380" height="1" forecolor="#F9F9F9"/>
+				<reportElement x="0" y="23"
+							   width="194" height="1"
+							   forecolor="#DDDDDD"/>
 			</line>
+
 		</band>
 	</detail>
 
+	<!-- PAYMENT SUMMARY -->
 	<summary>
-		<band height="120">
+		<band height="155">
+
 			<line>
-				<reportElement x="200" y="5" width="180" height="1"/>
+				<reportElement x="0" y="4"
+							   width="194" height="1"/>
 			</line>
-			<staticText>
-				<reportElement x="200" y="10" width="90" height="15"/>
-				<textElement textAlignment="Right" verticalAlignment="Middle"><font size="9"/></textElement>
-				<text><![CDATA[Service Charge :]]></text>
-			</staticText>
-			<textField>
-				<reportElement x="290" y="10" width="85" height="15"/>
-				<textElement textAlignment="Right" verticalAlignment="Middle"><font size="9"/></textElement>
-				<textFieldExpression><![CDATA[$P{ServiceCharge}]]></textFieldExpression>
-			</textField>
-			<staticText>
-				<reportElement x="200" y="25" width="90" height="15"/>
-				<textElement textAlignment="Right" verticalAlignment="Middle"><font size="9"/></textElement>
-				<text><![CDATA[Discount :]]></text>
-			</staticText>
-			<textField>
-				<reportElement x="290" y="25" width="85" height="15"/>
-				<textElement textAlignment="Right" verticalAlignment="Middle"><font size="9"/></textElement>
-				<textFieldExpression><![CDATA[$F{discount}]]></textFieldExpression>
-			</textField>
 
-			<rectangle>
-				<reportElement x="200" y="45" width="180" height="22" backcolor="#F2F2F2" forecolor="#F2F2F2"/>
-			</rectangle>
-
+			<!-- SERVICE CHARGE -->
 			<staticText>
-				<reportElement x="200" y="45" width="90" height="22"/>
-				<textElement textAlignment="Right" verticalAlignment="Middle">
-					<font size="11" isBold="true"/>
+				<reportElement x="43" y="12"
+							   width="83" height="15"/>
+				<textElement textAlignment="Right"
+							 verticalAlignment="Middle">
+					<font size="8"/>
 				</textElement>
-				<text><![CDATA[Net Total :]]></text>
+				<text><![CDATA[Service Charge:]]></text>
 			</staticText>
+
 			<textField>
-				<reportElement x="290" y="45" width="85" height="22"/>
-				<textElement textAlignment="Right" verticalAlignment="Middle">
-					<font size="11" isBold="true"/>
+				<reportElement x="129" y="12"
+							   width="65" height="15"/>
+				<textElement textAlignment="Right"
+							 verticalAlignment="Middle">
+					<font size="8"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$P{nettotal}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[
+                    $P{ServiceCharge}
+                ]]></textFieldExpression>
 			</textField>
 
+			<!-- DISCOUNT -->
 			<staticText>
-				<reportElement x="200" y="70" width="90" height="15" forecolor="#CC0000"/>
-				<textElement textAlignment="Right" verticalAlignment="Middle">
-					<font size="10" isBold="true"/>
+				<reportElement x="43" y="30"
+							   width="83" height="15"/>
+				<textElement textAlignment="Right"
+							 verticalAlignment="Middle">
+					<font size="8"/>
 				</textElement>
-				<text><![CDATA[Loan Balance :]]></text>
+				<text><![CDATA[Discount:]]></text>
 			</staticText>
+
 			<textField>
-				<reportElement x="290" y="70" width="85" height="15" forecolor="#CC0000"/>
-				<textElement textAlignment="Right" verticalAlignment="Middle">
-					<font size="10" isBold="true"/>
+				<reportElement x="129" y="30"
+							   width="65" height="15"/>
+				<textElement textAlignment="Right"
+							 verticalAlignment="Middle">
+					<font size="8"/>
 				</textElement>
-				<textFieldExpression><![CDATA[String.format("%.2f",$P{loanBalance})]]></textFieldExpression>
+				<textFieldExpression><![CDATA[
+                    $P{Discount}
+                ]]></textFieldExpression>
 			</textField>
 
 			<line>
-				<reportElement x="0" y="100" width="380" height="1" forecolor="#CCCCCC"/>
+				<reportElement x="43" y="50"
+							   width="151" height="1"/>
 			</line>
+
+			<!-- NET TOTAL -->
 			<staticText>
-				<reportElement x="0" y="102" width="380" height="15"/>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font size="9" isBold="true" isItalic="true"/>
+				<reportElement x="0" y="57"
+							   width="86" height="22"/>
+				<textElement verticalAlignment="Middle">
+					<font size="11" isBold="true"/>
 				</textElement>
-				<text><![CDATA[*** Thank You! Visit Again ***]]></text>
+				<text><![CDATA[NET TOTAL:]]></text>
 			</staticText>
+
+			<textField>
+				<reportElement x="87" y="57"
+							   width="107" height="22"/>
+				<textElement textAlignment="Right"
+							 verticalAlignment="Middle">
+					<font size="10" isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[
+                    $P{nettotal}
+                ]]></textFieldExpression>
+			</textField>
+
+			<line>
+				<reportElement x="0" y="84"
+							   width="194" height="1"/>
+			</line>
+
+			<!-- CUSTOMER LOAN BALANCE -->
+			<staticText>
+				<reportElement x="0" y="92"
+							   width="86" height="22"/>
+				<textElement verticalAlignment="Middle">
+					<font size="10" isBold="true"/>
+				</textElement>
+				<text><![CDATA[LOAN BAL:]]></text>
+			</staticText>
+
+			<textField>
+				<reportElement x="87" y="92"
+							   width="107" height="22"/>
+				<textElement textAlignment="Right"
+							 verticalAlignment="Middle">
+					<font size="10" isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[
+                    "Rs. " + String.format(
+                        java.util.Locale.US,
+                        "%.2f",
+                        $P{loanBalance} == null
+                        ? 0.0
+                        : $P{loanBalance}
+                    )
+                ]]></textFieldExpression>
+			</textField>
+
+			<line>
+				<reportElement x="0" y="120"
+							   width="194" height="1"/>
+			</line>
+
+			<!-- FOOTER -->
+			<staticText>
+				<reportElement x="0" y="128"
+							   width="194" height="18"/>
+				<textElement textAlignment="Center"
+							 verticalAlignment="Middle">
+					<font size="9"
+						  isBold="true"
+						  isItalic="true"/>
+				</textElement>
+				<text><![CDATA[Thank You! Visit Again]]></text>
+			</staticText>
+
 		</band>
 	</summary>
 

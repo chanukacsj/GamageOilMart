@@ -1,34 +1,211 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.scene.control.Button?>
-<?import javafx.scene.control.Label?>
-<?import javafx.scene.layout.AnchorPane?>
-<?import javafx.scene.shape.Line?>
-<?import javafx.scene.shape.Rectangle?>
-<?import javafx.scene.text.Font?>
+        <?import javafx.scene.Cursor?>
+        <?import javafx.scene.control.Button?>
+        <?import javafx.scene.control.Label?>
+        <?import javafx.scene.layout.AnchorPane?>
+        <?import javafx.scene.layout.ColumnConstraints?>
+        <?import javafx.scene.layout.GridPane?>
+        <?import javafx.scene.layout.RowConstraints?>
+        <?import javafx.scene.layout.StackPane?>
+        <?import javafx.scene.shape.Rectangle?>
 
-<AnchorPane fx:id="root" prefHeight="700.0" prefWidth="1000.0" stylesheets="@../css/oils.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="lk.ijse.AutoCareCenter.controller.TyresFormController">
-   <children>
-      <Rectangle fill="#1a237e" height="70.0" layoutX="-1.0" width="1020.0" />
-      <Rectangle fx:id="rectangle" arcHeight="10.0" arcWidth="10.0" fill="#1e3c72" height="651.0" layoutX="10.0" layoutY="80.0" opacity="0.95" strokeType="INSIDE" styleClass="rectangle" width="1000.0" />
-      <Line endX="-73.0" endY="31.2929" layoutX="73.0" layoutY="32.0" startX="-73.0" startY="-31.0" />
-      <Line endX="952.0" endY="0.0" layoutX="59.0" layoutY="689.0" opacity="0.13" startX="-59.0" startY="0.0" />
+<AnchorPane fx:id="root"
+            minHeight="0.0"
+            minWidth="0.0"
+            stylesheets="@../css/oils.css"
+            xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="lk.ijse.AutoCareCenter.controller.TyresFormController">
 
-      <Label fx:id="lblId" layoutX="227.0" layoutY="182.0">
-         <font>
-            <Font name="System Bold" size="16.0" />
-         </font>
-      </Label>
+   <!-- Header -->
+   <Rectangle fill="#0f172a"
+              height="70.0"
+              AnchorPane.leftAnchor="0.0"
+              AnchorPane.rightAnchor="0.0"
+              AnchorPane.topAnchor="0.0"/>
 
-      <!-- Buttons -->
-      <Button fx:id="btnBack" layoutX="20.0" layoutY="15.0" onAction="#btnBackOnAction" prefHeight="40.0" prefWidth="100.0" styleClass="back-button" text="← Back" />
+   <StackPane prefHeight="70.0"
+              AnchorPane.leftAnchor="0.0"
+              AnchorPane.rightAnchor="0.0"
+              AnchorPane.topAnchor="0.0">
 
-      <Label layoutX="359.0" layoutY="12.0" style="-fx-font-size: 30px; -fx-font-weight: bold;" text="Automotive Products" textFill="WHITE" />
+      <Label text="Automotive Products"
+             textFill="WHITE"
+             style="-fx-font-size: 28px;
+                      -fx-font-weight: bold;"/>
+   </StackPane>
 
-      <Button layoutX="291.0" layoutY="288.0" onAction="#btnTyreOnAction" prefHeight="55.0" prefWidth="200.0" styleClass="oil-button" text="Tyre" />
-      <Button layoutX="521.0" layoutY="288.0" onAction="#btnTubeOnAction" prefHeight="55.0" prefWidth="200.0" styleClass="filter-button" text="Tube" />
-      <Button layoutX="291.0" layoutY="388.0" onAction="#btnBatteryOnAction" prefHeight="55.0" prefWidth="200.0" styleClass="nut-button" text="Battery" />
-      <Button layoutX="521.0" layoutY="388.0" onAction="#btnSpareOnAction" prefHeight="55.0" prefWidth="200.0" styleClass="other-button" text="Spare Parts" />
+   <!-- Main Panel -->
+   <AnchorPane
+           style="-fx-background-color: #0f172a;
+               -fx-background-radius: 15;
+               -fx-border-color: #1e293b;
+               -fx-border-radius: 15;
+               -fx-effect: dropshadow(three-pass-box,
+               rgba(0,0,0,0.30), 14, 0, 0, 5);"
+           AnchorPane.bottomAnchor="20.0"
+           AnchorPane.leftAnchor="20.0"
+           AnchorPane.rightAnchor="20.0"
+           AnchorPane.topAnchor="80.0">
 
-   </children>
+      <children>
+
+         <!-- Back Button -->
+         <Button fx:id="btnBack"
+                 onAction="#btnBackOnAction"
+                 text="←  Back"
+                 prefWidth="110.0"
+                 prefHeight="40.0"
+                 style="-fx-background-color: #334155;
+                           -fx-text-fill: white;
+                           -fx-font-size: 14px;
+                           -fx-font-weight: bold;
+                           -fx-background-radius: 9;
+                           -fx-border-color: #475569;
+                           -fx-border-radius: 9;
+                           -fx-cursor: hand;"
+                 AnchorPane.leftAnchor="20.0"
+                 AnchorPane.topAnchor="20.0">
+
+            <cursor>
+               <Cursor fx:constant="HAND"/>
+            </cursor>
+         </Button>
+
+         <!-- Category Buttons -->
+         <StackPane
+                 AnchorPane.topAnchor="65.0"
+                 AnchorPane.bottomAnchor="0.0"
+                 AnchorPane.leftAnchor="0.0"
+                 AnchorPane.rightAnchor="0.0">
+
+            <GridPane alignment="CENTER"
+                      hgap="28.0"
+                      vgap="28.0">
+
+               <columnConstraints>
+                  <ColumnConstraints/>
+                  <ColumnConstraints/>
+               </columnConstraints>
+
+               <rowConstraints>
+                  <RowConstraints/>
+                  <RowConstraints/>
+               </rowConstraints>
+
+               <!-- Tyre -->
+               <Button fx:id="btnTyre"
+                       onAction="#btnTyreOnAction"
+                       text="TYRE"
+                       prefHeight="85.0"
+                       prefWidth="235.0"
+                       style="-fx-background-color:
+                                   linear-gradient(to bottom right,
+                                   #0284c7, #0369a1);
+                                   -fx-text-fill: white;
+                                   -fx-font-size: 22px;
+                                   -fx-font-weight: bold;
+                                   -fx-background-radius: 14;
+                                   -fx-border-color: #38bdf8;
+                                   -fx-border-width: 1.2;
+                                   -fx-border-radius: 14;
+                                   -fx-effect: dropshadow(three-pass-box,
+                                   rgba(2,132,199,0.25), 12, 0, 0, 4);
+                                   -fx-cursor: hand;"
+                       GridPane.columnIndex="0"
+                       GridPane.rowIndex="0">
+
+                  <cursor>
+                     <Cursor fx:constant="HAND"/>
+                  </cursor>
+               </Button>
+
+               <!-- Tube -->
+               <Button fx:id="btnTube"
+                       onAction="#btnTubeOnAction"
+                       text="TUBE"
+                       prefHeight="85.0"
+                       prefWidth="235.0"
+                       style="-fx-background-color:
+                                   linear-gradient(to bottom right,
+                                   #0d9488, #0f766e);
+                                   -fx-text-fill: white;
+                                   -fx-font-size: 22px;
+                                   -fx-font-weight: bold;
+                                   -fx-background-radius: 14;
+                                   -fx-border-color: #2dd4bf;
+                                   -fx-border-width: 1.2;
+                                   -fx-border-radius: 14;
+                                   -fx-effect: dropshadow(three-pass-box,
+                                   rgba(13,148,136,0.25), 12, 0, 0, 4);
+                                   -fx-cursor: hand;"
+                       GridPane.columnIndex="1"
+                       GridPane.rowIndex="0">
+
+                  <cursor>
+                     <Cursor fx:constant="HAND"/>
+                  </cursor>
+               </Button>
+
+               <!-- Battery -->
+               <Button fx:id="btnBattery"
+                       onAction="#btnBatteryOnAction"
+                       text="BATTERY"
+                       prefHeight="85.0"
+                       prefWidth="235.0"
+                       style="-fx-background-color:
+                                   linear-gradient(to bottom right,
+                                   #7c3aed, #5b21b6);
+                                   -fx-text-fill: white;
+                                   -fx-font-size: 20px;
+                                   -fx-font-weight: bold;
+                                   -fx-background-radius: 14;
+                                   -fx-border-color: #a78bfa;
+                                   -fx-border-width: 1.2;
+                                   -fx-border-radius: 14;
+                                   -fx-effect: dropshadow(three-pass-box,
+                                   rgba(124,58,237,0.25), 12, 0, 0, 4);
+                                   -fx-cursor: hand;"
+                       GridPane.columnIndex="0"
+                       GridPane.rowIndex="1">
+
+                  <cursor>
+                     <Cursor fx:constant="HAND"/>
+                  </cursor>
+               </Button>
+
+               <!-- Spare Parts -->
+               <Button fx:id="btnSpare"
+                       onAction="#btnSpareOnAction"
+                       text="SPARE PARTS"
+                       prefHeight="85.0"
+                       prefWidth="235.0"
+                       style="-fx-background-color:
+                                   linear-gradient(to bottom right,
+                                   #ea580c, #c2410c);
+                                   -fx-text-fill: white;
+                                   -fx-font-size: 20px;
+                                   -fx-font-weight: bold;
+                                   -fx-background-radius: 14;
+                                   -fx-border-color: #fdba74;
+                                   -fx-border-width: 1.2;
+                                   -fx-border-radius: 14;
+                                   -fx-effect: dropshadow(three-pass-box,
+                                   rgba(234,88,12,0.25), 12, 0, 0, 4);
+                                   -fx-cursor: hand;"
+                       GridPane.columnIndex="1"
+                       GridPane.rowIndex="1">
+
+                  <cursor>
+                     <Cursor fx:constant="HAND"/>
+                  </cursor>
+               </Button>
+
+            </GridPane>
+         </StackPane>
+
+      </children>
+   </AnchorPane>
+
 </AnchorPane>

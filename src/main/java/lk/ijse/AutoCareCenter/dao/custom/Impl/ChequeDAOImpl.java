@@ -33,6 +33,7 @@ public class ChequeDAOImpl implements ChequeDAO {
 
     @Override
     public boolean save(ChequePayment chequePayment) throws Exception {
+        System.out.println("Saving cheque payment: " + chequePayment);
         return SqlUtil.execute(
                 "INSERT INTO cheque_payment VALUES (?,?,?,?,?,?,?,?,?,?)",
                 chequePayment.getChequeId(),

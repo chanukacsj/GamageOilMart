@@ -18,4 +18,7 @@ public interface MaterialDetailDAO extends CurdDAO<MaterialDetails> {
     MaterialDetailsDTO findByBarcode(String barcode);
 
     double getUnitCostByCode(String code);
+
+    String getNextCodeByCategory(String category)
+            throws SQLException, ClassNotFoundException;
 }

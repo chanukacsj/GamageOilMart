@@ -8,6 +8,14 @@ import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Cursor;
 import javafx.scene.Scene;
+import net.sf.jasperreports.engine.export.JRPrintServiceExporter;
+import net.sf.jasperreports.export.SimpleExporterInput;
+import net.sf.jasperreports.export.SimplePrintServiceExporterConfiguration;
+
+import javax.print.PrintService;
+import javax.print.PrintServiceLookup;
+import javax.print.attribute.HashPrintServiceAttributeSet;
+import javax.print.attribute.standard.PrinterName;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.stage.Stage;
@@ -436,10 +444,24 @@ public class LoanPaymentController {
             new Alert(saved ? Alert.AlertType.INFORMATION : Alert.AlertType.ERROR,
                     saved ? "Loan Saved Successfully!" : "Loan Save Failed!").show();
 
-            if (saved){
+            if (saved) {
                 loadAllLoans();
-                printBill();
 
+                Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);
+                confirmAlert.setTitle("Print Bill");
+                confirmAlert.setHeaderText("Loan Saved Successfully!");
+                confirmAlert.setContentText("Do you want to print the bill?");
+
+                ButtonType btnYes = new ButtonType("Yes", ButtonBar.ButtonData.YES);
+                ButtonType btnNo = new ButtonType("No", ButtonBar.ButtonData.NO);
+
+                confirmAlert.getButtonTypes().setAll(btnYes, btnNo);
+
+                confirmAlert.showAndWait().ifPresent(response -> {
+                    if (response == btnYes) {
+                        printBill();
+                    }
+                });
             }
         } catch (Exception e) {
             e.printStackTrace();
@@ -513,64 +535,190 @@ public class LoanPaymentController {
     public void openPaymentWindow(ActionEvent actionEvent) {
     }
     private void printBill() {
+
         try {
-            // 1. පරාමිතීන් (Parameters) සිතියම සකස් කිරීම
+
             HashMap<String, Object> map = new HashMap<>();
+
             map.put("loanId", lblLoanId.getText());
             map.put("orderId", lblOrderId.getText());
 
-            // Customer object එකෙන් නම ලබා ගැනීම
             String customerName = "Guest";
+
             if (cmbCustomer.getValue() != null) {
                 customerName = cmbCustomer.getValue().getName();
             }
+
             map.put("Name", customerName);
 
             map.put("ServiceCharge", txtServiceCharge.getText());
-            map.put("discount", "0.00"); // දැනට 0 ලෙස යවමු
+            map.put("discount", "0.00");
             map.put("nettotal", lblTotal.getText());
-            map.put("downPayment", txtDownPayment.getText().isEmpty() ? "0.00" : txtDownPayment.getText());
 
+            map.put(
+                    "downPayment",
+                    txtDownPayment.getText().isEmpty()
+                            ? "0.00"
+                            : txtDownPayment.getText()
+            );
 
-            // Balance එක Double අගයක් ලෙස යැවිය යුතුයි (JRXML එකේ class එක java.lang.Double නිසා)
-            double balance = 0.0;
+            double balance;
+
             try {
                 balance = Double.parseDouble(lblBalance.getText());
-            } catch (Exception e) { balance = 0.0; }
+            } catch (Exception e) {
+                balance = 0.0;
+            }
+
             map.put("loanBalance", balance);
 
-            // 2. Table එකේ දත්ත (Collection) සකස් කිරීම
-            // මෙය Jasper Report එකේ Detail section එක පුරවයි
-            ObservableList<OrdersTm> items = tblOrderCart.getItems();
-            JRBeanCollectionDataSource dataSource = new JRBeanCollectionDataSource(items);
 
-            // 3. Report එක පූරණය කිරීම
-            InputStream resource = this.getClass().getResourceAsStream("/Reports/LoanReceipt.jrxml");
+            // ==============================
+            // TABLE DATA
+            // ==============================
+
+            ObservableList<OrdersTm> items =
+                    tblOrderCart.getItems();
+
+            JRBeanCollectionDataSource dataSource =
+                    new JRBeanCollectionDataSource(items);
+
+
+            // ==============================
+            // LOAD REPORT
+            // ==============================
+
+            InputStream resource =
+                    getClass().getResourceAsStream(
+                            "/Reports/LoanReceipt.jrxml"
+                    );
 
             if (resource == null) {
-                new Alert(Alert.AlertType.ERROR, "Report file not found! Check resources/report/ folder.").show();
+
+                new Alert(
+                        Alert.AlertType.ERROR,
+                        "LoanReceipt.jrxml not found!"
+                ).show();
+
                 return;
             }
 
-            // 4. Report එක Compile කර Preview කිරීම
-            JasperReport report = JasperCompileManager.compileReport(resource);
-            JasperPrint print = JasperFillManager.fillReport(report, map, dataSource);
 
-            // Viewer එක පෙන්වීම (false දැමීමෙන් මුළු App එකම වැසීම වැළකේ)
-            JasperViewer.viewReport(print, false);
+            JasperReport report =
+                    JasperCompileManager.compileReport(resource);
 
-        } catch (JRException e) {
-            e.printStackTrace();
-            new Alert(Alert.AlertType.ERROR, "Jasper Error: " + e.getMessage()).show();
+
+            JasperPrint jasperPrint =
+                    JasperFillManager.fillReport(
+                            report,
+                            map,
+                            dataSource
+                    );
+
+
+            // ==============================
+            // FIND XP-80 PRINTER
+            // ==============================
+
+            PrintService selectedPrinter = null;
+
+            PrintService[] printServices =
+                    PrintServiceLookup.lookupPrintServices(
+                            null,
+                            null
+                    );
+
+            for (PrintService printer : printServices) {
+
+                System.out.println(
+                        "Printer Found: " + printer.getName()
+                );
+
+                if (printer.getName()
+                        .toLowerCase()
+                        .contains("xp-80")) {
+
+                    selectedPrinter = printer;
+                    break;
+                }
+            }
+
+
+            if (selectedPrinter == null) {
+
+                new Alert(
+                        Alert.AlertType.ERROR,
+                        "XP-80 printer not found!"
+                ).show();
+
+                return;
+            }
+
+
+            System.out.println(
+                    "Printing to: " + selectedPrinter.getName()
+            );
+
+
+            // ==============================
+            // DIRECT PRINT
+            // ==============================
+
+            JRPrintServiceExporter exporter =
+                    new JRPrintServiceExporter();
+
+            exporter.setExporterInput(
+                    new SimpleExporterInput(jasperPrint)
+            );
+
+
+            SimplePrintServiceExporterConfiguration config =
+                    new SimplePrintServiceExporterConfiguration();
+
+
+            HashPrintServiceAttributeSet attributes =
+                    new HashPrintServiceAttributeSet();
+
+            attributes.add(
+                    new PrinterName(
+                            selectedPrinter.getName(),
+                            null
+                    )
+            );
+
+
+            config.setPrintServiceAttributeSet(attributes);
+
+            // Don't show print dialog
+            config.setDisplayPrintDialog(false);
+
+            // Don't show page dialog
+            config.setDisplayPageDialog(false);
+
+
+            exporter.setConfiguration(config);
+
+            exporter.exportReport();
+
+
+            System.out.println(
+                    "Bill printed successfully to "
+                            + selectedPrinter.getName()
+            );
+
+
         } catch (Exception e) {
+
             e.printStackTrace();
-            new Alert(Alert.AlertType.ERROR, "Error: " + e.getMessage()).show();
+
+            new Alert(
+                    Alert.AlertType.ERROR,
+                    "Printing Error: " + e.getMessage()
+            ).show();
         }
     }
-    // 1. මේ මෙතඩ් එකෙන් කරන්නේ තෝරාගත් කස්ටමර්ගේ මුළු හිඟ මුදල පරීක්ෂා කර පෙන්වන එකයි.
     private double getTotalRemainingForCustomer(String customerName) {
         double totalRemaining = 0;
-        // Table එකේ දැනට තියෙන පේළි පරීක්ෂා කර අදාළ කස්ටමර්ගේ Remaining මුදල් එකතු කරයි.
         for (LoanTm loan : tblLoans.getItems()) {
             if (loan.getCustomerName().equalsIgnoreCase(customerName)) {
                 totalRemaining += loan.getRemaining();
@@ -581,49 +729,91 @@ public class LoanPaymentController {
 
     @FXML
     public void printTotalLoanBill() {
+
         Customer selectedCustomer = cmbCustomer.getValue();
 
         if (selectedCustomer == null) {
-            new Alert(Alert.AlertType.WARNING, "කරුණාකර පාරිභෝගිකයෙකු තෝරන්න!").show();
+            new Alert(
+                    Alert.AlertType.WARNING,
+                    "කරුණාකර පාරිභෝගිකයෙකු තෝරන්න!"
+            ).show();
             return;
         }
 
         try {
             String targetName = selectedCustomer.getName();
             double grandTotal = 0;
+
             List<LoanTm> reportDataList = new ArrayList<>();
 
-            // 1. Table එකේ තිබෙන සියලුම Loans වලින් තෝරාගත් පාරිභෝගිකයාගේ ඒවා පමණක් තේරීම
+            // Selected customer's loans
             for (LoanTm loan : tblLoans.getItems()) {
+
                 if (loan.getCustomerName().equalsIgnoreCase(targetName)) {
+
                     reportDataList.add(loan);
-                    grandTotal += loan.getRemaining(); // හිඟ මුදල් එකතු කිරීම
+
+                    // Remaining loan balance
+                    grandTotal += loan.getRemaining();
                 }
             }
 
+            // No loans found
             if (reportDataList.isEmpty()) {
-                new Alert(Alert.AlertType.INFORMATION, "මෙම පාරිභෝගිකයාට දැනට හිඟ ණය මුදල් නොමැත.").show();
+
+                new Alert(
+                        Alert.AlertType.INFORMATION,
+                        "මෙම පාරිභෝගිකයාට දැනට හිඟ ණය මුදල් නොමැත."
+                ).show();
+
                 return;
             }
 
-            // 2. Parameters සැකසීම
+            // Report parameters
             HashMap<String, Object> map = new HashMap<>();
+
             map.put("custName", targetName);
             map.put("custPhone", selectedCustomer.getPhone());
             map.put("grandTotalRemaining", grandTotal);
             map.put("printedDate", LocalDate.now().toString());
 
-            // 3. Report එක Fill කර Preview කිරීම
-            JRBeanCollectionDataSource dataSource = new JRBeanCollectionDataSource(reportDataList);
-            InputStream resource = this.getClass().getResourceAsStream("/Reports/CustomerLoanSummary.jrxml");
+            // Report data
+            JRBeanCollectionDataSource dataSource =
+                    new JRBeanCollectionDataSource(reportDataList);
 
-            JasperReport report = JasperCompileManager.compileReport(resource);
-            JasperPrint print = JasperFillManager.fillReport(report, map, dataSource);
-            JasperViewer.viewReport(print, false);
+            // Compile/load report
+            JasperReport report =
+                    lk.ijse.AutoCareCenter.Util.ReportUtil
+                            .getCompiledReport(
+                                    "/Reports/CustomerLoanSummary.jrxml"
+                            );
+
+            // Fill report
+            JasperPrint print =
+                    JasperFillManager.fillReport(
+                            report,
+                            map,
+                            dataSource
+                    );
+
+            // ==========================================
+            // DIRECT PRINT - NO PREVIEW / NO DIALOG
+            // ==========================================
+            JasperPrintManager.printReport(print, false);
+
+            System.out.println(
+                    "Customer loan statement printed successfully!"
+            );
 
         } catch (Exception e) {
+
             e.printStackTrace();
-            new Alert(Alert.AlertType.ERROR, "Report එක සකස් කිරීමේදී ගැටලුවක් මතු විය: " + e.getMessage()).show();
+
+            new Alert(
+                    Alert.AlertType.ERROR,
+                    "Print කිරීමේදී ගැටලුවක් මතු විය: "
+                            + e.getMessage()
+            ).show();
         }
     }
 }

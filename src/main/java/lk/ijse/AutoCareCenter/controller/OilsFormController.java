@@ -21,6 +21,10 @@ public class OilsFormController {
         FXMLLoader fxmlLoader = new FXMLLoader(getClass().getResource("/view/" + fileName));
         Pane Newroot = fxmlLoader.load();
         try {
+            AnchorPane.setTopAnchor(Newroot, 0.0);
+            AnchorPane.setBottomAnchor(Newroot, 0.0);
+            AnchorPane.setLeftAnchor(Newroot, 0.0);
+            AnchorPane.setRightAnchor(Newroot, 0.0);
             root.getChildren().clear();
             root.getChildren().setAll(Newroot);
 

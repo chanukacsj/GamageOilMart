@@ -1,149 +1,694 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="CustomerLoanSummary" pageWidth="420" pageHeight="595" columnWidth="380" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20">
 
-	<parameter name="custName" class="java.lang.String"/>
-	<parameter name="custPhone" class="java.lang.String"/>
-	<parameter name="grandTotalRemaining" class="java.lang.Double"/>
-	<parameter name="printedDate" class="java.lang.String"/>
+<jasperReport
+        xmlns="http://jasperreports.sourceforge.net/jasperreports"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports
+        http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
 
-	<field name="loanId" class="java.lang.String"/>
-	<field name="orderId" class="java.lang.String"/>
-	<field name="total" class="java.lang.Double"/>
-	<field name="remaining" class="java.lang.Double"/>
-	<field name="nextDue" class="java.lang.String"/>
+        name="CustomerLoanSummary"
+        pageWidth="226"
+        pageHeight="600"
+        columnWidth="194"
+        leftMargin="8"
+        rightMargin="24"
+        topMargin="8"
+        bottomMargin="8"
+        isIgnorePagination="true">
 
-	<title>
-		<band height="90">
-			<staticText>
-				<reportElement x="0" y="0" width="380" height="25"/>
-				<textElement textAlignment="Center"><font size="18" isBold="true"/></textElement>
-				<text><![CDATA[GAMAGE OIL MART]]></text>
-			</staticText>
-			<staticText>
-				<reportElement x="0" y="25" width="380" height="15"/>
-				<textElement textAlignment="Center"><font size="9"/></textElement>
-				<text><![CDATA[Urawa, Rotumba | 077 287 0101]]></text>
-			</staticText>
-			<staticText>
-				<reportElement x="0" y="50" width="380" height="20"/>
-				<textElement textAlignment="Center">
-					<font size="12" isBold="true" isUnderline="true"/>
-				</textElement>
-				<text><![CDATA[CUSTOMER LOAN STATEMENT]]></text>
-			</staticText>
-			<line>
-				<reportElement x="0" y="80" width="380" height="1"/>
-			</line>
-		</band>
-	</title>
+    <!-- ================= PARAMETERS ================= -->
 
-	<pageHeader>
-		<band height="50">
-			<staticText>
-				<reportElement x="0" y="5" width="70" height="15"/>
-				<textElement><font isBold="true"/></textElement>
-				<text><![CDATA[Customer :]]></text>
-			</staticText>
-			<textField>
-				<reportElement x="70" y="5" width="150" height="15"/>
-				<textFieldExpression><![CDATA[$P{custName}]]></textFieldExpression>
-			</textField>
-			<staticText>
-				<reportElement x="0" y="20" width="70" height="15"/>
-				<textElement><font isBold="true"/></textElement>
-				<text><![CDATA[Phone    :]]></text>
-			</staticText>
-			<textField>
-				<reportElement x="70" y="20" width="150" height="15"/>
-				<textFieldExpression><![CDATA[$P{custPhone}]]></textFieldExpression>
-			</textField>
-			<textField>
-				<reportElement x="250" y="5" width="130" height="15"/>
-				<textElement textAlignment="Right"/>
-				<textFieldExpression><![CDATA["Date: " + $P{printedDate}]]></textFieldExpression>
-			</textField>
-		</band>
-	</pageHeader>
+    <parameter name="custName" class="java.lang.String"/>
+    <parameter name="custPhone" class="java.lang.String"/>
+    <parameter name="grandTotalRemaining" class="java.lang.Double"/>
+    <parameter name="printedDate" class="java.lang.String"/>
 
-	<columnHeader>
-		<band height="25">
-			<rectangle>
-				<reportElement x="0" y="0" width="380" height="20" backcolor="#E8E8E8"/>
-				<graphicElement><pen lineWidth="0.0"/></graphicElement>
-			</rectangle>
-			<staticText>
-				<reportElement x="5" y="3" width="70" height="15"/>
-				<textElement><font size="9" isBold="true"/></textElement>
-				<text><![CDATA[LOAN ID]]></text>
-			</staticText>
-			<staticText>
-				<reportElement x="80" y="3" width="100" height="15"/>
-				<textElement textAlignment="Right"><font size="9" isBold="true"/></textElement>
-				<text><![CDATA[TOTAL]]></text>
-			</staticText>
-			<staticText>
-				<reportElement x="190" y="3" width="100" height="15"/>
-				<textElement textAlignment="Right"><font size="9" isBold="true"/></textElement>
-				<text><![CDATA[REMAINING]]></text>
-			</staticText>
-			<staticText>
-				<reportElement x="300" y="3" width="75" height="15"/>
-				<textElement textAlignment="Right"><font size="9" isBold="true"/></textElement>
-				<text><![CDATA[DUE DATE]]></text>
-			</staticText>
-		</band>
-	</columnHeader>
 
-	<detail>
-		<band height="20">
-			<textField>
-				<reportElement x="5" y="2" width="70" height="15"/>
-				<textFieldExpression><![CDATA[$F{loanId}]]></textFieldExpression>
-			</textField>
-			<textField>
-				<reportElement x="80" y="2" width="100" height="15"/>
-				<textElement textAlignment="Right"/>
-				<textFieldExpression><![CDATA[String.format("%.2f",$F{total})]]></textFieldExpression>
-			</textField>
-			<textField>
-				<reportElement x="190" y="2" width="100" height="15"/>
-				<textElement textAlignment="Right"/>
-				<textFieldExpression><![CDATA[String.format("%.2f",$F{remaining})]]></textFieldExpression>
-			</textField>
-			<textField>
-				<reportElement x="300" y="2" width="75" height="15"/>
-				<textElement textAlignment="Right"/>
-				<textFieldExpression><![CDATA[$F{nextDue}]]></textFieldExpression>
-			</textField>
-		</band>
-	</detail>
+    <!-- ================= FIELDS ================= -->
 
-	<summary>
-		<band height="70">
-			<line>
-				<reportElement x="0" y="5" width="380" height="1"/>
-			</line>
-			<staticText>
-				<reportElement x="120" y="15" width="130" height="25" forecolor="#FF0000"/>
-				<textElement verticalAlignment="Middle">
-					<font size="14" isBold="true"/>
-				</textElement>
-				<text><![CDATA[TOTAL DUE (Rs):]]></text>
-			</staticText>
-			<textField>
-				<reportElement x="250" y="15" width="125" height="25" forecolor="#FF0000"/>
-				<textElement textAlignment="Right" verticalAlignment="Middle">
-					<font size="14" isBold="true"/>
-				</textElement>
-				<textFieldExpression><![CDATA[String.format("%.2f",$P{grandTotalRemaining})]]></textFieldExpression>
-			</textField>
-			<staticText>
-				<reportElement x="0" y="50" width="380" height="20"/>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font isBold="true" isItalic="true"/>
-				</textElement>
-				<text><![CDATA[*** This is a computer generated summary ***]]></text>
-			</staticText>
-		</band>
-	</summary>
+    <field name="loanId" class="java.lang.String"/>
+    <field name="orderId" class="java.lang.String"/>
+    <field name="total" class="java.lang.Double"/>
+    <field name="remaining" class="java.lang.Double"/>
+    <field name="nextDue" class="java.lang.String"/>
+
+
+    <!-- =====================================================
+                         TITLE
+         ===================================================== -->
+
+    <title>
+        <band height="72">
+
+            <!-- SHOP NAME -->
+            <staticText>
+                <reportElement
+                        x="0"
+                        y="0"
+                        width="194"
+                        height="22"/>
+
+                <textElement
+                        textAlignment="Center"
+                        verticalAlignment="Middle">
+
+                    <font
+                            fontName="SansSerif"
+                            size="14"
+                            isBold="true"/>
+
+                </textElement>
+
+                <text><![CDATA[GAMAGE OIL MART]]></text>
+            </staticText>
+
+
+            <!-- ADDRESS -->
+            <staticText>
+                <reportElement
+                        x="0"
+                        y="22"
+                        width="194"
+                        height="14"/>
+
+                <textElement textAlignment="Center">
+
+                    <font
+                            fontName="SansSerif"
+                            size="7"/>
+
+                </textElement>
+
+                <text><![CDATA[Akuressa, Urawa, Rotumba | 077 287 0101]]></text>
+            </staticText>
+
+
+            <!-- STATEMENT TITLE -->
+            <staticText>
+                <reportElement
+                        x="0"
+                        y="41"
+                        width="194"
+                        height="18"/>
+
+                <textElement
+                        textAlignment="Center"
+                        verticalAlignment="Middle">
+
+                    <font
+                            fontName="SansSerif"
+                            size="10"
+                            isBold="true"/>
+
+                </textElement>
+
+                <text><![CDATA[CUSTOMER LOAN STATEMENT]]></text>
+            </staticText>
+
+
+            <!-- LINE -->
+            <line>
+                <reportElement
+                        x="0"
+                        y="65"
+                        width="194"
+                        height="1"/>
+            </line>
+
+        </band>
+    </title>
+
+
+    <!-- =====================================================
+                      CUSTOMER DETAILS
+         ===================================================== -->
+
+    <pageHeader>
+
+        <band height="55">
+
+
+            <!-- CUSTOMER -->
+
+            <staticText>
+
+                <reportElement
+                        x="0"
+                        y="2"
+                        width="45"
+                        height="13"/>
+
+                <textElement>
+
+                    <font
+                            fontName="SansSerif"
+                            size="7"
+                            isBold="true"/>
+
+                </textElement>
+
+                <text><![CDATA[Customer:]]></text>
+
+            </staticText>
+
+
+            <textField>
+
+                <reportElement
+                        x="45"
+                        y="2"
+                        width="149"
+                        height="13"/>
+
+                <textElement>
+
+                    <font
+                            fontName="SansSerif"
+                            size="7"/>
+
+                </textElement>
+
+                <textFieldExpression>
+                    <![CDATA[$P{custName}]]>
+                </textFieldExpression>
+
+            </textField>
+
+
+            <!-- PHONE -->
+
+            <staticText>
+
+                <reportElement
+                        x="0"
+                        y="17"
+                        width="45"
+                        height="13"/>
+
+                <textElement>
+
+                    <font
+                            fontName="SansSerif"
+                            size="7"
+                            isBold="true"/>
+
+                </textElement>
+
+                <text><![CDATA[Phone:]]></text>
+
+            </staticText>
+
+
+            <textField>
+
+                <reportElement
+                        x="45"
+                        y="17"
+                        width="149"
+                        height="13"/>
+
+                <textElement>
+
+                    <font
+                            fontName="SansSerif"
+                            size="7"/>
+
+                </textElement>
+
+                <textFieldExpression>
+                    <![CDATA[$P{custPhone}]]>
+                </textFieldExpression>
+
+            </textField>
+
+
+            <!-- DATE -->
+
+            <staticText>
+
+                <reportElement
+                        x="0"
+                        y="32"
+                        width="45"
+                        height="13"/>
+
+                <textElement>
+
+                    <font
+                            fontName="SansSerif"
+                            size="7"
+                            isBold="true"/>
+
+                </textElement>
+
+                <text><![CDATA[Date:]]></text>
+
+            </staticText>
+
+
+            <textField>
+
+                <reportElement
+                        x="45"
+                        y="32"
+                        width="149"
+                        height="13"/>
+
+                <textElement>
+
+                    <font
+                            fontName="SansSerif"
+                            size="7"/>
+
+                </textElement>
+
+                <textFieldExpression>
+                    <![CDATA[$P{printedDate}]]>
+                </textFieldExpression>
+
+            </textField>
+
+
+            <!-- LINE -->
+
+            <line>
+
+                <reportElement
+                        x="0"
+                        y="50"
+                        width="194"
+                        height="1"/>
+
+            </line>
+
+        </band>
+
+    </pageHeader>
+
+
+    <!-- =====================================================
+                         TABLE HEADER
+         ===================================================== -->
+
+    <columnHeader>
+
+        <band height="22">
+
+
+            <!-- HEADER BACKGROUND -->
+
+            <rectangle>
+
+                <reportElement
+                        x="0"
+                        y="0"
+                        width="194"
+                        height="18"
+                        backcolor="#E8E8E8"/>
+
+                <graphicElement>
+                    <pen lineWidth="0.0"/>
+                </graphicElement>
+
+            </rectangle>
+
+
+            <!-- LOAN ID -->
+
+            <staticText>
+
+                <reportElement
+                        x="2"
+                        y="3"
+                        width="36"
+                        height="12"/>
+
+                <textElement>
+
+                    <font
+                            fontName="SansSerif"
+                            size="6"
+                            isBold="true"/>
+
+                </textElement>
+
+                <text><![CDATA[LOAN]]></text>
+
+            </staticText>
+
+
+            <!-- TOTAL -->
+
+            <staticText>
+
+                <reportElement
+                        x="38"
+                        y="3"
+                        width="48"
+                        height="12"/>
+
+                <textElement textAlignment="Right">
+
+                    <font
+                            fontName="SansSerif"
+                            size="6"
+                            isBold="true"/>
+
+                </textElement>
+
+                <text><![CDATA[TOTAL]]></text>
+
+            </staticText>
+
+
+            <!-- REMAINING -->
+
+            <staticText>
+
+                <reportElement
+                        x="88"
+                        y="3"
+                        width="57"
+                        height="12"/>
+
+                <textElement textAlignment="Right">
+
+                    <font
+                            fontName="SansSerif"
+                            size="6"
+                            isBold="true"/>
+
+                </textElement>
+
+                <text><![CDATA[REMAINING]]></text>
+
+            </staticText>
+
+
+            <!-- DUE DATE -->
+
+            <staticText>
+
+                <reportElement
+                        x="147"
+                        y="3"
+                        width="45"
+                        height="12"/>
+
+                <textElement textAlignment="Right">
+
+                    <font
+                            fontName="SansSerif"
+                            size="6"
+                            isBold="true"/>
+
+                </textElement>
+
+                <text><![CDATA[DUE DATE]]></text>
+
+            </staticText>
+
+        </band>
+
+    </columnHeader>
+
+
+    <!-- =====================================================
+                         LOAN ROWS
+         ===================================================== -->
+
+    <detail>
+
+        <band height="18">
+
+
+            <!-- LOAN ID -->
+
+            <textField>
+
+                <reportElement
+                        x="2"
+                        y="2"
+                        width="36"
+                        height="12"/>
+
+                <textElement>
+
+                    <font
+                            fontName="SansSerif"
+                            size="6"/>
+
+                </textElement>
+
+                <textFieldExpression>
+                    <![CDATA[$F{loanId}]]>
+                </textFieldExpression>
+
+            </textField>
+
+
+            <!-- TOTAL -->
+
+            <textField>
+
+                <reportElement
+                        x="38"
+                        y="2"
+                        width="48"
+                        height="12"/>
+
+                <textElement textAlignment="Right">
+
+                    <font
+                            fontName="SansSerif"
+                            size="6"/>
+
+                </textElement>
+
+                <textFieldExpression>
+                    <![CDATA[
+                        String.format("%.2f", $F{total})
+                    ]]>
+                </textFieldExpression>
+
+            </textField>
+
+
+            <!-- REMAINING -->
+
+            <textField>
+
+                <reportElement
+                        x="88"
+                        y="2"
+                        width="57"
+                        height="12"/>
+
+                <textElement textAlignment="Right">
+
+                    <font
+                            fontName="SansSerif"
+                            size="6"
+                            isBold="true"/>
+
+                </textElement>
+
+                <textFieldExpression>
+                    <![CDATA[
+                        String.format("%.2f", $F{remaining})
+                    ]]>
+                </textFieldExpression>
+
+            </textField>
+
+
+            <!-- DUE DATE -->
+
+            <textField>
+
+                <reportElement
+                        x="147"
+                        y="2"
+                        width="45"
+                        height="12"/>
+
+                <textElement textAlignment="Right">
+
+                    <font
+                            fontName="SansSerif"
+                            size="6"/>
+
+                </textElement>
+
+                <textFieldExpression>
+                    <![CDATA[
+                        $F{nextDue} == null ? "-" : $F{nextDue}
+                    ]]>
+                </textFieldExpression>
+
+            </textField>
+
+
+            <!-- ROW LINE -->
+
+            <line>
+
+                <reportElement
+                        x="0"
+                        y="17"
+                        width="194"
+                        height="1"
+                        forecolor="#DDDDDD"/>
+
+            </line>
+
+        </band>
+
+    </detail>
+
+
+    <!-- =====================================================
+                           SUMMARY
+         ===================================================== -->
+
+    <summary>
+
+        <band height="80">
+
+
+            <!-- TOP LINE -->
+
+            <line>
+
+                <reportElement
+                        x="0"
+                        y="5"
+                        width="194"
+                        height="1"/>
+
+            </line>
+
+
+            <!-- TOTAL DUE LABEL -->
+
+            <staticText>
+
+                <reportElement
+                        x="10"
+                        y="13"
+                        width="78"
+                        height="20"/>
+
+                <textElement verticalAlignment="Middle">
+
+                    <font
+                            fontName="SansSerif"
+                            size="10"
+                            isBold="true"/>
+
+                </textElement>
+
+                <text><![CDATA[TOTAL DUE:]]></text>
+
+            </staticText>
+
+
+            <!-- TOTAL DUE VALUE -->
+
+            <textField>
+
+                <reportElement
+                        x="88"
+                        y="13"
+                        width="104"
+                        height="20"/>
+
+                <textElement
+                        textAlignment="Right"
+                        verticalAlignment="Middle">
+
+                    <font
+                            fontName="SansSerif"
+                            size="11"
+                            isBold="true"/>
+
+                </textElement>
+
+                <textFieldExpression>
+                    <![CDATA[
+                        "Rs. " + String.format("%.2f", $P{grandTotalRemaining})
+                    ]]>
+                </textFieldExpression>
+
+            </textField>
+
+
+            <!-- LINE -->
+
+            <line>
+
+                <reportElement
+                        x="0"
+                        y="39"
+                        width="194"
+                        height="1"/>
+
+            </line>
+
+
+            <!-- MESSAGE -->
+
+            <staticText>
+
+                <reportElement
+                        x="0"
+                        y="47"
+                        width="194"
+                        height="14"/>
+
+                <textElement
+                        textAlignment="Center"
+                        verticalAlignment="Middle">
+
+                    <font
+                            fontName="SansSerif"
+                            size="7"
+                            isBold="true"/>
+
+                </textElement>
+
+                <text><![CDATA[*** CUSTOMER LOAN SUMMARY ***]]></text>
+
+            </staticText>
+
+
+            <!-- COMPUTER GENERATED -->
+
+            <staticText>
+
+                <reportElement
+                        x="0"
+                        y="62"
+                        width="194"
+                        height="12"/>
+
+                <textElement
+                        textAlignment="Center"
+                        verticalAlignment="Middle">
+
+                    <font
+                            fontName="SansSerif"
+                            size="6"
+                            isItalic="true"/>
+
+                </textElement>
+
+                <text><![CDATA[Computer Generated Statement]]></text>
+
+            </staticText>
+
+        </band>
+
+    </summary>
+
 </jasperReport>

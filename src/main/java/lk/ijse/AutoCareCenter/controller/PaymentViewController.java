@@ -12,11 +12,15 @@ import javafx.scene.layout.AnchorPane;
 import lk.ijse.AutoCareCenter.bo.BOFactory;
 import lk.ijse.AutoCareCenter.bo.custom.PaymentBO;
 import lk.ijse.AutoCareCenter.bo.custom.PurchaseOrderBO;
+import lk.ijse.AutoCareCenter.dao.SqlUtil;
 import lk.ijse.AutoCareCenter.entity.Payment;
 import lk.ijse.AutoCareCenter.model.tm.PaymentTm;
 
+import java.sql.ResultSet;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class PaymentViewController {
 
@@ -68,10 +72,10 @@ public class PaymentViewController {
     private TableColumn<?, ?> colCode;
 
     @FXML
-    private TableColumn<?, ?> colQty;
+    private TableColumn<PaymentTm, String> colQty;
 
     @FXML
-    private TableColumn<?, ?> colTotal;
+    private TableColumn<PaymentTm, Double> colTotal;
 
     @FXML
     private TableColumn<?, ?> colUnitPrice;
@@ -85,6 +89,7 @@ public class PaymentViewController {
 
 
     private ObservableList<PaymentTm> masterList = FXCollections.observableArrayList();
+    private final Map<String, String> paymentMethodMap = new HashMap<>();
 
     PurchaseOrderBO purchaseOrderBO = (PurchaseOrderBO) BOFactory.getBoFactory().getBO(BOFactory.BOTypes.PO);
     PaymentBO paymentBO = (PaymentBO) BOFactory.getBoFactory().getBO(BOFactory.BOTypes.PAYMENT);
@@ -92,10 +97,47 @@ public class PaymentViewController {
     public void initialize() {
         ColId.setCellValueFactory(new PropertyValueFactory<>("id"));
         ColDescription.setCellValueFactory(new PropertyValueFactory<>("description"));
-        colQty.setCellValueFactory(new PropertyValueFactory<>("qty"));
+
+
+        colQty.setCellValueFactory(cellData -> {
+            PaymentTm payment = cellData.getValue();
+
+            int qty = payment.getQty();
+            String code = payment.getCode();
+
+            String displayQty;
+
+            if (code != null && code.toUpperCase().startsWith("OIL")) {
+                if (qty >= 1000 && qty % 1000 == 0) {
+                    displayQty = (qty / 1000) + " L";
+                } else {
+                    displayQty = qty + " ML";
+                }
+            } else {
+                displayQty = String.valueOf(qty);
+            }
+
+            return new javafx.beans.property.SimpleStringProperty(displayQty);
+        });
+
         colUnitPrice.setCellValueFactory(new PropertyValueFactory<>("unitPrice"));
         colCharge.setCellValueFactory(new PropertyValueFactory<>("service_charge"));
         colTotal.setCellValueFactory(new PropertyValueFactory<>("Total"));
+
+        colTotal.setCellFactory(column -> new TableCell<PaymentTm, Double>() {
+
+            @Override
+            protected void updateItem(Double value, boolean empty) {
+                super.updateItem(value, empty);
+
+                if (empty || value == null) {
+                    setText(null);
+                } else {
+                    setText(String.format("%.2f", value));
+                }
+            }
+        });
+
         colCode.setCellValueFactory(new PropertyValueFactory<>("code"));
         ColOrderId.setCellValueFactory(new PropertyValueFactory<>("OrderId"));
         ColDate.setCellValueFactory(new PropertyValueFactory<>("date"));
@@ -121,11 +163,45 @@ public class PaymentViewController {
         ));
 
         cmbPaymentMethod.setValue("All");
-    }
 
-    private void loadAllPayments() {
+
+
+        tblPayments.setRowFactory(table -> {
+            TableRow<PaymentTm> row = new TableRow<>();
+
+            row.setOnMouseClicked(event -> {
+                if (event.getClickCount() != 2 || row.isEmpty()) {
+                    return;
+                }
+
+                PaymentTm selectedPayment = row.getItem();
+                String orderId = selectedPayment.getOrderId();
+
+                double orderTotal = masterList.stream()
+                        .filter(payment ->
+                                orderId.equals(payment.getOrderId()))
+                        .mapToDouble(PaymentTm::getTotal)
+                        .sum();
+
+                Alert alert = new Alert(Alert.AlertType.INFORMATION);
+                alert.setTitle("Order Total");
+                alert.setHeaderText("Order ID: " + orderId);
+                alert.setContentText(
+                        "Final Total: Rs. " +
+                                String.format("%.2f", orderTotal)
+                );
+
+                alert.showAndWait();
+            });
+
+            return row;
+        });
+
+    }
+        private void loadAllPayments() {
         try {
             List<Payment> list = purchaseOrderBO.loadAll();
+            loadPaymentMethods();
             masterList.clear();
 
             for (Payment dto : list) {
@@ -133,17 +209,34 @@ public class PaymentViewController {
                 double unitCost = purchaseOrderBO.getUnitCostByCode(dto.getCode()); // 👈 add this method in BO/DAO
 
                 // final total = (unitPrice * qty) + service_charge - discount
-                double finalTotal = (dto.getUnitPrice() * dto.getQty()) + dto.getService_charge() - dto.getDiscount();
+                String code = dto.getCode();
+
+                boolean isOil = code != null
+                        && code.toUpperCase().startsWith("OIL");
+
+                double itemTotal;
+
+                if (isOil) {
+                    // Oil quantity stored in ML, price per L
+                    itemTotal = (dto.getQty() / 1000.0) * dto.getUnitPrice();
+                } else {
+                    // Other items sold by PCS
+                    itemTotal = dto.getQty() * dto.getUnitPrice();
+                }
+
+                double finalTotal = dto.getTotal()
+                        + dto.getService_charge()
+                        - dto.getDiscount();
 
                 masterList.add(new PaymentTm(
                         dto.getId(),
                         dto.getOrderId(),
-                        description,
+                        dto.getCode(),           // Actual material code
                         dto.getQty(),
                         dto.getUnitPrice(),
                         dto.getService_charge(),
                         finalTotal,
-                        dto.getDescription(),
+                        dto.getDescription(),  // Payment method (CASH etc.)
                         dto.getDate(),
                         dto.getDiscount(),
                         unitCost
@@ -204,6 +297,28 @@ public class PaymentViewController {
 
     public void btnDeleteOnAction(ActionEvent actionEvent) {
         // Optional: Delete payment
+    }
+    private void loadPaymentMethods() throws Exception {
+
+        paymentMethodMap.clear();
+
+        ResultSet rs = SqlUtil.execute(
+                "SELECT id, description FROM payment"
+        );
+
+        try {
+            while (rs.next()) {
+                String paymentId = rs.getString("id");
+                String method = rs.getString("description");
+
+                paymentMethodMap.put(
+                        paymentId,
+                        method == null ? "" : method.trim()
+                );
+            }
+        } finally {
+            rs.close();
+        }
     }
 
     public void btnBackOnAction(ActionEvent actionEvent) {
@@ -302,9 +417,13 @@ public class PaymentViewController {
             LocalDate paymentDate = LocalDate.parse(dateOnly);
 
             // Payment Method filter (description ekata balala)
-            boolean matchesMethod = selectedMethod.equals("All") ||
-                    (tm.getDescription() != null &&
-                            tm.getDescription().toLowerCase().contains(selectedMethod.toLowerCase()));
+            String paymentMethod = paymentMethodMap.getOrDefault(
+                    tm.getId(), ""
+            );
+
+            boolean matchesMethod =
+                    "All".equalsIgnoreCase(selectedMethod)
+                            || selectedMethod.equalsIgnoreCase(paymentMethod);
 
             // Date filter
             boolean matchesDate = switch (selectedDate) {
@@ -335,7 +454,13 @@ public class PaymentViewController {
 
         for (PaymentTm tm : list) {
             // totalProfit = (sell price - cost) * qty
-            double cost = tm.getQty() * tm.getUnitCost(); // unitCost field එක එක්ක
+            boolean isOil = tm.getCode() != null
+                    && tm.getCode().toUpperCase().startsWith("OIL");
+
+            double cost = isOil
+                    ? (tm.getQty() / 1000.0) * tm.getUnitCost()
+                    : tm.getQty() * tm.getUnitCost();
+
             double profit = tm.getTotal() - cost;
             totalProfit += profit;
         }

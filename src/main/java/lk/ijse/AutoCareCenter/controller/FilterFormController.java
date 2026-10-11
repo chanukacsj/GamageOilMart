@@ -28,6 +28,10 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
 
 public class FilterFormController {
 
@@ -66,11 +70,19 @@ public class FilterFormController {
         loadNextId();
         loadAllFilterMaterials();
         getSupplierIds();
-        setupKeyListeners();
+        setupFieldNavigation();
 
         Platform.runLater(() -> {
-            if (lblId.getScene() != null) {
-                lblId.getScene().getWindow().setOnHidden(event -> onClose());
+
+            // Page open වෙද්දි Barcode field එකට focus
+            txtBarcode.requestFocus();
+
+            if (lblId.getScene() != null &&
+                    lblId.getScene().getWindow() != null) {
+
+                lblId.getScene()
+                        .getWindow()
+                        .setOnHidden(event -> onClose());
             }
         });
     }
@@ -89,24 +101,18 @@ public class FilterFormController {
         colWholesalePrice.setCellValueFactory(new PropertyValueFactory<>("wholesalePrice"));
     }
 
+    // FilterFormController
     private void loadNextId() {
         try {
-            String currentId = materialDetailBO.currentId();
-            lblId.setText(nextId(currentId));
-        } catch (Exception e) {
-            throw new RuntimeException(e);
+            lblId.setText(
+                    materialDetailBO.getNextCodeByCategory("Filter")
+            );
+        } catch (SQLException | ClassNotFoundException e) {
+            e.printStackTrace();
+            new Alert(Alert.AlertType.ERROR,
+                    "Failed to generate Filter ID!").show();
         }
     }
-
-    private String nextId(String currentId) {
-        if (currentId != null) {
-            String[] split = currentId.split("M");
-            int id = Integer.parseInt(split[1]);
-            return "M" + ++id;
-        }
-        return "M1";
-    }
-
     private void loadAllFilterMaterials() {
         tblMaterial.getItems().clear();
 
@@ -132,6 +138,7 @@ public class FilterFormController {
             throw new RuntimeException(e);
         }
     }
+
 
     @FXML
     void getMaterials(MouseEvent event) {
@@ -222,6 +229,81 @@ public class FilterFormController {
             }
         } catch (Exception e) {
             new Alert(Alert.AlertType.ERROR, e.getMessage()).show();
+        }
+    }
+    @FXML
+    void btnAddSupplierOnAction(ActionEvent event) {
+
+        try {
+
+            FXMLLoader loader =
+                    new FXMLLoader(
+                            getClass().getResource(
+                                    "/view/quick_supplier_form.fxml"
+                            )
+                    );
+
+            Parent popupRoot =
+                    loader.load();
+
+            QuickSupplierController controller =
+                    loader.getController();
+
+            Stage stage = new Stage();
+
+            stage.setTitle("Quick Add Supplier");
+
+            stage.setScene(
+                    new Scene(popupRoot)
+            );
+
+            stage.initModality(
+                    Modality.APPLICATION_MODAL
+            );
+
+            stage.setResizable(false);
+
+            // Wait until popup closes
+            stage.showAndWait();
+
+            // ==================================
+            // GET NEWLY SAVED SUPPLIER
+            // ==================================
+
+            SupplierDTO newSupplier =
+                    controller.getSavedSupplier();
+
+            if (newSupplier != null) {
+
+                // Refresh ComboBox from database
+                getSupplierIds();
+
+                // ==================================
+                // AUTO SELECT NEW SUPPLIER
+                // ==================================
+
+                for (SupplierDTO supplier :
+                        cmbSupId.getItems()) {
+
+                    if (supplier.getId().equals(
+                            newSupplier.getId()
+                    )) {
+
+                        cmbSupId.setValue(supplier);
+                        break;
+                    }
+                }
+            }
+
+        } catch (IOException e) {
+
+            e.printStackTrace();
+
+            new Alert(
+                    Alert.AlertType.ERROR,
+                    "Unable to open Quick Supplier form!\n"
+                            + e.getMessage()
+            ).show();
         }
     }
 
@@ -386,22 +468,70 @@ public class FilterFormController {
             throw new RuntimeException(e);
         }
     }
+    private void setupFieldNavigation() {
 
-    private void setupKeyListeners() {
-        Platform.runLater(() -> {
-            keyHandler = event -> {
+        List<Control> fields = List.of(
+                txtBarcode,
+                txtDescription,
+                cmbSupId,
+                txtBrand,
+                txtUnitPrice,
+                txtQtyOnHand,
+                txtUnitCost,
+                txtWholesalePrice
+        );
+
+        for (int i = 0; i < fields.size(); i++) {
+
+            Control current = fields.get(i);
+            final int index = i;
+
+            current.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+
+                // ==============================
+                // ENTER
+                // ==============================
                 if (event.getCode() == KeyCode.ENTER) {
 
-                    if (!txtBarcode.isFocused()) {
+                    // Last field -> SAVE
+                    if (index == fields.size() - 1) {
+
                         btnSaveOnAction(new ActionEvent());
+
+                    } else {
+
+                        // Next field
+                        fields.get(index + 1).requestFocus();
                     }
+
+                    event.consume();
                 }
-                else if (event.getCode() == KeyCode.DELETE) {
-                    btnDeleteOnAction(new ActionEvent());
+
+                // ==============================
+                // DOWN -> NEXT FIELD
+                // ==============================
+                else if (event.getCode() == KeyCode.DOWN) {
+
+                    if (index < fields.size() - 1) {
+                        fields.get(index + 1).requestFocus();
+                    }
+
+                    event.consume();
                 }
-            };
-            lblId.getScene().addEventFilter(KeyEvent.KEY_PRESSED, keyHandler);
-        });
+
+                // ==============================
+                // UP -> PREVIOUS FIELD
+                // ==============================
+                else if (event.getCode() == KeyCode.UP) {
+
+                    if (index > 0) {
+                        fields.get(index - 1).requestFocus();
+                    }
+
+                    event.consume();
+                }
+            });
+        }
     }
 
 
@@ -414,6 +544,10 @@ public class FilterFormController {
 
     private void setUi(String fileName) throws IOException {
         Pane load = FXMLLoader.load(getClass().getResource("/view/" + fileName));
+        AnchorPane.setTopAnchor(load, 0.0);
+        AnchorPane.setBottomAnchor(load, 0.0);
+        AnchorPane.setLeftAnchor(load, 0.0);
+        AnchorPane.setRightAnchor(load, 0.0);
         root.getChildren().setAll(load);
     }
 

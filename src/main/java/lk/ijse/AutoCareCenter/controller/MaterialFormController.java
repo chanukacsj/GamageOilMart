@@ -72,6 +72,10 @@ public class MaterialFormController {
         FXMLLoader fxmlLoader = new FXMLLoader(getClass().getResource("/view/" + fileName));
         Pane Newroot = fxmlLoader.load();
         try {
+            AnchorPane.setTopAnchor(Newroot, 0.0);
+            AnchorPane.setBottomAnchor(Newroot, 0.0);
+            AnchorPane.setLeftAnchor(Newroot, 0.0);
+            AnchorPane.setRightAnchor(Newroot, 0.0);
             root.getChildren().clear();
             root.getChildren().setAll(Newroot);
 
@@ -92,6 +96,7 @@ public class MaterialFormController {
     }
 
     public void btnBackOnAction(ActionEvent actionEvent) throws IOException {
+        System.out.println("Back button clicked");
         setUi("dashboard_form.fxml");
     }
 }
