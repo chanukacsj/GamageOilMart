@@ -66,6 +66,9 @@ public class PaymentViewController {
     private TableColumn<?, ?> colCharge;
 
     @FXML
+    private Label lblTotalStockCost;
+
+    @FXML
     private TableColumn<?, ?> ColDiscount;
 
     @FXML
@@ -154,6 +157,7 @@ public class PaymentViewController {
         cmbDateFilter.setValue("All");
         loadAllPayments();
         loadProfitSummary();
+        loadTotalStockCost();
 
         cmbPaymentMethod.setItems(FXCollections.observableArrayList(
                 "All",
@@ -447,6 +451,32 @@ public class PaymentViewController {
         // 🔹 Update Income & Profit based on filtered list
 //        calculateFilteredIncome(filteredList);
 //        calculateFilteredProfit(filteredList);
+    }
+    private void loadTotalStockCost() {
+        try {
+            String sql = "SELECT COALESCE(SUM(unitCost * qtyOnHand), 0) " +
+                    "AS totalStockCost " +
+                    "FROM material_details " +
+                    "WHERE status = 'Active'";
+
+            ResultSet rs = SqlUtil.execute(sql);
+
+            try {
+                if (rs.next()) {
+                    double totalStockCost = rs.getDouble("totalStockCost");
+
+                    lblTotalStockCost.setText(
+                            String.format("Rs. %,.2f", totalStockCost)
+                    );
+                }
+            } finally {
+                rs.close();
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            lblTotalStockCost.setText("Rs. 0.00");
+        }
     }
 
     private void calculateFilteredProfit(ObservableList<PaymentTm> list) {

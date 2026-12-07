@@ -60,6 +60,12 @@
             <Label styleClass="form-label" text="Filter Date:" />
             <ComboBox fx:id="cmbDateFilter" onAction="#cmbDateFilterOnAction" prefWidth="160" styleClass="form-label" />
          </HBox>
+         <Label text="Total Stock Cost:"
+                styleClass="form-label"/>
+
+         <Label fx:id="lblTotalStockCost"
+                text="Rs. 0.00"
+                style="-fx-font-weight: bold; -fx-text-fill: #2ecc71;"/>
       </children>
    </HBox>
 

@@ -7,6 +7,8 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
+import javafx.stage.Window;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Cursor;
 import javafx.scene.Parent;
@@ -188,22 +190,38 @@ public class OrdersFormController {
     @FXML
     private TextField txtBarcode;
 
+    private Scene materialPopupScene;
 
     MaterialDetailBO materialDetailBO =
             (MaterialDetailBO) BOFactory.getBoFactory().getBO(BOFactory.BOTypes.MATERIALDETAILS);
     private List<Customer> customerList = new ArrayList<>();
+    private final ObservableList<String> allMaterialDescriptions = FXCollections.observableArrayList();
+    private boolean isUpdatingMaterialDesc = false;
+
     public void initialize() {
         setCellValueFactory();
         loadNextOrderId();
         setDate();
         getMaterialsIds();
         loadMaterialDescriptions();
+        cmbMaterialDesc.setEditable(true);
         loadCustomers();
         setupCustomerComboBox();
         cmbCustomer.setOnAction(e -> setCustomerData());
 
+
         // ------------------ Add row click listener ------------------
 
+        Platform.runLater(() -> {
+
+            TextField editor = cmbMaterialDesc.getEditor();
+
+            setupArrowNavigation(txtQty, txtServiceCharge, cmbMaterialDesc);
+            setupArrowNavigation(txtServiceCharge, txtPaidAmount, txtQty);
+            setupArrowNavigation(txtPaidAmount, btnPlaceOrder, txtServiceCharge);
+
+            txtBarcode.requestFocus();
+        });
         cmbPaymentMethod.getItems().addAll(
                 "CASH",
                 "CHEQUE",
@@ -222,13 +240,6 @@ public class OrdersFormController {
             if (newVal.matches("\\d*(\\.\\d*)?")) {
                 calculateNetTotal();
             }
-        });
-
-        Platform.runLater(() -> {
-            setupArrowNavigation(cmbMaterialDesc, txtQty, txtBarcode);
-            setupArrowNavigation(txtQty, txtServiceCharge, cmbMaterialDesc);
-            setupArrowNavigation(txtServiceCharge, txtPaidAmount, txtQty);
-            setupArrowNavigation(txtPaidAmount, btnPlaceOrder, txtServiceCharge);
         });
 
 //        txtQty.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
@@ -1287,6 +1298,9 @@ public class OrdersFormController {
                     false
             );
 
+            lk.ijse.AutoCareCenter.Util.CashDrawerUtil.openDrawer();
+
+
             System.out.println(
                     "Bill sent to printer successfully."
             );
@@ -1791,7 +1805,6 @@ private void handleBarcodeScan() {
         ).show();
 
         txtQty.clear();
-        txtQty.requestFocus();
 
     } catch (Exception e) {
 
@@ -1975,17 +1988,13 @@ private void handleBarcodeScan() {
     }
 
     private void loadMaterialDescriptions() {
-
         try {
             List<MaterialDetailsDTO> list = materialDetailBO.loadAll();
 
             materialMap.clear();
-
-            ObservableList<String> items =
-                    FXCollections.observableArrayList();
+            allMaterialDescriptions.clear();
 
             for (MaterialDetailsDTO dto : list) {
-
                 String display =
                         dto.getCode()
                                 + " | "
@@ -1994,103 +2003,190 @@ private void handleBarcodeScan() {
                                 + (dto.getBrand() == null ? "" : dto.getBrand());
 
                 materialMap.put(display, dto);
-                items.add(display);
+                allMaterialDescriptions.add(display);
             }
 
-            cmbMaterialDesc.setItems(items);
-
-            enableDescriptionFilter();
+            cmbMaterialDesc.setItems(FXCollections.observableArrayList(allMaterialDescriptions));
+            setupMaterialDescriptionFilter();
 
         } catch (Exception e) {
             e.printStackTrace();
-
-            new Alert(
-                    Alert.AlertType.ERROR,
-                    "Failed to load materials!"
-            ).show();
+            new Alert(Alert.AlertType.ERROR, "Failed to load materials!").show();
         }
     }
 
-    //    private void enableDescriptionFilter() {
-//        cmbMaterialDesc.getEditor().textProperty().addListener((obs, oldText, newText) -> {
+//    private void setupMaterialDescriptionFilter() {
 //
-//            if (newText == null) return;
+//        cmbMaterialDesc.setEditable(true);
 //
-//            // 🔥 If empty → reload all descriptions
-//            if (newText.trim().isEmpty()) {
-//                cmbMaterialDesc.setItems(
-//                        FXCollections.observableArrayList(materialMap.keySet())
-//                );
-//                return;
-//            }
+//        cmbMaterialDesc.getEditor().textProperty().addListener(
+//                (obs, oldVal, newVal) -> {
 //
-//            List<String> filtered = materialMap.keySet().stream()
-//                    .filter(desc -> desc.toLowerCase().contains(newText.toLowerCase()))
-//                    .collect(Collectors.toList());
+//                    if (isUpdatingMaterialDesc || materialSelectionInProgress) {
+//                        return;
+//                    }
 //
-//            cmbMaterialDesc.setItems(FXCollections.observableArrayList(filtered));
-//            cmbMaterialDesc.show();
-//        });
+//                    TextField editor = cmbMaterialDesc.getEditor();
+//
+//                    int caretPos = editor.getCaretPosition();
+//
+//                    String query = newVal == null
+//                            ? ""
+//                            : newVal.toLowerCase().trim();
+//
+//                    isUpdatingMaterialDesc = true;
+//
+//                    try {
+//
+//                        if (query.isEmpty()) {
+//
+//                            cmbMaterialDesc.setItems(
+//                                    FXCollections.observableArrayList(
+//                                            allMaterialDescriptions
+//                                    )
+//                            );
+//
+//                        } else {
+//
+//                            ObservableList<String> filtered =
+//                                    allMaterialDescriptions.stream()
+//                                            .filter(item ->
+//                                                    item.toLowerCase().contains(query)
+//                                            )
+//                                            .collect(Collectors.toCollection(
+//                                                    FXCollections::observableArrayList
+//                                            ));
+//
+//                            cmbMaterialDesc.setItems(filtered);
+//                        }
+//
+//                        if (!cmbMaterialDesc.isShowing() && editor.isFocused()) {
+//                            cmbMaterialDesc.show();
+//                        }
+//
+//                    } finally {
+//                        isUpdatingMaterialDesc = false;
+//                    }
+//                }
+//        );
 //    }
-    private void enableDescriptionFilter() {
+
+
+
+    private void setupMaterialDescriptionFilter() {
 
         cmbMaterialDesc.setEditable(true);
 
         TextField editor = cmbMaterialDesc.getEditor();
 
-        editor.textProperty().addListener((obs, oldText, newText) -> {
+        // Search filtering
+        editor.textProperty().addListener((obs, oldVal, newVal) -> {
 
-            // Item select/clear කරන වෙලාවේ filter එක run කරන්න එපා
-            if (materialSelectionInProgress) {
+            if (isUpdatingMaterialDesc || materialSelectionInProgress) {
                 return;
             }
 
-            if (newText == null) {
-                return;
-            }
+            String query = newVal == null
+                    ? ""
+                    : newVal.toLowerCase().trim();
 
-            String searchText = newText.trim().toLowerCase();
+            isUpdatingMaterialDesc = true;
 
-            ObservableList<String> filtered =
-                    FXCollections.observableArrayList();
+            try {
 
-            if (searchText.isEmpty()) {
+                ObservableList<String> filtered =
+                        allMaterialDescriptions.stream()
+                                .filter(item ->
+                                        item.toLowerCase().contains(query)
+                                )
+                                .collect(Collectors.toCollection(
+                                        FXCollections::observableArrayList
+                                ));
 
-                ObservableList<String> allItems =
-                        FXCollections.observableArrayList(materialMap.keySet());
+                cmbMaterialDesc.setItems(filtered);
 
-                cmbMaterialDesc.setItems(allItems);
-
-                return; // IMPORTANT: මෙතන show() කරන්න එපා
-            } else {
-
-                for (String description : materialMap.keySet()) {
-
-                    if (description != null &&
-                            description.toLowerCase().contains(searchText)) {
-
-                        filtered.add(description);
-                    }
-                }
-            }
-
-            cmbMaterialDesc.setItems(filtered);
-
-            if (!searchText.isEmpty() && !filtered.isEmpty()) {
-
-                Platform.runLater(() -> {
+                if (!filtered.isEmpty() && editor.isFocused()) {
 
                     if (!cmbMaterialDesc.isShowing()) {
                         cmbMaterialDesc.show();
                     }
 
-                });
+                } else {
+                    cmbMaterialDesc.hide();
+                }
 
-            } else {
-
-                cmbMaterialDesc.hide();
+            } finally {
+                isUpdatingMaterialDesc = false;
             }
         });
+
+        editor.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+
+            if (event.getCode() == KeyCode.SPACE) {
+
+                event.consume();
+
+                editor.replaceSelection(" ");
+            }
+        });
+
+        // Detect popup opening
+        cmbMaterialDesc.showingProperty().addListener(
+                (obs, oldValue, newValue) -> {
+
+                    if (newValue) {
+                        Platform.runLater(
+                                this::installMaterialPopupSpaceHandler
+                        );
+                    }
+                }
+        );
+    }
+
+    private void installMaterialPopupSpaceHandler() {
+
+        if (!cmbMaterialDesc.isShowing()) {
+            return;
+        }
+
+        Window mainWindow = cmbMaterialDesc.getScene().getWindow();
+
+        for (Window window : Window.getWindows()) {
+
+            if (window == mainWindow || !window.isShowing()) {
+                continue;
+            }
+
+            Scene popupScene = window.getScene();
+
+            if (popupScene == null) {
+                continue;
+            }
+
+            if (materialPopupScene == popupScene) {
+                continue;
+            }
+
+            materialPopupScene = popupScene;
+
+            popupScene.addEventFilter(
+                    KeyEvent.KEY_PRESSED,
+                    event -> {
+
+                        if (event.getCode() == KeyCode.SPACE
+                                && cmbMaterialDesc.isShowing()) {
+
+                            event.consume();
+
+                            TextField editor =
+                                    cmbMaterialDesc.getEditor();
+
+                            editor.requestFocus();
+                            editor.replaceSelection("");
+                        }
+                    }
+            );
+        }
     }
 
     @FXML
@@ -2115,10 +2211,8 @@ private void handleBarcodeScan() {
         materialSelectionInProgress = true;
 
         try {
-            // Selected material details show කරන්න
             applyMaterialToUI(dto);
 
-            // Search box එක reset කරන්න
             cmbMaterialDesc.hide();
             cmbMaterialDesc.getSelectionModel().clearSelection();
             cmbMaterialDesc.setValue(null);

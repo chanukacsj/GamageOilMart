@@ -7,6 +7,9 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.scene.text.Text;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
+import java.util.Optional;
 import javafx.scene.layout.VBox;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -684,18 +687,38 @@ public class DashboardFormController {
 
     @FXML
     void btnBackupOnAction(ActionEvent event) {
-        // Background Thread එකක Run කිරීම මඟින් UI එක Freeze වීම වළකාගත හැක
-        new Thread(() -> {
-            GoogleDriveBackupManager.uploadDatabaseBackupToDrive();
-        }).start();
+
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle("Confirm Backup");
+        alert.setHeaderText("Create Database Backup?");
+        alert.setContentText("Are you sure you want to backup the database to Google Drive?");
+
+        Optional<ButtonType> result = alert.showAndWait();
+
+        if (result.isPresent() && result.get() == ButtonType.OK) {
+            new Thread(() -> {
+                GoogleDriveBackupManager.uploadDatabaseBackupToDrive();
+            }).start();
+        }
     }
 
-    // Restore Button එක Click කළ විට
     @FXML
     void btnRestoreOnAction(ActionEvent event) {
-        // Background Thread එකක Run කිරීම
-        new Thread(() -> {
-            GoogleDriveBackupManager.restoreLatestBackupFromDrive();
-        }).start();
+
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle("Confirm Restore");
+        alert.setHeaderText("Restore Database?");
+        alert.setContentText(
+                "Are you sure you want to restore the latest backup from Google Drive? " +
+                        "Current database data may be replaced."
+        );
+
+        Optional<ButtonType> result = alert.showAndWait();
+
+        if (result.isPresent() && result.get() == ButtonType.OK) {
+            new Thread(() -> {
+                GoogleDriveBackupManager.restoreLatestBackupFromDrive();
+            }).start();
+        }
     }
 }
