@@ -69,9 +69,12 @@ public class TyreFormController {
             (MaterialBO) BOFactory.getBoFactory().getBO(BOFactory.BOTypes.MATERIAL);
 
     private Integer index;
+    private final ObservableList<MaterialsTm> allMaterials = FXCollections.observableArrayList();
+    private MaterialDescriptionSuggestions descriptionSuggestions;
 
     public void initialize() {
         setCellValueFactory();
+        descriptionSuggestions = new MaterialDescriptionSuggestions(txtDescription, txtSearchDescription, tblMaterial, allMaterials);
         loadNextId();
         loadAllTyreMaterials();
         getSupplierIds();
@@ -119,12 +122,12 @@ public class TyreFormController {
         }
     }
     private void loadAllTyreMaterials() {
-        tblMaterial.getItems().clear();
+        allMaterials.clear();
 
         try {
             ArrayList<MaterialDetailsDTO> all = materialDetailBO.loadAllByCategory("Tyres");
             for (MaterialDetailsDTO dto : all) {
-                tblMaterial.getItems().add(new MaterialsTm(
+                allMaterials.add(new MaterialsTm(
                         dto.getCode(),
                         dto.getSupId(),
                         dto.getDescription(),
@@ -310,6 +313,10 @@ public class TyreFormController {
 
     @FXML
     void btnSaveOnAction(ActionEvent event) {
+        if (MaterialDescriptionSuggestions.hasExistingCode(allMaterials, lblId.getText())) {
+            new Alert(Alert.AlertType.WARNING, "This item already exists. Use Update to save changes.").show();
+            return;
+        }
 
         if (!validateForm()) return;
 
@@ -582,41 +589,13 @@ public class TyreFormController {
     }
 
     public void txtDescriptionOnKeyReleased(KeyEvent keyEvent) {
-        String searchText = txtSearchDescription.getText().trim().toLowerCase();
-
-        if (searchText.isEmpty()) {
-            loadAllTyreMaterials();
-            return;
-        }
-
-        ObservableList<MaterialsTm> filteredList = FXCollections.observableArrayList();
-        for (MaterialsTm tm : tblMaterial.getItems()) {
-            if (tm.getDescription().toLowerCase().contains(searchText)) {
-                filteredList.add(tm);
-            }
-        }
-        tblMaterial.setItems(filteredList);
+        descriptionSuggestions.filter(txtSearchDescription.getText());
     }
 
     public void btnSearchOnAction(ActionEvent actionEvent) {
         String searchText = txtSearchDescription.getText().trim().toLowerCase();
-
-        if (searchText.isEmpty()) {
-            loadAllTyreMaterials();
-            return;
-        }
-
-        ObservableList<MaterialsTm> filteredList = FXCollections.observableArrayList();
-
-        for (MaterialsTm tm : tblMaterial.getItems()) {
-            if (tm.getDescription().toLowerCase().contains(searchText)) {
-                filteredList.add(tm);
-            }
-        }
-
-        tblMaterial.setItems(filteredList);
-
-        if (filteredList.isEmpty()) {
+        descriptionSuggestions.filter(searchText);
+        if (MaterialDescriptionSuggestions.matchingItems(allMaterials, searchText).isEmpty()) {
             new Alert(Alert.AlertType.INFORMATION, "No results found for '" + searchText + "'").show();
         }
     }
@@ -624,6 +603,7 @@ public class TyreFormController {
     public void btnResetOnAction(ActionEvent actionEvent) {
         txtSearchDescription.clear();
         loadAllTyreMaterials();
+        descriptionSuggestions.filter(txtDescription.getText());
     }
 
     @FXML

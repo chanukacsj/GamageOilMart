@@ -12,6 +12,7 @@ import lk.ijse.AutoCareCenter.model.*;
 
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -45,14 +46,12 @@ public class PurchaseOrderBOImpl implements PurchaseOrderBO {
     public String saveOrder(OrdersDTO dto) throws SQLException, ClassNotFoundException {
         Connection connection = null;
         try {
-            connection = DbConnection.getInstance().getConnection();
-            boolean b1 = orderDAO.exist(dto.getOrderId());
             /*if order id already exist*/
-            if (b1) {
+            if (orderDAO.exist(dto.getOrderId())) {
                 return null;
-
             }
 
+            connection = DbConnection.getInstance().getConnection();
             connection.setAutoCommit(false);
             //Save the Order to the order table
             boolean b2 = orderDAO.save(new Orders(dto.getOrderId(), dto.getDate()));
@@ -67,7 +66,17 @@ public class PurchaseOrderBOImpl implements PurchaseOrderBO {
 
             for (OrderDetailsDTO d : dto.getOrderDetails()) {
 
-                OrderDetails orderDetails = new OrderDetails(d.getOrderId(), d.getCode(), d.getQty(), d.getUnitPrice(), d.getService_charge(), d.getTotal(),d.getDiscount());
+                OrderDetails orderDetails = new OrderDetails(
+                        d.getOrderId(),
+                        d.getCode(),
+                        d.getQty(),
+                        d.getUnitPrice(),
+                        d.getService_charge(),
+                        d.getTotal(),
+                        d.getDiscount(),
+                        d.getDiscountType(),
+                        d.getDiscountValue()
+                );
                 boolean b3 = orderDetailDAO.save(orderDetails);
                 System.out.println("save");
                 if (!b3) {
@@ -77,6 +86,7 @@ public class PurchaseOrderBOImpl implements PurchaseOrderBO {
                 }
                 //Search & Update Item
                 MaterialDetailsDTO materialDetails = findItem(d.getCode());
+                BigDecimal unitCostAtSale = BigDecimal.valueOf(materialDetails.getUnitCost());
                 materialDetails.setQtyOnHand(materialDetails.getQtyOnHand() - d.getQty());
 
                 //update item
@@ -102,7 +112,10 @@ public class PurchaseOrderBOImpl implements PurchaseOrderBO {
                         d.getTotal(),
                         dto.getPaymentMethod(),
                         date,
-                        d.getDiscount()
+                        d.getDiscount(),
+                        d.getDiscountType(),
+                        d.getDiscountValue(),
+                        unitCostAtSale
                         );
 
                 boolean b4 = paymentDAO.save(payment);
@@ -122,6 +135,20 @@ public class PurchaseOrderBOImpl implements PurchaseOrderBO {
             e.printStackTrace();
         } catch (Exception e) {
             throw new RuntimeException(e);
+        } finally {
+            if (connection != null) {
+                try {
+                    if (!connection.getAutoCommit()) {
+                        try {
+                            connection.rollback();
+                        } finally {
+                            connection.setAutoCommit(true);
+                        }
+                    }
+                } finally {
+                    DbConnection.getInstance().releaseConnection(connection);
+                }
+            }
         }
         return null;
     }

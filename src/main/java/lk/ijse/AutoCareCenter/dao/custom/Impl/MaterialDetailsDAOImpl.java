@@ -168,7 +168,13 @@ public class MaterialDetailsDAOImpl implements MaterialDetailDAO {
     public ArrayList<MaterialDetailsDTO> loadAllByCategory(String category) {
         ArrayList<MaterialDetailsDTO> list = new ArrayList<>();
         try {
-            ResultSet rs = SqlUtil.execute("SELECT * FROM material_details WHERE category = ?", category);
+            int codeNumberStart = getPrefix(category).length() + 1;
+            ResultSet rs = SqlUtil.execute(
+                    "SELECT * FROM material_details WHERE category = ? " +
+                            "ORDER BY CAST(SUBSTRING(code, ?) AS UNSIGNED), code",
+                    category,
+                    codeNumberStart
+            );
             while (rs.next()) {
                 list.add(new MaterialDetailsDTO(
                         rs.getString("code"),

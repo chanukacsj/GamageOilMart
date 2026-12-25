@@ -17,5 +17,18 @@ public class LoanPaymentDTO {
     private String loanId;
     private double amount;
     private LocalDate date;
+    private String orderId;
+    private String customerName;
+    private String customerPhone;
+    private String paymentMethod;
+
+    public LoanPaymentDTO(
+            String paymentId,
+            String loanId,
+            double amount,
+            LocalDate date
+    ) {
+        this(paymentId, loanId, amount, date, null, null, null, null);
+    }
 
 }

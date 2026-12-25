@@ -14,7 +14,13 @@ public class OrderDAOImpl implements OrderDAO {
     @Override
     public String currentId() throws SQLException, ClassNotFoundException {
         ResultSet rst = SqlUtil.execute(
-                "SELECT orderId FROM orders ORDER BY CAST(SUBSTR(orderId, 2) AS SIGNED) DESC LIMIT 1"
+                "SELECT transaction_id AS orderId FROM (" +
+                        "SELECT orderId AS transaction_id FROM orders " +
+                        "UNION ALL " +
+                        "SELECT orderId AS transaction_id FROM loan" +
+                        ") transaction_ids " +
+                        "WHERE transaction_id REGEXP '^O[0-9]+$' " +
+                        "ORDER BY CAST(SUBSTR(transaction_id, 2) AS SIGNED) DESC LIMIT 1"
         );
         if (rst.next()) {
             return rst.getString("orderId");

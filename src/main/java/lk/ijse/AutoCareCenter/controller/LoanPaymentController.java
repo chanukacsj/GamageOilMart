@@ -20,9 +20,11 @@ import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.stage.Stage;
 import javafx.util.StringConverter;
+import javafx.scene.layout.GridPane;
 import lk.ijse.AutoCareCenter.bo.BOFactory;
 import lk.ijse.AutoCareCenter.bo.custom.CustomerBO;
 import lk.ijse.AutoCareCenter.bo.custom.LoanBO;
+import lk.ijse.AutoCareCenter.Util.FinancialMath;
 import lk.ijse.AutoCareCenter.entity.Customer;
 import lk.ijse.AutoCareCenter.model.CustomerDTO;
 import lk.ijse.AutoCareCenter.model.LoanDTO;
@@ -36,10 +38,13 @@ import net.sf.jasperreports.view.JasperViewer;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -89,6 +94,8 @@ public class LoanPaymentController {
     private ObservableList<Customer> customerObservableList = FXCollections.observableArrayList();
     private List<OrdersTm> ordersList;
     private List<Customer> customerList = new ArrayList<>();
+    private Runnable onLoanSaved;
+    private final Set<String> openPaymentDialogs = new HashSet<>();
 
     public void initialize() {
         setupOrderTable();
@@ -160,7 +167,12 @@ public class LoanPaymentController {
 
                 btn.setOnAction(e -> {
                     LoanTm tm = getTableView().getItems().get(getIndex());
-                    openPaymentWindow(tm.getLoanId());
+                    btn.setDisable(true);
+                    try {
+                        openPaymentWindow(tm);
+                    } finally {
+                        btn.setDisable(false);
+                    }
                 });
             }
 
@@ -369,36 +381,85 @@ public class LoanPaymentController {
 
     // ------------------ Payment Window ------------------
     @FXML
-    private void openPaymentWindow(String loanId) {
-        TextInputDialog dialog = new TextInputDialog();
-        dialog.setTitle("Loan Payment");
-        dialog.setHeaderText("Enter Payment Amount");
-        dialog.setContentText("Amount:");
+    private void openPaymentWindow(LoanTm loan) {
+        if (!openPaymentDialogs.add(loan.getLoanId())) {
+            return;
+        }
 
-        dialog.showAndWait().ifPresent(amountStr -> {
-            try {
-                double amount = Double.parseDouble(amountStr);
+        try {
+            Dialog<LoanPaymentEntry> dialog = new Dialog<>();
+            dialog.setTitle("Loan Payment");
+            dialog.setHeaderText("Record a collection for " + loan.getLoanId());
+            ButtonType recordButton = new ButtonType("Record Payment", ButtonBar.ButtonData.OK_DONE);
+            dialog.getDialogPane().getButtonTypes().setAll(recordButton, ButtonType.CANCEL);
 
-                LoanPaymentDTO dto = new LoanPaymentDTO(
-                        UUID.randomUUID().toString(),
-                        loanId,
-                        amount,
-                        LocalDate.now()
-                );
+            TextField amountField = new TextField();
+            amountField.setPromptText("Amount received");
+            ComboBox<String> paymentMethod = new ComboBox<>(
+                    FXCollections.observableArrayList("CASH", "CARD", "CHEQUE")
+            );
+            paymentMethod.setValue("CASH");
+            GridPane fields = new GridPane();
+            fields.setHgap(12);
+            fields.setVgap(10);
+            fields.addRow(0, new Label("Amount received:"), amountField);
+            fields.addRow(1, new Label("Payment method:"), paymentMethod);
+            dialog.getDialogPane().setContent(fields);
 
-                boolean ok = loanBO.payLoan(dto);
-
-                if (ok) {
-                    new Alert(Alert.AlertType.INFORMATION, "Payment Successful!").show();
-                    loadAllLoans();
-                } else {
-                    new Alert(Alert.AlertType.ERROR, "Payment Failed!").show();
+            Button record = (Button) dialog.getDialogPane().lookupButton(recordButton);
+            record.addEventFilter(ActionEvent.ACTION, event -> {
+                try {
+                    BigDecimal amount = FinancialMath.money(new BigDecimal(amountField.getText().trim()));
+                    if (amount.signum() <= 0) {
+                        throw new IllegalArgumentException("Payment amount must be greater than zero.");
+                    }
+                    if (paymentMethod.getValue() == null) {
+                        throw new IllegalArgumentException("Choose a payment method.");
+                    }
+                } catch (RuntimeException validationError) {
+                    new Alert(Alert.AlertType.ERROR, validationError.getMessage()).show();
+                    event.consume();
                 }
+            });
+            dialog.setResultConverter(button -> {
+                if (button != recordButton) {
+                    return null;
+                }
+                return new LoanPaymentEntry(
+                        FinancialMath.money(new BigDecimal(amountField.getText().trim())),
+                        paymentMethod.getValue()
+                );
+            });
 
-            } catch (Exception e) {
-                new Alert(Alert.AlertType.ERROR, "Invalid Amount!").show();
-            }
-        });
+            dialog.showAndWait().ifPresent(entry -> {
+                try {
+                    LoanPaymentDTO dto = new LoanPaymentDTO(
+                            UUID.randomUUID().toString(),
+                            loan.getLoanId(),
+                            entry.amount().doubleValue(),
+                            LocalDate.now(),
+                            loan.getOrderId(),
+                            loan.getCustomerName(),
+                            loan.getPhone(),
+                            entry.paymentMethod()
+                    );
+                    boolean ok = loanBO.payLoan(dto);
+                    if (ok) {
+                        new Alert(Alert.AlertType.INFORMATION, "Payment Successful!").show();
+                        loadAllLoans();
+                    } else {
+                        new Alert(Alert.AlertType.ERROR, "Payment Failed!").show();
+                    }
+                } catch (Exception e) {
+                    new Alert(Alert.AlertType.ERROR, "Loan payment failed: " + e.getMessage()).show();
+                }
+            });
+        } finally {
+            openPaymentDialogs.remove(loan.getLoanId());
+        }
+    }
+
+    private record LoanPaymentEntry(BigDecimal amount, String paymentMethod) {
     }
     // ------------------ Loan Save ------------------
 
@@ -410,36 +471,52 @@ public class LoanPaymentController {
             return;
         }
 
-        double total = lblTotal.getText().isEmpty() ? 0.0 : Double.parseDouble(lblTotal.getText());
-        double downPayment = txtDownPayment.getText().isEmpty() ? 0.0 : Double.parseDouble(txtDownPayment.getText());
-        double balance = lblBalance.getText().isEmpty() ? 0.0 : Double.parseDouble(lblBalance.getText());
-
-        // Convert cart items → LoanItemDTO
-        List<LoanItemDTO> items = tblOrderCart.getItems().stream()
-                .map(tm -> new LoanItemDTO(
-                        lblLoanId.getText(),      // loanId
-                        tm.getDescription(),      // item name
-                        tm.getCode(),             // code
-                        tm.getQty()               // quantity
-                ))
-                .collect(Collectors.toList());
-
-        String customerName = String.valueOf(cmbCustomer.getValue());
-        LoanDTO dto = new LoanDTO(
-                lblLoanId.getText(),
-                lblOrderId.getText(),
-                customerName,
-                txtPhone.getText(),
-                total,
-                downPayment,
-                balance,
-                null,
-                "ONGOING",
-                LocalDate.now().toString(),
-                items
-        );
-
         try {
+            BigDecimal serviceCharge = txtServiceCharge.getText() == null
+                    || txtServiceCharge.getText().trim().isEmpty()
+                    ? BigDecimal.ZERO
+                    : FinancialMath.money(new BigDecimal(txtServiceCharge.getText().trim()));
+            if (serviceCharge.signum() < 0) {
+                new Alert(Alert.AlertType.ERROR, "Service charge cannot be negative.").show();
+                return;
+            }
+            BigDecimal total = FinancialMath.money(new BigDecimal(lblTotal.getText().trim()));
+            BigDecimal downPayment = txtDownPayment.getText().trim().isEmpty()
+                    ? BigDecimal.ZERO.setScale(2)
+                    : FinancialMath.money(new BigDecimal(txtDownPayment.getText().trim()));
+            if (downPayment.signum() < 0 || downPayment.compareTo(total) > 0) {
+                new Alert(
+                        Alert.AlertType.ERROR,
+                        "Down payment must be between Rs. 0.00 and the loan total."
+                ).show();
+                return;
+            }
+            BigDecimal balance = FinancialMath.money(total.subtract(downPayment));
+
+            List<LoanItemDTO> items = tblOrderCart.getItems().stream()
+                    .map(tm -> new LoanItemDTO(
+                            lblLoanId.getText(),
+                            tm.getDescription(),
+                            tm.getCode(),
+                            tm.getQty()
+                    ))
+                    .collect(Collectors.toList());
+
+            String customerName = String.valueOf(cmbCustomer.getValue());
+            LoanDTO dto = new LoanDTO(
+                    lblLoanId.getText(),
+                    lblOrderId.getText(),
+                    customerName,
+                    txtPhone.getText(),
+                    total.doubleValue(),
+                    downPayment.doubleValue(),
+                    balance.doubleValue(),
+                    null,
+                    "ONGOING",
+                    LocalDate.now().toString(),
+                    items
+            );
+
             boolean saved = loanBO.save(dto);
             new Alert(saved ? Alert.AlertType.INFORMATION : Alert.AlertType.ERROR,
                     saved ? "Loan Saved Successfully!" : "Loan Save Failed!").show();
@@ -462,6 +539,9 @@ public class LoanPaymentController {
                         printBill();
                     }
                 });
+                if (onLoanSaved != null) {
+                    onLoanSaved.run();
+                }
             }
         } catch (Exception e) {
             e.printStackTrace();
@@ -490,17 +570,29 @@ public class LoanPaymentController {
     }
 
     private void calculateTotal() {
-        double totalAmount = tblOrderCart.getItems().stream()
-                .mapToDouble(OrdersTm::getTotal)
-                .sum();
-        totalAmount = totalAmount + Double.parseDouble(txtServiceCharge.getText());
-        lblTotal.setText(String.valueOf(totalAmount));
+        try {
+            BigDecimal totalAmount = tblOrderCart.getItems().stream()
+                    .map(item -> FinancialMath.money(FinancialMath.decimal(item.getFinalTotal())))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            String chargeText = txtServiceCharge.getText();
+            BigDecimal serviceCharge = chargeText == null || chargeText.trim().isEmpty()
+                    ? BigDecimal.ZERO
+                    : FinancialMath.money(new BigDecimal(chargeText.trim()));
+            if (serviceCharge.signum() < 0) {
+                lblBalance.setText("Service charge cannot be negative");
+                return;
+            }
+            totalAmount = FinancialMath.money(totalAmount.add(serviceCharge));
+            BigDecimal downPayment = txtDownPayment.getText() == null
+                    || txtDownPayment.getText().trim().isEmpty()
+                    ? BigDecimal.ZERO
+                    : FinancialMath.money(new BigDecimal(txtDownPayment.getText().trim()));
 
-        double downPayment = txtDownPayment.getText().isEmpty()
-                ? 0
-                : Double.parseDouble(txtDownPayment.getText());
-
-        lblBalance.setText(String.valueOf(totalAmount - downPayment));
+            lblTotal.setText(totalAmount.toPlainString());
+            lblBalance.setText(FinancialMath.money(totalAmount.subtract(downPayment)).toPlainString());
+        } catch (NumberFormatException e) {
+            lblBalance.setText("Enter valid amounts");
+        }
     }
 
     public void setOrdersList(List<OrdersTm> ordersList) {
@@ -517,6 +609,11 @@ public class LoanPaymentController {
     public void setOrderId(String orderId) {
         lblOrderId.setText(orderId);
     }
+
+    public void setOnLoanSaved(Runnable onLoanSaved) {
+        this.onLoanSaved = onLoanSaved;
+    }
+
     public void setNetTotal(double netTotal) {
         lblTotal.setText(String.valueOf(netTotal));
         calculateTotal();

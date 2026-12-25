@@ -16,4 +16,6 @@ public class OrderDetails {
     private double service_charge;
     private double Total;
     private double discount;
+    private String discountType;
+    private double discountValue;
 }

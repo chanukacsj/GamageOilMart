@@ -15,6 +15,10 @@ public class DbConnection {
     private final HikariDataSource dataSource;
     private static final ThreadLocal<Connection> threadLocalConnection = new ThreadLocal<>();
 
+    DbConnection(HikariDataSource dataSource) {
+        this.dataSource = dataSource;
+    }
+
     private DbConnection() throws SQLException {
         Properties props = new Properties();
         try (InputStream input = getClass().getResourceAsStream("/application.properties")) {
@@ -62,11 +66,31 @@ public class DbConnection {
 
     public Connection getConnection() throws SQLException {
         Connection conn = threadLocalConnection.get();
-        if (conn == null || conn.isClosed()) {
+        if (conn != null && conn.isClosed()) {
+            threadLocalConnection.remove();
+            conn = null;
+        }
+        if (conn == null) {
             conn = dataSource.getConnection();
             threadLocalConnection.set(conn);
         }
         return conn;
+    }
+
+    public void releaseConnectionIfAutoCommit(Connection connection) throws SQLException {
+        if (connection != null && connection.getAutoCommit()) {
+            releaseConnection(connection);
+        }
+    }
+
+    public void releaseConnection(Connection connection) throws SQLException {
+        if (connection == null) {
+            return;
+        }
+        if (threadLocalConnection.get() == connection) {
+            threadLocalConnection.remove();
+        }
+        connection.close();
     }
 
     public HikariDataSource getDataSource() {
@@ -140,6 +164,10 @@ public class DbConnection {
                     "discount DOUBLE DEFAULT 0, " +
                     "FOREIGN KEY (orderId) REFERENCES orders(orderId), " +
                     "FOREIGN KEY (code) REFERENCES material_details(code))");
+            addColumnIfMissing(stmt, "order_details", "discount_type",
+                    "VARCHAR(30) DEFAULT NULL");
+            addColumnIfMissing(stmt, "order_details", "discount_value",
+                    "DOUBLE DEFAULT NULL");
 
             // 6. Payment table
             stmt.executeUpdate("CREATE TABLE IF NOT EXISTS payment (" +
@@ -153,8 +181,15 @@ public class DbConnection {
                     "description VARCHAR(255), " +
                     "date DATE," +
                     "discount DOUBLE DEFAULT 0, " +
+                    "unit_cost_at_sale DECIMAL(18,6) DEFAULT NULL, " +
                     "FOREIGN KEY (orderId) REFERENCES orders(orderId), " +
                     "FOREIGN KEY (code) REFERENCES material_details(code))");
+            addColumnIfMissing(stmt, "payment", "discount_type",
+                    "VARCHAR(30) DEFAULT NULL");
+            addColumnIfMissing(stmt, "payment", "discount_value",
+                    "DOUBLE DEFAULT NULL");
+            addColumnIfMissing(stmt, "payment", "unit_cost_at_sale",
+                    "DECIMAL(18,6) DEFAULT NULL");
 
             // 7. Loan table
             stmt.executeUpdate("CREATE TABLE IF NOT EXISTS loan (" +
@@ -227,6 +262,17 @@ public class DbConnection {
             System.out.println("✅ Database tables and indexes verified successfully.");
         } catch (SQLException e) {
             e.printStackTrace();
+        }
+    }
+
+    private void addColumnIfMissing(Statement stmt, String tableName, String columnName, String definition)
+            throws SQLException {
+        try {
+            stmt.executeUpdate("ALTER TABLE " + tableName + " ADD COLUMN " + columnName + " " + definition);
+        } catch (SQLException e) {
+            if (e.getErrorCode() != 1060) {
+                throw e;
+            }
         }
     }
 

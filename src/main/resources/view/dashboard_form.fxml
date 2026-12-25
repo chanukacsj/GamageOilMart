@@ -107,21 +107,21 @@
                 <children>
                     <StackPane minWidth="0.0" prefHeight="110" prefWidth="0.0" styleClass="card" HBox.hgrow="ALWAYS">
                         <VBox alignment="CENTER_LEFT" spacing="8" style="-fx-padding: 15;">
-                            <Label styleClass="card-title" text="Today Income" />
+                            <Label styleClass="card-title" text="Today Net Income (payment sales only)" />
                             <Label fx:id="lblTodayIncome" maxWidth="Infinity" styleClass="card-value" text="Rs. 0.00" wrapText="true" />
                         </VBox>
                     </StackPane>
 
                     <StackPane minWidth="0.0" prefHeight="110" prefWidth="0.0" styleClass="card" HBox.hgrow="ALWAYS">
                         <VBox alignment="CENTER_LEFT" spacing="8" style="-fx-padding: 15;">
-                            <Label styleClass="card-title" text="Monthly Income" />
+                            <Label styleClass="card-title" text="Monthly Net Income (payment sales only)" />
                             <Label fx:id="lblMonthlyIncome" maxWidth="Infinity" styleClass="card-value" text="Rs. 0.00" wrapText="true" />
                         </VBox>
                     </StackPane>
 
                     <StackPane minWidth="0.0" prefHeight="110" prefWidth="0.0" styleClass="card" HBox.hgrow="ALWAYS">
                         <VBox alignment="CENTER_LEFT" spacing="8" style="-fx-padding: 15;">
-                            <Label styleClass="card-title" text="Yearly Income" />
+                            <Label styleClass="card-title" text="Yearly Net Income (payment sales only)" />
                             <Label fx:id="lblYearlyIncome" maxWidth="Infinity" styleClass="card-value" text="Rs. 0.00" wrapText="true" />
                         </VBox>
                     </StackPane>
@@ -129,12 +129,19 @@
             </HBox>
 
             <!-- ===== CHART ===== -->
-            <BarChart fx:id="incomeChart" title="Income Summary" AnchorPane.bottomAnchor="30.0" AnchorPane.leftAnchor="30.0" AnchorPane.rightAnchor="240.0" AnchorPane.topAnchor="210.0">
+            <Label styleClass="form-label"
+                   text="Loan sales and collections are separate; loan sales are excluded from payment-ledger Net Income and Gross Profit."
+                   wrapText="true"
+                   AnchorPane.leftAnchor="35.0"
+                   AnchorPane.rightAnchor="250.0"
+                   AnchorPane.topAnchor="188.0" />
+
+            <BarChart fx:id="incomeChart" title="Sales and Loan Activity" AnchorPane.bottomAnchor="30.0" AnchorPane.leftAnchor="30.0" AnchorPane.rightAnchor="240.0" AnchorPane.topAnchor="210.0">
                 <xAxis>
                     <CategoryAxis label="Period" />
                 </xAxis>
                 <yAxis>
-                    <NumberAxis label="Income (Rs)" autoRanging="true" forceZeroInRange="true" />
+                    <NumberAxis label="Amount (Rs; discounts shown negative)" autoRanging="true" forceZeroInRange="true" />
                 </yAxis>
             </BarChart>
 

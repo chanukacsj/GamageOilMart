@@ -33,18 +33,34 @@ import lk.ijse.AutoCareCenter.dao.custom.Impl.*;
 import lk.ijse.AutoCareCenter.db.DbConnection;
 import javafx.util.Duration;
 import lk.ijse.AutoCareCenter.Util.UserSession;
+import lk.ijse.AutoCareCenter.Util.LoanReportCalculator;
+import lk.ijse.AutoCareCenter.Util.PaymentReportCalculator;
+import lk.ijse.AutoCareCenter.bo.BOFactory;
+import lk.ijse.AutoCareCenter.bo.custom.PaymentBO;
+import lk.ijse.AutoCareCenter.model.report.FinancialPeriod;
+import lk.ijse.AutoCareCenter.model.report.LoanFinancialActivity;
+import lk.ijse.AutoCareCenter.model.report.LoanPeriodSummary;
+import lk.ijse.AutoCareCenter.model.report.PaymentOrderSummary;
+import lk.ijse.AutoCareCenter.model.report.PaymentPeriodSummary;
+import lk.ijse.AutoCareCenter.model.report.PaymentReportLine;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 public class DashboardFormController {
+    private final PaymentBO paymentBO =
+            (PaymentBO) BOFactory.getBoFactory().getBO(BOFactory.BOTypes.PAYMENT);
     public Button backupButton;
     @FXML
     private TableColumn<?, ?> colDescription;
@@ -154,39 +170,29 @@ public class DashboardFormController {
     }
 
     private void loadSummaryCards() {
-        String todaySql = "SELECT SUM((unitPrice*qty)+service_charge-discount) FROM payment WHERE DATE(date)=CURDATE()";
-        String monthSql = "SELECT SUM((unitPrice*qty)+service_charge-discount) FROM payment WHERE DATE_FORMAT(date, '%Y-%m')=DATE_FORMAT(CURDATE(), '%Y-%m')";
-        String yearSql = "SELECT SUM((unitPrice*qty)+service_charge-discount) FROM payment WHERE YEAR(date)=YEAR(CURDATE())";
-
         try {
-            Connection con = DbConnection.getInstance().getConnection();
+            List<PaymentReportLine> lines = paymentBO.loadReportLines();
+            LocalDate today = LocalDate.now();
+            LocalDate monthStart = today.withDayOfMonth(1);
+            LocalDate yearStart = today.withDayOfYear(1);
+            LocalDate tomorrow = today.plusDays(1);
 
-            double today = 0;
-            try (PreparedStatement pst1 = con.prepareStatement(todaySql);
-                 ResultSet rs1 = pst1.executeQuery()) {
-                if (rs1.next()) today = rs1.getDouble(1);
-            }
-
-            double month = 0;
-            try (PreparedStatement pst2 = con.prepareStatement(monthSql);
-                 ResultSet rs2 = pst2.executeQuery()) {
-                if (rs2.next()) month = rs2.getDouble(1);
-            }
-
-            double year = 0;
-            try (PreparedStatement pst3 = con.prepareStatement(yearSql);
-                 ResultSet rs3 = pst3.executeQuery()) {
-                if (rs3.next()) year = rs3.getDouble(1);
-            }
-
-            lblTodayIncome.setText("Rs. " + String.format("%.2f", today));
-            lblMonthlyIncome.setText("Rs. " + String.format("%.2f", month));
-            lblYearlyIncome.setText("Rs. " + String.format("%.2f", year));
+            lblTodayIncome.setText(currency(PaymentReportCalculator.incomeBetween(
+                    lines, today, tomorrow)));
+            lblMonthlyIncome.setText(currency(PaymentReportCalculator.incomeBetween(
+                    lines, monthStart, tomorrow)));
+            lblYearlyIncome.setText(currency(PaymentReportCalculator.incomeBetween(
+                    lines, yearStart, tomorrow)));
 
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
+
+    private String currency(BigDecimal amount) {
+        return "Rs. " + String.format(java.util.Locale.US, "%,.2f", PaymentReportCalculator.money(amount));
+    }
+
     private void setupRoleAccess() {
 
         String role = UserSession.getRole();
@@ -590,69 +596,89 @@ public class DashboardFormController {
     }
 
     private void loadMonthlyIncome() {
-        incomeChart.getData().clear();
-        XYChart.Series<String, Number> series = new XYChart.Series<>();
-        series.setName("Monthly Income");
-
-        String sql = "SELECT DATE_FORMAT(date, '%Y-%m') AS month, SUM(total) AS income FROM payment GROUP BY month ORDER BY month";
-
-        try (Connection con = DbConnection.getInstance().getConnection();
-             PreparedStatement pstm = con.prepareStatement(sql);
-             ResultSet rst = pstm.executeQuery()) {
-
-            while (rst.next()) {
-                String month = rst.getString("month");
-                double income = rst.getDouble("income");
-                series.getData().add(new XYChart.Data<>(month, income));
-            }
-            incomeChart.getData().add(series);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        loadFinancialChart(FinancialPeriod.MONTHLY);
     }
 
     private void daily() {
-        incomeChart.getData().clear();
-        XYChart.Series<String, Number> series = new XYChart.Series<>();
-        series.setName("Daily Income");
+        loadFinancialChart(FinancialPeriod.DAILY);
+    }
 
-        String sql = "SELECT DATE_FORMAT(date, '%Y-%m-%d') AS month, SUM(total) AS income FROM payment GROUP BY month ORDER BY month";
+    private void yearly() {
+        loadFinancialChart(FinancialPeriod.YEARLY);
+    }
 
-        try (Connection con = DbConnection.getInstance().getConnection();
-             PreparedStatement pstm = con.prepareStatement(sql);
-             ResultSet rst = pstm.executeQuery()) {
+    private void loadFinancialChart(FinancialPeriod period) {
+        try {
+            LocalDate tomorrow = LocalDate.now().plusDays(1);
+            List<PaymentPeriodSummary> paymentPeriods =
+                    PaymentReportCalculator.summarizeByPeriod(
+                            paymentBO.loadReportLines().stream()
+                                    .filter(line -> line.date().isBefore(tomorrow))
+                                    .toList(),
+                            period
+                    );
+            List<LoanPeriodSummary> loanPeriods =
+                    LoanReportCalculator.summarizeByPeriod(
+                            paymentBO.loadLoanFinancialActivity().stream()
+                                    .filter(activity -> activity.date().isBefore(tomorrow))
+                                    .toList(),
+                            period
+                    );
+            Map<LocalDate, ChartAmounts> amounts = new TreeMap<>();
 
-            while (rst.next()) {
-                String month = rst.getString("month");
-                double income = rst.getDouble("income");
-                series.getData().add(new XYChart.Data<>(month, income));
+            for (PaymentPeriodSummary summary : paymentPeriods) {
+                ChartAmounts current = amounts.computeIfAbsent(summary.periodStart(), ignored -> new ChartAmounts());
+                current.grossSales = summary.grossSales();
+                current.discounts = summary.discounts();
+                current.serviceCharges = summary.serviceCharges();
+                current.netIncome = summary.netIncome();
             }
-            incomeChart.getData().add(series);
+            for (LoanPeriodSummary summary : loanPeriods) {
+                ChartAmounts current = amounts.computeIfAbsent(summary.periodStart(), ignored -> new ChartAmounts());
+                current.loanSales = summary.loanSales();
+                current.loanCollections = summary.totalCollections();
+            }
+
+            incomeChart.getData().clear();
+            XYChart.Series<String, Number> gross = chartSeries("Gross Sales (payment ledger)");
+            XYChart.Series<String, Number> discounts = chartSeries("Discounts (deduction)");
+            XYChart.Series<String, Number> charges = chartSeries("Service Charges");
+            XYChart.Series<String, Number> net = chartSeries("Net Income (payment sales only)");
+            XYChart.Series<String, Number> loanSales = chartSeries("Loan Sales (separate)");
+            XYChart.Series<String, Number> loanCollections = chartSeries("Loan Collections (separate)");
+
+            amounts.forEach((start, value) -> {
+                String label = period.label(start);
+                gross.getData().add(new XYChart.Data<>(label, value.grossSales.doubleValue()));
+                discounts.getData().add(new XYChart.Data<>(label, value.discounts.negate().doubleValue()));
+                charges.getData().add(new XYChart.Data<>(label, value.serviceCharges.doubleValue()));
+                net.getData().add(new XYChart.Data<>(label, value.netIncome.doubleValue()));
+                loanSales.getData().add(new XYChart.Data<>(label, value.loanSales.doubleValue()));
+                loanCollections.getData().add(new XYChart.Data<>(label, value.loanCollections.doubleValue()));
+            });
+
+            incomeChart.getData().addAll(gross, discounts, charges, net, loanSales, loanCollections);
+            incomeChart.setTitle(period.name().substring(0, 1)
+                    + period.name().substring(1).toLowerCase(java.util.Locale.ROOT)
+                    + " Sales and Loan Activity");
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
-    private void yearly() {
-        incomeChart.getData().clear();
+    private XYChart.Series<String, Number> chartSeries(String name) {
         XYChart.Series<String, Number> series = new XYChart.Series<>();
-        series.setName("Yearly Income");
+        series.setName(name);
+        return series;
+    }
 
-        String sql = "SELECT YEAR(date) AS month, SUM(total) AS income FROM payment GROUP BY month ORDER BY month";
-
-        try (Connection con = DbConnection.getInstance().getConnection();
-             PreparedStatement pstm = con.prepareStatement(sql);
-             ResultSet rst = pstm.executeQuery()) {
-
-            while (rst.next()) {
-                String month = rst.getString("month");
-                double income = rst.getDouble("income");
-                series.getData().add(new XYChart.Data<>(month, income));
-            }
-            incomeChart.getData().add(series);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+    private static final class ChartAmounts {
+        private BigDecimal grossSales = BigDecimal.ZERO;
+        private BigDecimal discounts = BigDecimal.ZERO;
+        private BigDecimal serviceCharges = BigDecimal.ZERO;
+        private BigDecimal netIncome = BigDecimal.ZERO;
+        private BigDecimal loanSales = BigDecimal.ZERO;
+        private BigDecimal loanCollections = BigDecimal.ZERO;
     }
 
     @FXML

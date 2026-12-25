@@ -6,12 +6,10 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
-import lk.ijse.AutoCareCenter.db.DbConnection;
+import lk.ijse.AutoCareCenter.dao.SqlUtil;
 import lk.ijse.AutoCareCenter.model.tm.CashierTm;
 import org.mindrot.jbcrypt.BCrypt;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
@@ -102,24 +100,16 @@ public class CashierFormController {
             String hashedPassword =
                     BCrypt.hashpw(password, BCrypt.gensalt());
 
-            Connection connection =
-                    DbConnection.getInstance().getConnection();
-
             String sql =
                     "INSERT INTO users " +
                             "(username, password, role) " +
                             "VALUES (?, ?, ?)";
 
-            PreparedStatement pstm =
-                    connection.prepareStatement(sql);
+            boolean inserted = Boolean.TRUE.equals(
+                    SqlUtil.execute(sql, username, hashedPassword, "CASHIER")
+            );
 
-            pstm.setString(1, username);
-            pstm.setString(2, hashedPassword);
-            pstm.setString(3, "CASHIER");
-
-            int affectedRows = pstm.executeUpdate();
-
-            if (affectedRows > 0) {
+            if (inserted) {
 
                 showAlert(
                         Alert.AlertType.INFORMATION,
@@ -151,22 +141,12 @@ public class CashierFormController {
 
     private boolean usernameExists(String username)
             throws SQLException, ClassNotFoundException {
-
-        Connection connection =
-                DbConnection.getInstance().getConnection();
-
         String sql =
                 "SELECT username FROM users WHERE username = ?";
 
-        PreparedStatement pstm =
-                connection.prepareStatement(sql);
-
-        pstm.setString(1, username);
-
-        ResultSet resultSet =
-                pstm.executeQuery();
-
-        return resultSet.next();
+        try (ResultSet resultSet = (ResultSet) SqlUtil.execute(sql, username)) {
+            return resultSet.next();
+        }
     }
 
     private void loadCashiers() {
@@ -175,30 +155,21 @@ public class CashierFormController {
                 FXCollections.observableArrayList();
 
         try {
-
-            Connection connection =
-                    DbConnection.getInstance().getConnection();
-
             String sql =
                     "SELECT username, role " +
                             "FROM users " +
                             "WHERE role = 'CASHIER' " +
                             "ORDER BY username";
 
-            PreparedStatement pstm =
-                    connection.prepareStatement(sql);
-
-            ResultSet resultSet =
-                    pstm.executeQuery();
-
-            while (resultSet.next()) {
-
-                cashierList.add(
-                        new CashierTm(
-                                resultSet.getString("username"),
-                                resultSet.getString("role")
-                        )
-                );
+            try (ResultSet resultSet = (ResultSet) SqlUtil.execute(sql)) {
+                while (resultSet.next()) {
+                    cashierList.add(
+                            new CashierTm(
+                                    resultSet.getString("username"),
+                                    resultSet.getString("role")
+                            )
+                    );
+                }
             }
 
             tblCashiers.setItems(cashierList);
@@ -256,26 +227,16 @@ public class CashierFormController {
 
         try {
 
-            Connection connection =
-                    DbConnection.getInstance().getConnection();
-
             String sql =
                     "DELETE FROM users " +
                             "WHERE username = ? " +
                             "AND role = 'CASHIER'";
 
-            PreparedStatement pstm =
-                    connection.prepareStatement(sql);
-
-            pstm.setString(
-                    1,
-                    selectedCashier.getUsername()
+            boolean deleted = Boolean.TRUE.equals(
+                    SqlUtil.execute(sql, selectedCashier.getUsername())
             );
 
-            int affectedRows =
-                    pstm.executeUpdate();
-
-            if (affectedRows > 0) {
+            if (deleted) {
 
                 showAlert(
                         Alert.AlertType.INFORMATION,

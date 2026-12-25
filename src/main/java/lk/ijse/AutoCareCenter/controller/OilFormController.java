@@ -74,9 +74,13 @@ public class OilFormController {
             (MaterialBO) BOFactory.getBoFactory().getBO(BOFactory.BOTypes.MATERIAL);
 
     private Integer index;
+    private String selectedMaterialCode;
+    private final ObservableList<MaterialsTm> allMaterials = FXCollections.observableArrayList();
+    private MaterialDescriptionSuggestions descriptionSuggestions;
 
     public void initialize() {
         setCellValueFactory();
+        descriptionSuggestions = new MaterialDescriptionSuggestions(txtDescription, txtSearchDescription, tblMaterial, allMaterials);
         loadNextId();
         loadAllOilMaterials();
         getSupplierIds();
@@ -242,12 +246,12 @@ public class OilFormController {
     }
 
     private void loadAllOilMaterials() {
-        tblMaterial.getItems().clear();
+        allMaterials.clear();
 
         try {
             ArrayList<MaterialDetailsDTO> all = materialDetailBO.loadAllByCategory("Oil");
             for (MaterialDetailsDTO dto : all) {
-                tblMaterial.getItems().add(new MaterialsTm(
+                allMaterials.add(new MaterialsTm(
                         dto.getCode(),
                         dto.getSupId(),
                         dto.getDescription(),
@@ -273,6 +277,7 @@ public class OilFormController {
         if (index <= -1) return;
 
         MaterialsTm tm = tblMaterial.getItems().get(index);
+        selectedMaterialCode = tm.getCode();
         lblId.setText(tm.getCode());
         txtDescription.setText(tm.getDescription());
         txtUnitPrice.setText(String.valueOf(tm.getUnitPrice()));
@@ -298,6 +303,10 @@ public class OilFormController {
 
     @FXML
     void btnSaveOnAction(ActionEvent event) {
+        if (MaterialDescriptionSuggestions.hasExistingCode(allMaterials, lblId.getText())) {
+            new Alert(Alert.AlertType.WARNING, "This item already exists. Use Update to save changes.").show();
+            return;
+        }
 
         if (!validateForm()) {
             return;
@@ -543,7 +552,7 @@ public class OilFormController {
         MaterialsTm selected =
                 tblMaterial.getSelectionModel().getSelectedItem();
 
-        if (selected == null) {
+        if (selected == null && selectedMaterialCode == null) {
             new Alert(
                     Alert.AlertType.WARNING,
                     "Please select an Oil item to update!"
@@ -551,7 +560,7 @@ public class OilFormController {
             return;
         }
 
-        String code = selected.getCode();
+        String code = selectedMaterialCode != null ? selectedMaterialCode : selected.getCode();
 
         try {
             SupplierDTO supplier = cmbSupId.getValue();
@@ -675,6 +684,7 @@ public class OilFormController {
     }
 
     private void clearFields() {
+        selectedMaterialCode = null;
         loadNextId();
         txtDescription.clear();
         txtQtyOnHand.clear();
@@ -713,6 +723,7 @@ public class OilFormController {
     }
     private void loadMaterialToForm(MaterialDetailsDTO dto) {
 
+        selectedMaterialCode = dto.getCode();
         lblId.setText(dto.getCode());
         txtDescription.setText(dto.getDescription());
         txtUnitPrice.setText(String.valueOf(dto.getUnitPrice()));
@@ -845,23 +856,8 @@ public class OilFormController {
     @FXML
     void btnSearchOnAction(ActionEvent event) {
         String searchText = txtSearchDescription.getText().trim().toLowerCase();
-
-        if (searchText.isEmpty()) {
-            loadAllOilMaterials();
-            return;
-        }
-
-        ObservableList<MaterialsTm> filteredList = FXCollections.observableArrayList();
-
-        for (MaterialsTm tm : tblMaterial.getItems()) {
-            if (tm.getDescription().toLowerCase().contains(searchText)) {
-                filteredList.add(tm);
-            }
-        }
-
-        tblMaterial.setItems(filteredList);
-
-        if (filteredList.isEmpty()) {
+        descriptionSuggestions.filter(searchText);
+        if (MaterialDescriptionSuggestions.matchingItems(allMaterials, searchText).isEmpty()) {
             new Alert(Alert.AlertType.INFORMATION, "No results found for '" + searchText + "'").show();
         }
     }
@@ -870,24 +866,12 @@ public class OilFormController {
     void btnResetOnAction(ActionEvent event) {
         txtSearchDescription.clear();
         loadAllOilMaterials();
+        descriptionSuggestions.filter(txtDescription.getText());
     }
 
     @FXML
     void txtDescriptionOnKeyReleased(KeyEvent event) {
-        String searchText = txtSearchDescription.getText().trim().toLowerCase();
-
-        if (searchText.isEmpty()) {
-            loadAllOilMaterials();
-            return;
-        }
-
-        ObservableList<MaterialsTm> filteredList = FXCollections.observableArrayList();
-        for (MaterialsTm tm : tblMaterial.getItems()) {
-            if (tm.getDescription().toLowerCase().contains(searchText)) {
-                filteredList.add(tm);
-            }
-        }
-        tblMaterial.setItems(filteredList);
+        descriptionSuggestions.filter(txtSearchDescription.getText());
     }
     public void onClose() {
         System.out.println("On close Oil Form");

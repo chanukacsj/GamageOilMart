@@ -1,6 +1,8 @@
 package lk.ijse.AutoCareCenter.bo.custom.impl;
 
 import lk.ijse.AutoCareCenter.bo.custom.LoanBO;
+import lk.ijse.AutoCareCenter.Util.FinancialMath;
+import lk.ijse.AutoCareCenter.Util.LoanPaymentCalculator;
 import lk.ijse.AutoCareCenter.dao.DAOFactory;
 import lk.ijse.AutoCareCenter.dao.custom.*;
 import lk.ijse.AutoCareCenter.db.DbConnection;
@@ -11,6 +13,8 @@ import lk.ijse.AutoCareCenter.model.LoanPaymentDTO;
 
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.math.BigDecimal;
+import java.util.Locale;
 import java.util.List;
 
 public class LoanBOImpl implements LoanBO {
@@ -80,7 +84,11 @@ public class LoanBOImpl implements LoanBO {
             con.rollback();
             throw e;
         } finally {
-            con.setAutoCommit(true);
+            try {
+                con.setAutoCommit(true);
+            } finally {
+                DbConnection.getInstance().releaseConnection(con);
+            }
         }
     }
 
@@ -89,18 +97,82 @@ public class LoanBOImpl implements LoanBO {
 
     @Override
     public boolean payLoan(LoanPaymentDTO dto) throws Exception {
-
-        LoanDTO loan = loanDAO.get(dto.getLoanId());
-        double newBalance = loan.getRemaining() - dto.getAmount();
-
-        if (newBalance < 0) {
-            throw new RuntimeException("Payment exceeds remaining balance!");
+        if (dto == null) {
+            throw new IllegalArgumentException("Loan payment is required");
+        }
+        if (dto.getPaymentId() == null || dto.getPaymentId().isBlank()) {
+            throw new IllegalArgumentException("Loan payment transaction ID is required");
+        }
+        if (dto.getDate() == null) {
+            throw new IllegalArgumentException("Loan payment date is required");
+        }
+        String paymentMethod = dto.getPaymentMethod() == null
+                ? ""
+                : dto.getPaymentMethod().trim().toUpperCase(Locale.ROOT);
+        if (!List.of("CASH", "CARD", "CHEQUE").contains(paymentMethod)) {
+            throw new IllegalArgumentException("Choose Cash, Card or Cheque as the payment method");
+        }
+        BigDecimal amount = FinancialMath.money(FinancialMath.decimal(dto.getAmount()));
+        if (amount.signum() <= 0) {
+            throw new IllegalArgumentException("Loan payment amount must be greater than zero");
         }
 
-        boolean updated = loanDAO.updateBalance(dto.getLoanId(), newBalance);
-        boolean saved = loanPaymentDAO.save(dto);
+        Connection con = DbConnection.getInstance().getConnection();
+        boolean originalAutoCommit = con.getAutoCommit();
+        try {
+            con.setAutoCommit(false);
+            LoanDTO loan = loanDAO.getForUpdate(dto.getLoanId());
+            if (loan == null) {
+                throw new IllegalArgumentException("Loan was not found");
+            }
 
-        return updated && saved;
+            LoanPaymentDTO recordedPayment = new LoanPaymentDTO(
+                    dto.getPaymentId(),
+                    dto.getLoanId(),
+                    amount.doubleValue(),
+                    dto.getDate(),
+                    loan.getOrderId(),
+                    loan.getCustomerName(),
+                    loan.getPhone(),
+                    paymentMethod
+            );
+            LoanPaymentDTO existingPayment = loanPaymentDAO.findById(dto.getPaymentId());
+            if (existingPayment != null) {
+                if (LoanPaymentCalculator.isSameRequest(existingPayment, recordedPayment)) {
+                    con.commit();
+                    return true;
+                }
+                throw new IllegalStateException("This payment transaction ID was already used");
+            }
+
+            BigDecimal remaining = FinancialMath.money(FinancialMath.decimal(loan.getRemaining()));
+            BigDecimal newBalance = LoanPaymentCalculator.remainingAfterPayment(remaining, amount);
+
+            boolean updated = loanDAO.updateBalance(dto.getLoanId(), newBalance.doubleValue());
+            boolean saved = updated && loanPaymentDAO.save(recordedPayment);
+            if (!saved) {
+                con.rollback();
+                return false;
+            }
+
+            con.commit();
+            return true;
+        } catch (Exception e) {
+            try {
+                con.rollback();
+            } catch (SQLException rollbackError) {
+                e.addSuppressed(rollbackError);
+            }
+            throw e;
+        } finally {
+            try {
+                con.setAutoCommit(originalAutoCommit);
+            } finally {
+                if (originalAutoCommit) {
+                    DbConnection.getInstance().releaseConnection(con);
+                }
+            }
+        }
     }
 
     // ------------------ ID ------------------

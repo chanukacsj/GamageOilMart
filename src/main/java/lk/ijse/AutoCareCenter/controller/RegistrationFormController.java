@@ -12,7 +12,7 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.AnchorPane;
 import javafx.stage.Stage;
 import lk.ijse.AutoCareCenter.Util.Regex;
-import lk.ijse.AutoCareCenter.db.DbConnection;
+import lk.ijse.AutoCareCenter.dao.SqlUtil;
 import org.mindrot.jbcrypt.BCrypt;
 
 import java.io.IOException;
@@ -45,31 +45,20 @@ public class RegistrationFormController {
         String insertSql = "INSERT INTO users (username, password) VALUES (?, ?)";
 
         try {
-            Connection connection = DbConnection.getInstance().getConnection();
-
-            try (PreparedStatement checkPstm = connection.prepareStatement(checkSql)) {
-                checkPstm.setString(1, userName);
-                try (ResultSet rs = checkPstm.executeQuery()) {
-                    if (rs.next()) {
-                        new Alert(Alert.AlertType.WARNING, "Username already exists!").show();
-                        return;
-                    }
+            try (ResultSet rs = (ResultSet) SqlUtil.execute(checkSql, userName)) {
+                if (rs.next()) {
+                    new Alert(Alert.AlertType.WARNING, "Username already exists!").show();
+                    return;
                 }
             }
 
             String hashedPassword = BCrypt.hashpw(pw, BCrypt.gensalt());
-
-            try (PreparedStatement pstm = connection.prepareStatement(insertSql)) {
-                pstm.setString(1, userName);
-                pstm.setString(2, hashedPassword);
-
-                if (pstm.executeUpdate() > 0) {
-                    new Alert(Alert.AlertType.INFORMATION, "User registered successfully!").show();
-                    navigateToTheDashboard();
-                }
+            if (Boolean.TRUE.equals(SqlUtil.execute(insertSql, userName, hashedPassword))) {
+                new Alert(Alert.AlertType.INFORMATION, "User registered successfully!").show();
+                navigateToTheDashboard();
             }
 
-        } catch (SQLException e) {
+        } catch (SQLException | ClassNotFoundException e) {
             new Alert(Alert.AlertType.ERROR, "Error saving user: " + e.getMessage()).show();
         } catch (IOException e) {
             throw new RuntimeException(e);

@@ -65,9 +65,12 @@ public class BatteryFormController {
             (MaterialBO) BOFactory.getBoFactory().getBO(BOFactory.BOTypes.MATERIAL);
 
     private Integer index;
+    private final ObservableList<MaterialsTm> allMaterials = FXCollections.observableArrayList();
+    private MaterialDescriptionSuggestions descriptionSuggestions;
 
     public void initialize() {
         setCellValueFactory();
+        descriptionSuggestions = new MaterialDescriptionSuggestions(txtDescription, txtSearchDescription, tblMaterial, allMaterials);
         loadNextId();
         loadAllBatteryMaterials();
         loadSuppliers();
@@ -117,11 +120,11 @@ public class BatteryFormController {
     }
 
     private void loadAllBatteryMaterials() {
-        tblMaterial.getItems().clear();
+        allMaterials.clear();
         try {
             ArrayList<MaterialDetailsDTO> all = materialDetailBO.loadAllByCategory("Battery");
             for (MaterialDetailsDTO dto : all) {
-                tblMaterial.getItems().add(new MaterialsTm(
+                allMaterials.add(new MaterialsTm(
                         dto.getCode(),
                         dto.getSupId(),
                         dto.getDescription(),
@@ -167,6 +170,10 @@ public class BatteryFormController {
 
     @FXML
     void btnSaveOnAction(ActionEvent event) {
+        if (MaterialDescriptionSuggestions.hasExistingCode(allMaterials, lblId.getText())) {
+            new Alert(Alert.AlertType.WARNING, "This item already exists. Use Update to save changes.").show();
+            return;
+        }
 
         if (!validateForm()) return;
 
@@ -572,23 +579,8 @@ public class BatteryFormController {
     @FXML
     void btnSearchOnAction(ActionEvent event) {
         String searchText = txtSearchDescription.getText().trim().toLowerCase();
-
-        if (searchText.isEmpty()) {
-            loadAllBatteryMaterials();
-            return;
-        }
-
-        ObservableList<MaterialsTm> filteredList = FXCollections.observableArrayList();
-
-        for (MaterialsTm tm : tblMaterial.getItems()) {
-            if (tm.getDescription().toLowerCase().contains(searchText)) {
-                filteredList.add(tm);
-            }
-        }
-
-        tblMaterial.setItems(filteredList);
-
-        if (filteredList.isEmpty()) {
+        descriptionSuggestions.filter(searchText);
+        if (MaterialDescriptionSuggestions.matchingItems(allMaterials, searchText).isEmpty()) {
             new Alert(Alert.AlertType.INFORMATION, "No results found for '" + searchText + "'").show();
         }
     }
@@ -597,24 +589,12 @@ public class BatteryFormController {
     void btnResetOnAction(ActionEvent event) {
         txtSearchDescription.clear();
         loadAllBatteryMaterials();
+        descriptionSuggestions.filter(txtDescription.getText());
     }
 
     @FXML
     void txtDescriptionOnKeyReleased(KeyEvent event) {
-        String searchText = txtSearchDescription.getText().trim().toLowerCase();
-
-        if (searchText.isEmpty()) {
-            loadAllBatteryMaterials();
-            return;
-        }
-
-        ObservableList<MaterialsTm> filteredList = FXCollections.observableArrayList();
-        for (MaterialsTm tm : tblMaterial.getItems()) {
-            if (tm.getDescription().toLowerCase().contains(searchText)) {
-                filteredList.add(tm);
-            }
-        }
-        tblMaterial.setItems(filteredList);
+        descriptionSuggestions.filter(txtSearchDescription.getText());
     }
 
     @FXML

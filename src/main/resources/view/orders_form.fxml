@@ -106,7 +106,20 @@
          <TextField fx:id="txtServiceCharge" onAction="#ServiceChargeOnAction" GridPane.columnIndex="6" GridPane.rowIndex="1" />
 
          <Button fx:id="btnAdd" onAction="#btnPlaceCartOnAction" prefWidth="120.0" style="-fx-background-color: linear-gradient(to right, #0284c7, #38bdf8); -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8;" text="ADD ITEM" GridPane.columnIndex="7" GridPane.rowIndex="1" />
+         <HBox alignment="CENTER_LEFT" spacing="18.0" GridPane.columnIndex="0" GridPane.columnSpan="8" GridPane.rowIndex="2">
+            <children>
+               <HBox alignment="CENTER_LEFT" spacing="6.0">
+                  <Label style="-fx-font-size: 11; -fx-text-fill: #94a3b8;" text="Stock Price:" />
+                  <Label fx:id="lblStockPrice" style="-fx-font-weight: bold; -fx-text-fill: #fbbf24;" text="0.00" />
+               </HBox>
+               <HBox alignment="CENTER_LEFT" spacing="6.0">
+                  <Label style="-fx-font-size: 11; -fx-text-fill: #94a3b8;" text="Wholesale Price:" />
+                  <Label fx:id="lblWholesalePrice" style="-fx-font-weight: bold; -fx-text-fill: #34d399;" text="0.00" />
+               </HBox>
+            </children>
+         </HBox>
          <rowConstraints>
+            <RowConstraints />
             <RowConstraints />
             <RowConstraints />
          </rowConstraints>
@@ -115,10 +128,10 @@
       <!-- TABLE VIEW -->
       <!-- ================= TABLE VIEW ================= -->
       <TableView fx:id="tblOrderCart"
-                 AnchorPane.topAnchor="165.0"
+                 AnchorPane.topAnchor="195.0"
                  AnchorPane.leftAnchor="20.0"
                  AnchorPane.rightAnchor="20.0"
-                 AnchorPane.bottomAnchor="270.0">
+                 AnchorPane.bottomAnchor="310.0">
 
          <columns>
             <TableColumn fx:id="colItemCode"
@@ -137,13 +150,29 @@
                          prefWidth="110.0"
                          text="Unit Price" />
 
-            <TableColumn fx:id="colCharge"
-                         prefWidth="100.0"
-                         text="Charge" />
-
             <TableColumn fx:id="colTotal"
                          prefWidth="110.0"
-                         text="Total" />
+                         text="Item Total" />
+
+            <TableColumn fx:id="colDiscountType"
+                         prefWidth="145.0"
+                         text="Discount Type" />
+
+            <TableColumn fx:id="colDiscountSource"
+                         prefWidth="90.0"
+                         text="Source" />
+
+            <TableColumn fx:id="colDiscountValue"
+                         prefWidth="105.0"
+                         text="Discount Value" />
+
+            <TableColumn fx:id="colDiscountAmount"
+                         prefWidth="115.0"
+                         text="Discount Amount" />
+
+            <TableColumn fx:id="colFinalTotal"
+                         prefWidth="110.0"
+                         text="Final Total" />
 
             <TableColumn fx:id="colAction"
                          prefWidth="90.0"
@@ -262,15 +291,35 @@
             <TextField fx:id="txtCommissionRate"
                        promptText="Commission Rate %" />
 
+            <Label text="Bulk Discount"
+                   style="-fx-font-weight:bold; -fx-text-fill:#cbd5e1;" />
+
+            <HBox alignment="CENTER_LEFT" spacing="6.0">
+               <ComboBox fx:id="cmbBulkDiscountType"
+                         promptText="Discount Type"
+                         prefWidth="145.0" />
+               <TextField fx:id="txtBulkDiscountValue"
+                          promptText="Value"
+                          prefWidth="90.0" />
+            </HBox>
+
+            <HBox alignment="CENTER_LEFT" spacing="6.0">
+               <Button onAction="#applyBulkDiscountOnAction"
+                       text="Apply to All Items"
+                       style="-fx-background-color:#0284c7; -fx-text-fill:white; -fx-font-weight:bold; -fx-background-radius:6;" />
+               <Button onAction="#clearBulkDiscountOnAction"
+                       text="Clear Bulk Discount"
+                       style="-fx-background-color:#475569; -fx-text-fill:white; -fx-font-weight:bold; -fx-background-radius:6;" />
+            </HBox>
+
+            <Label fx:id="lblBulkDiscountStatus"
+                   text="No bulk discount active"
+                   wrapText="true"
+                   style="-fx-text-fill:#94a3b8; -fx-font-size:10px;" />
+
             <HBox alignment="CENTER_LEFT"
                   spacing="6.0">
-
-               <TextField fx:id="txtDiscount"
-                          minWidth="60.0"
-                          prefWidth="75.0"
-                          promptText="Disc %" />
-
-               <Label text="Discount:"
+               <Label text="Total Discount:"
                       style="-fx-text-fill:#cbd5e1;" />
 
                <Label fx:id="lblDiscountAmount"

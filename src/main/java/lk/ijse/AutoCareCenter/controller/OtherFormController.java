@@ -71,10 +71,13 @@ public class OtherFormController {
             (MaterialBO) BOFactory.getBoFactory().getBO(BOFactory.BOTypes.MATERIAL);
 
     private Integer index;
+    private final ObservableList<MaterialsTm> allMaterials = FXCollections.observableArrayList();
+    private MaterialDescriptionSuggestions descriptionSuggestions;
 
 
     public void initialize() {
         setCellValueFactory();
+        descriptionSuggestions = new MaterialDescriptionSuggestions(txtDescription, txtSearchDescription, tblMaterial, allMaterials);
         loadNextId();
         loadAllOther();
         loadSuppliers();
@@ -123,11 +126,11 @@ public class OtherFormController {
     }
 
     private void loadAllOther() {
-        tblMaterial.getItems().clear();
+        allMaterials.clear();
         try {
             ArrayList<MaterialDetailsDTO> all = materialDetailBO.loadAllByCategory("Other");
             for (MaterialDetailsDTO dto : all) {
-                tblMaterial.getItems().add(new MaterialsTm(
+                allMaterials.add(new MaterialsTm(
                         dto.getCode(),
                         dto.getSupId(),
                         dto.getDescription(),
@@ -174,6 +177,10 @@ public class OtherFormController {
 
     @FXML
     void btnSaveOnAction(ActionEvent event) {
+        if (MaterialDescriptionSuggestions.hasExistingCode(allMaterials, lblId.getText())) {
+            new Alert(Alert.AlertType.WARNING, "This item already exists. Use Update to save changes.").show();
+            return;
+        }
 
         if (!validateForm()) return;
 
@@ -411,20 +418,7 @@ public class OtherFormController {
     }
     @FXML
     void txtDescriptionOnKeyReleased(KeyEvent event) {
-        String searchText = txtSearchDescription.getText().trim().toLowerCase();
-
-        if (searchText.isEmpty()) {
-            loadAllOther();
-            return;
-        }
-
-        ObservableList<MaterialsTm> filteredList = FXCollections.observableArrayList();
-        for (MaterialsTm tm : tblMaterial.getItems()) {
-            if (tm.getDescription().toLowerCase().contains(searchText)) {
-                filteredList.add(tm);
-            }
-        }
-        tblMaterial.setItems(filteredList);
+        descriptionSuggestions.filter(txtSearchDescription.getText());
     }
 
     private void clearFields() {
@@ -596,22 +590,8 @@ public class OtherFormController {
     @FXML
     void btnSearchOnAction(ActionEvent event) {
         String searchText = txtSearchDescription.getText().trim().toLowerCase();
-
-        if (searchText.isEmpty()) {
-            loadAllOther();
-            return;
-        }
-
-        ObservableList<MaterialsTm> filteredList = FXCollections.observableArrayList();
-        for (MaterialsTm tm : tblMaterial.getItems()) {
-            if (tm.getDescription().toLowerCase().contains(searchText)) {
-                filteredList.add(tm);
-            }
-        }
-
-        tblMaterial.setItems(filteredList);
-
-        if (filteredList.isEmpty()) {
+        descriptionSuggestions.filter(searchText);
+        if (MaterialDescriptionSuggestions.matchingItems(allMaterials, searchText).isEmpty()) {
             new Alert(Alert.AlertType.INFORMATION, "No results found!").show();
         }
     }
@@ -620,6 +600,7 @@ public class OtherFormController {
     void btnResetOnAction(ActionEvent event) {
         txtSearchDescription.clear();
         loadAllOther();
+        descriptionSuggestions.filter(txtDescription.getText());
     }
 
     @FXML

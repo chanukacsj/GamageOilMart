@@ -3,6 +3,7 @@ package lk.ijse.AutoCareCenter.controller;
 import javafx.animation.PauseTransition;
 import javafx.stage.Stage;
 import javafx.application.Platform;
+import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
@@ -15,12 +16,17 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.control.cell.ComboBoxTableCell;
+import javafx.scene.control.cell.TextFieldTableCell;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.AnchorPane;
 import javafx.util.Duration;
 import javafx.util.StringConverter;
+import javafx.util.converter.DoubleStringConverter;
+import javafx.util.converter.IntegerStringConverter;
 import lk.ijse.AutoCareCenter.Util.Regex;
+import lk.ijse.AutoCareCenter.Util.FinancialMath;
 import lk.ijse.AutoCareCenter.bo.BOFactory;
 import lk.ijse.AutoCareCenter.bo.custom.*;
 import lk.ijse.AutoCareCenter.db.DbConnection;
@@ -39,6 +45,10 @@ import javax.swing.*;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.math.RoundingMode;
+import java.sql.Connection;
 import java.sql.Date;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -46,9 +56,6 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 public class OrdersFormController {
-    @FXML
-    private TableColumn<?, ?> colCharge;
-
     @FXML
     private ComboBox<String> cmbMaterialDesc;
 
@@ -77,10 +84,16 @@ public class OrdersFormController {
     private TextField txtPaidAmount;
 
     @FXML
-    private TextField txtDiscount;
+    private Label lblDiscountAmount;
 
     @FXML
-    private Label lblDiscountAmount;
+    private ComboBox<String> cmbBulkDiscountType;
+
+    @FXML
+    private TextField txtBulkDiscountValue;
+
+    @FXML
+    private Label lblBulkDiscountStatus;
 
     @FXML
     private Label lblBalance;
@@ -125,10 +138,25 @@ public class OrdersFormController {
     private TableColumn<OrdersTm, Integer> colQty;
 
     @FXML
-    private TableColumn<?, ?> colTotal;
+    private TableColumn<OrdersTm, Double> colTotal;
 
     @FXML
-    private TableColumn<?, ?> colUnitPrice;
+    private TableColumn<OrdersTm, String> colDiscountType;
+
+    @FXML
+    private TableColumn<OrdersTm, String> colDiscountSource;
+
+    @FXML
+    private TableColumn<OrdersTm, Double> colDiscountValue;
+
+    @FXML
+    private TableColumn<OrdersTm, Double> colDiscountAmount;
+
+    @FXML
+    private TableColumn<OrdersTm, Double> colFinalTotal;
+
+    @FXML
+    private TableColumn<OrdersTm, Double> colUnitPrice;
 
     @FXML
     private Label LblCustomerName;
@@ -157,6 +185,12 @@ public class OrdersFormController {
     private Label lblUnitPrice;
 
     @FXML
+    private Label lblStockPrice;
+
+    @FXML
+    private Label lblWholesalePrice;
+
+    @FXML
     private TextField txtBank;
 
     @FXML
@@ -181,6 +215,9 @@ public class OrdersFormController {
 
     double serviceCharge = 0.0;
     double discountAmount = 0;
+    private boolean bulkDiscountActive;
+    private String activeBulkDiscountType;
+    private BigDecimal activeBulkDiscountValue = BigDecimal.ZERO;
     private double retailPrice = 0;
     private double wholesalePrice = 0;
 
@@ -229,6 +266,11 @@ public class OrdersFormController {
         );
 
         chequePane.setVisible(false);
+        cmbBulkDiscountType.setItems(FXCollections.observableArrayList(
+                "Percentage (%)",
+                "Fixed Amount (Rs.)"
+        ));
+        cmbBulkDiscountType.setValue("Percentage (%)");
 
         txtBarcode.setOnAction(e -> {
             System.out.println("txtBarcode");
@@ -323,41 +365,12 @@ public class OrdersFormController {
                     OrdersTm selected = tblOrderCart.getSelectionModel().getSelectedItem();
                     if (selected != null) {
                         ordersList.remove(selected);
-                        calculateNetTotal();
+                        recalculateBulkDiscounts();
                     }
                     break;
             }
         });
 
-        txtDiscount.textProperty().addListener((obs, oldVal, newVal) -> {
-
-            if (newVal == null || newVal.isEmpty()) {
-                calculateNetTotal();
-                return;
-            }
-
-            if (!newVal.matches("\\d*(\\.\\d*)?")) {
-                txtDiscount.setText(oldVal);
-                return;
-            }
-
-            try {
-                double discountPercent = Double.parseDouble(newVal);
-
-                if (!Double.isFinite(discountPercent)
-                        || discountPercent < 0
-                        || discountPercent > 100) {
-
-                    txtDiscount.setText(oldVal);
-                    return;
-                }
-
-                calculateNetTotal();
-
-            } catch (NumberFormatException e) {
-                txtDiscount.setText(oldVal);
-            }
-        });
         cmbPriceType.setItems(FXCollections.observableArrayList(
                 "RETAIL",
                 "WHOLESALE"
@@ -386,17 +399,61 @@ public class OrdersFormController {
 
 
     private void setCellValueFactory() {
+        tblOrderCart.setEditable(true);
         colItemCode.setCellValueFactory(new PropertyValueFactory<>("code"));
         colDescription.setCellValueFactory(new PropertyValueFactory<>("description"));
         colQty.setCellValueFactory(new PropertyValueFactory<>("qty"));
-        colQty.setCellFactory(column -> new TableCell<OrdersTm, Integer>() {
+        colQty.setCellFactory(TextFieldTableCell.forTableColumn(new IntegerStringConverter()));
+        colQty.setOnEditCommit(event -> {
+            OrdersTm item = event.getRowValue();
+            Integer newQty = event.getNewValue();
+            if (newQty == null || newQty <= 0) {
+                showCartValidation("Quantity must be greater than zero.");
+                tblOrderCart.refresh();
+                return;
+            }
+            try {
+                MaterialDetails stockItem = purchaseOrderBO.searchByMaterialId(item.getCode());
+                if (stockItem == null || newQty > stockItem.getQtyOnHand()) {
+                    showCartValidation("Quantity exceeds available stock.");
+                    tblOrderCart.refresh();
+                    return;
+                }
+                boolean oil = FinancialMath.isOilCategory(stockItem.getCategory());
+                BigDecimal newTotal = calculateItemTotal(
+                        newQty,
+                        FinancialMath.decimal(item.getUnitPrice()),
+                        oil
+                );
+                item.setQty(newQty);
+                item.setTotal(newTotal.doubleValue());
+                if (bulkDiscountActive) {
+                    recalculateBulkDiscounts();
+                } else {
+                    if (item.isIndividualDiscountOverride()
+                            && "Fixed Amount (Rs.)".equals(item.getDiscountType())
+                            && !isDiscountValid(item.getDiscountType(), item.getDiscountValue(), newTotal.doubleValue())) {
+                        item.setDiscountValue(money(newTotal).doubleValue());
+                    }
+                    updateItemDiscount(item);
+                    calculateNetTotal();
+                }
+                tblOrderCart.refresh();
+            } catch (Exception e) {
+                new Alert(Alert.AlertType.ERROR, "Could not validate available stock: " + e.getMessage()).show();
+            }
+        });
+        colQty.setCellFactory(column -> new TextFieldTableCell<OrdersTm, Integer>(new IntegerStringConverter()) {
 
             @Override
-            protected void updateItem(Integer qty, boolean empty) {
+            public void updateItem(Integer qty, boolean empty) {
                 super.updateItem(qty, empty);
 
                 if (empty || qty == null) {
                     setText(null);
+                    return;
+                }
+                if (isEditing()) {
                     return;
                 }
 
@@ -427,9 +484,303 @@ public class OrdersFormController {
         });
         colUnitPrice.setCellValueFactory(new PropertyValueFactory<>("unitPrice"));
         colTotal.setCellValueFactory(new PropertyValueFactory<>("total"));
+        colDiscountType.setCellValueFactory(new PropertyValueFactory<>("discountType"));
+        colDiscountSource.setCellValueFactory(event -> {
+            OrdersTm item = event.getValue();
+            String source = item.isIndividualDiscountOverride()
+                    ? "Individual"
+                    : item.isBulkDiscountApplied()
+                        ? "Bulk"
+                        : "-";
+            return new ReadOnlyStringWrapper(source);
+        });
+        colDiscountType.setCellFactory(ComboBoxTableCell.forTableColumn(
+                FXCollections.observableArrayList("Percentage (%)", "Fixed Amount (Rs.)")
+        ));
+        colDiscountType.setOnEditCommit(event -> {
+            OrdersTm item = event.getRowValue();
+            String newType = event.getNewValue();
+            if (!isDiscountValid(newType, item.getDiscountValue(), item.getTotal())) {
+                showCartValidation("The current discount value is not valid for this discount type.");
+                tblOrderCart.refresh();
+                return;
+            }
+            item.setDiscountType(newType);
+            item.setIndividualDiscountOverride(true);
+            item.setBulkDiscountApplied(false);
+            updateItemDiscount(item);
+            recalculateBulkDiscounts();
+            tblOrderCart.refresh();
+        });
+        colDiscountValue.setCellValueFactory(new PropertyValueFactory<>("discountValue"));
+        colDiscountValue.setCellFactory(TextFieldTableCell.forTableColumn(new DoubleStringConverter()));
+        colDiscountValue.setOnEditCommit(event -> {
+            OrdersTm item = event.getRowValue();
+            Double value = event.getNewValue();
+            if (value == null || !isDiscountValid(item.getDiscountType(), value, item.getTotal())) {
+                showCartValidation("Percentage discount must be 0-100; fixed discount must be between Rs. 0 and the item total.");
+                tblOrderCart.refresh();
+                return;
+            }
+            item.setDiscountValue(
+                    "Fixed Amount (Rs.)".equals(item.getDiscountType())
+                            ? money(value).doubleValue()
+                            : value
+            );
+            item.setIndividualDiscountOverride(true);
+            item.setBulkDiscountApplied(false);
+            updateItemDiscount(item);
+            recalculateBulkDiscounts();
+            tblOrderCart.refresh();
+        });
+        colDiscountAmount.setCellValueFactory(new PropertyValueFactory<>("discountAmount"));
+        colFinalTotal.setCellValueFactory(new PropertyValueFactory<>("finalTotal"));
         colAction.setCellValueFactory(new PropertyValueFactory<>("btnRemove"));
+    }
 
+    private boolean isDiscountValid(String type, double value, double itemTotal) {
+        if (!Double.isFinite(value) || value < 0) {
+            return false;
+        }
+        if ("Percentage (%)".equals(type)) {
+            return value <= 100;
+        }
+        return "Fixed Amount (Rs.)".equals(type)
+                && money(value).compareTo(money(itemTotal)) <= 0;
+    }
 
+    private void updateItemDiscount(OrdersTm item) {
+        BigDecimal originalTotal = money(item.getTotal());
+        BigDecimal value = money(item.getDiscountValue());
+        BigDecimal amount = "Percentage (%)".equals(item.getDiscountType())
+                ? originalTotal.multiply(BigDecimal.valueOf(item.getDiscountValue()))
+                    .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP)
+                : value;
+        amount = amount.min(originalTotal);
+        item.setDiscountAmount(amount.doubleValue());
+        item.setFinalTotal(originalTotal.subtract(amount).doubleValue());
+    }
+
+    private BigDecimal money(double amount) {
+        return FinancialMath.money(FinancialMath.decimal(amount));
+    }
+
+    private BigDecimal money(BigDecimal amount) {
+        return FinancialMath.money(amount);
+    }
+
+    @FXML
+    private void applyBulkDiscountOnAction(ActionEvent event) {
+        if (ordersList.isEmpty()) {
+            showCartValidation("Add items to the cart before applying a bulk discount.");
+            return;
+        }
+
+        String type = cmbBulkDiscountType.getValue();
+        BigDecimal value;
+        try {
+            String input = txtBulkDiscountValue.getText();
+            if (input == null || input.trim().isEmpty()) {
+                throw new NumberFormatException("Discount value is required.");
+            }
+            value = new BigDecimal(input.trim());
+            if (value.signum() < 0) {
+                throw new NumberFormatException("Discount value cannot be negative.");
+            }
+        } catch (NumberFormatException e) {
+            showCartValidation("Enter a valid non-negative bulk discount value.");
+            txtBulkDiscountValue.requestFocus();
+            return;
+        }
+
+        if ("Percentage (%)".equals(type)) {
+            if (value.compareTo(BigDecimal.valueOf(100)) > 0) {
+                showCartValidation("Percentage discount must be between 0 and 100.");
+                return;
+            }
+        } else if (!"Fixed Amount (Rs.)".equals(type)) {
+            showCartValidation("Select a valid bulk discount type.");
+            return;
+        } else {
+            value = value.setScale(2, RoundingMode.HALF_UP);
+            BigDecimal grossTotal = ordersList.stream()
+                    .map(item -> money(item.getTotal()))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            if (value.compareTo(grossTotal) > 0) {
+                showCartValidation("Bulk discount cannot exceed the original order item total.");
+                return;
+            }
+        }
+
+        boolean hasOverrides = ordersList.stream()
+                .anyMatch(OrdersTm::isIndividualDiscountOverride);
+        if (hasOverrides) {
+            Optional<ButtonType> confirmation = new Alert(
+                    Alert.AlertType.CONFIRMATION,
+                    "Applying this bulk discount will replace existing individual discount overrides. Continue?",
+                    ButtonType.YES,
+                    ButtonType.NO
+            ).showAndWait();
+            if (confirmation.orElse(ButtonType.NO) != ButtonType.YES) {
+                return;
+            }
+        }
+
+        activeBulkDiscountType = type;
+        activeBulkDiscountValue = value;
+        bulkDiscountActive = true;
+        for (OrdersTm item : ordersList) {
+            item.setIndividualDiscountOverride(false);
+        }
+        recalculateBulkDiscounts();
+    }
+
+    @FXML
+    private void clearBulkDiscountOnAction(ActionEvent event) {
+        bulkDiscountActive = false;
+        activeBulkDiscountType = null;
+        activeBulkDiscountValue = BigDecimal.ZERO;
+        for (OrdersTm item : ordersList) {
+            if (item.isBulkDiscountApplied()) {
+                clearItemDiscount(item);
+            }
+        }
+        long preservedOverrides = ordersList.stream()
+                .filter(OrdersTm::isIndividualDiscountOverride)
+                .count();
+        lblBulkDiscountStatus.setText(preservedOverrides == 0
+                ? "No bulk discount active"
+                : preservedOverrides + " individual override(s) preserved");
+        txtBulkDiscountValue.clear();
+        tblOrderCart.refresh();
+        calculateNetTotal();
+    }
+
+    private void clearItemDiscount(OrdersTm item) {
+        item.setDiscountType("Percentage (%)");
+        item.setDiscountValue(0);
+        item.setDiscountAmount(0);
+        item.setFinalTotal(money(item.getTotal()).doubleValue());
+        item.setBulkDiscountApplied(false);
+    }
+
+    private void recalculateBulkDiscounts() {
+        if (!bulkDiscountActive) {
+            calculateNetTotal();
+            return;
+        }
+
+        List<OrdersTm> eligibleItems = ordersList.stream()
+                .filter(item -> !item.isIndividualDiscountOverride())
+                .collect(Collectors.toList());
+        for (OrdersTm item : eligibleItems) {
+            item.setBulkDiscountApplied(true);
+        }
+
+        if ("Percentage (%)".equals(activeBulkDiscountType)) {
+            for (OrdersTm item : eligibleItems) {
+                item.setDiscountType("Percentage (%)");
+                item.setDiscountValue(activeBulkDiscountValue.doubleValue());
+                updateItemDiscount(item);
+            }
+            lblBulkDiscountStatus.setText(String.format(
+                    java.util.Locale.US,
+                    "Bulk discount active: %.2f%%",
+                    activeBulkDiscountValue.doubleValue()
+            ));
+        } else {
+            List<BigDecimal> eligibleTotals = eligibleItems.stream()
+                    .map(item -> money(item.getTotal()))
+                    .collect(Collectors.toList());
+            BigDecimal eligibleTotal = eligibleTotals.stream()
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal amount = activeBulkDiscountValue.min(eligibleTotal);
+            List<BigDecimal> allocations = distributeFixedBulkDiscount(eligibleTotals, amount);
+            for (int i = 0; i < eligibleItems.size(); i++) {
+                OrdersTm item = eligibleItems.get(i);
+                item.setDiscountType("Fixed Amount (Rs.)");
+                item.setDiscountValue(allocations.get(i).doubleValue());
+                updateItemDiscount(item);
+            }
+            lblBulkDiscountStatus.setText(String.format(
+                    java.util.Locale.US,
+                    "Bulk discount active: Rs. %,.2f",
+                    activeBulkDiscountValue
+            ));
+        }
+        long preservedOverrides = ordersList.stream()
+                .filter(OrdersTm::isIndividualDiscountOverride)
+                .count();
+        if (preservedOverrides > 0) {
+            lblBulkDiscountStatus.setText(
+                    lblBulkDiscountStatus.getText()
+                            + " (" + preservedOverrides + " individual override(s) preserved)"
+            );
+        }
+
+        tblOrderCart.refresh();
+        calculateNetTotal();
+    }
+
+    static List<BigDecimal> distributeFixedBulkDiscount(
+            List<BigDecimal> itemTotals,
+            BigDecimal requestedAmount
+    ) {
+        List<BigDecimal> totals = itemTotals.stream()
+                .map(total -> total.setScale(2, RoundingMode.HALF_UP).max(BigDecimal.ZERO))
+                .collect(Collectors.toList());
+        BigInteger totalCents = totals.stream()
+                .map(total -> total.movePointRight(2).toBigIntegerExact())
+                .reduce(BigInteger.ZERO, BigInteger::add);
+        BigInteger requestedCents = requestedAmount
+                .setScale(2, RoundingMode.HALF_UP)
+                .movePointRight(2)
+                .toBigIntegerExact()
+                .max(BigInteger.ZERO)
+                .min(totalCents);
+
+        List<BigInteger> allocations = new ArrayList<>();
+        List<BigInteger> remainders = new ArrayList<>();
+        BigInteger allocatedCents = BigInteger.ZERO;
+        for (BigDecimal total : totals) {
+            BigInteger itemCents = total.movePointRight(2).toBigIntegerExact();
+            if (totalCents.signum() == 0) {
+                allocations.add(BigInteger.ZERO);
+                remainders.add(BigInteger.ZERO);
+            } else {
+                BigInteger[] share = requestedCents.multiply(itemCents).divideAndRemainder(totalCents);
+                allocations.add(share[0]);
+                remainders.add(share[1]);
+                allocatedCents = allocatedCents.add(share[0]);
+            }
+        }
+
+        BigInteger remainingCents = requestedCents.subtract(allocatedCents);
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < totals.size(); i++) {
+            order.add(i);
+        }
+        order.sort((left, right) -> remainders.get(right).compareTo(remainders.get(left)));
+        for (int index : order) {
+            if (remainingCents.signum() == 0) {
+                break;
+            }
+            BigInteger itemCents = totals.get(index).movePointRight(2).toBigIntegerExact();
+            if (allocations.get(index).compareTo(itemCents) < 0) {
+                allocations.set(index, allocations.get(index).add(BigInteger.ONE));
+                remainingCents = remainingCents.subtract(BigInteger.ONE);
+            }
+        }
+
+        List<BigDecimal> result = new ArrayList<>();
+        for (BigInteger allocation : allocations) {
+            result.add(new BigDecimal(allocation, 2));
+        }
+        return result;
+    }
+
+    private void showCartValidation(String message) {
+        new Alert(Alert.AlertType.WARNING, message).show();
     }
 
     private void loadNextOrderId() {
@@ -608,8 +959,28 @@ public class OrdersFormController {
         String description = lblDescription.getText();
         String qtyText = txtQty.getText();
         String unitPriceText = lblUnitPrice.getText();
-        //   int qtyOnHand = Integer.parseInt(lblQtyOnHand.getText());
-        double inputQty = Double.parseDouble(qtyText);
+
+        if (code == null || code.isEmpty()) {
+            showCartValidation("Select an item first!");
+            cmbMaterialCode.requestFocus();
+            return;
+        }
+        if (qtyText == null || qtyText.trim().isEmpty()) {
+            showCartValidation("Enter quantity!");
+            txtQty.requestFocus();
+            return;
+        }
+        if (description == null || description.isEmpty()) {
+            showCartValidation("Description is missing!");
+            cmbMaterialCode.requestFocus();
+            return;
+        }
+        if (unitPriceText == null || unitPriceText.trim().isEmpty()) {
+            showCartValidation("Unit price is missing!");
+            cmbMaterialCode.requestFocus();
+            return;
+        }
+
         MaterialDetailsDTO selectedMaterial = materialDetailBO.loadAll()
                 .stream()
                 .filter(m -> m.getCode().equals(code))
@@ -623,11 +994,21 @@ public class OrdersFormController {
 
         double qtyOnHand = selectedMaterial.getQtyOnHand();
 
-        String unit = cmbUnit.isDisabled() ? "PCS" : cmbUnit.getValue();
-
-        double finalQty = convertToBaseUnit(inputQty, unit);
-
-        boolean isOil = !cmbUnit.isDisabled();
+        boolean isOil = FinancialMath.isOilCategory(selectedMaterial.getCategory());
+        String unit = isOil ? cmbUnit.getValue() : "PCS";
+        int finalQty;
+        BigDecimal unitPrice;
+        try {
+            finalQty = FinancialMath.baseQuantity(qtyText, unit);
+            unitPrice = new BigDecimal(unitPriceText.trim());
+            if (unitPrice.signum() < 0) {
+                throw new IllegalArgumentException("Unit price cannot be negative");
+            }
+        } catch (IllegalArgumentException e) {
+            showCartValidation(e.getMessage());
+            txtQty.requestFocus();
+            return;
+        }
 
         if (finalQty > qtyOnHand) {
             new Alert(Alert.AlertType.WARNING,
@@ -635,35 +1016,6 @@ public class OrdersFormController {
             txtQty.clear();
             return;
         }
-
-        if (code == null || code.isEmpty()) {
-            new Alert(Alert.AlertType.WARNING, "Select an item first!").show();
-            cmbMaterialCode.requestFocus();
-            return;
-        }
-        if (description == null || description.isEmpty()) {
-            new Alert(Alert.AlertType.WARNING, "Description is missing!").show();
-            cmbMaterialCode.requestFocus();
-            return;
-        }
-        if (qtyText == null || qtyText.isEmpty()) {
-            new Alert(Alert.AlertType.WARNING, "Enter quantity!").show();
-            txtQty.requestFocus();
-            return;
-        }
-        if (!qtyText.matches("\\d*(\\.\\d+)?")) {
-            new Alert(Alert.AlertType.WARNING, "Quantity must be numeric!").show();
-            txtQty.requestFocus();
-            return;
-        }
-
-        if (unitPriceText == null || unitPriceText.isEmpty()) {
-            new Alert(Alert.AlertType.WARNING, "Unit price is missing!").show();
-            cmbMaterialCode.requestFocus();
-            return;
-        }
-
-        double unitPrice = Double.parseDouble(unitPriceText);
 
         if (qtyOnHand <= 0) {
             new Alert(
@@ -684,7 +1036,7 @@ public class OrdersFormController {
             txtQty.clear();
             return;
         }
-        double total = calculateItemTotal(
+        BigDecimal total = calculateItemTotal(
                 finalQty,
                 unitPrice,
                 isOil
@@ -715,7 +1067,7 @@ public class OrdersFormController {
                 if (tm != null) {
                     ordersList.remove(tm);
                     tblOrderCart.refresh();
-                    calculateNetTotal();
+                    recalculateBulkDiscounts();
                 }
             }
         });
@@ -727,7 +1079,13 @@ public class OrdersFormController {
         if (existing.isPresent()) {
 
             OrdersTm tm = existing.get();
-            double newQty = tm.getQty() + finalQty;
+            int newQty;
+            try {
+                newQty = Math.addExact(tm.getQty(), finalQty);
+            } catch (ArithmeticException e) {
+                showCartValidation("Quantity exceeds the supported range.");
+                return;
+            }
 
             if (newQty > qtyOnHand) {
                 new Alert(Alert.AlertType.WARNING,
@@ -735,15 +1093,20 @@ public class OrdersFormController {
                 return;
             }
 
-            tm.setQty((int) newQty);
-
-            tm.setTotal(
-                    calculateItemTotal(
-                            newQty,
-                            unitPrice,
-                            isOil
-                    )
-            );
+            BigDecimal updatedTotal = calculateItemTotal(newQty, unitPrice, isOil);
+            tm.setQty(newQty);
+            tm.setUnitPrice(unitPrice.doubleValue());
+            tm.setTotal(updatedTotal.doubleValue());
+            if (bulkDiscountActive) {
+                recalculateBulkDiscounts();
+            } else {
+                if (tm.isIndividualDiscountOverride()
+                        && "Fixed Amount (Rs.)".equals(tm.getDiscountType())
+                        && !isDiscountValid(tm.getDiscountType(), tm.getDiscountValue(), updatedTotal.doubleValue())) {
+                    tm.setDiscountValue(money(updatedTotal).doubleValue());
+                }
+                updateItemDiscount(tm);
+            }
             tblOrderCart.refresh();
             calculateNetTotal();
             txtQty.clear();
@@ -753,88 +1116,84 @@ public class OrdersFormController {
 
         OrdersTm ordersTm = new OrdersTm(
                 code,
-                description + " (" + inputQty + " " + unit + ")",
-                (int) finalQty,
-                unitPrice,
-                total,
+                description + " (" + qtyText.trim() + " " + unit + ")",
+                finalQty,
+                unitPrice.doubleValue(),
+                total.doubleValue(),
                 btnRemove
         );
+        updateItemDiscount(ordersTm);
 
         ordersList.add(ordersTm);
         tblOrderCart.setItems(ordersList);
         txtQty.setText("");
-        calculateNetTotal();
+        if (bulkDiscountActive) {
+            recalculateBulkDiscounts();
+        } else {
+            calculateNetTotal();
+        }
     }
 
-    private double calculateItemTotal(
-            double baseQty,
-            double unitPrice,
+    private BigDecimal calculateItemTotal(
+            int baseQty,
+            BigDecimal unitPrice,
             boolean oil
     ) {
-
-        if (oil) {
-            // baseQty is stored in ML
-            // Oil price is per Liter
-            return (baseQty / 1000.0) * unitPrice;
-        }
-
-        // Other products: PCS × price
-        return baseQty * unitPrice;
+        return FinancialMath.itemGrossTotal(baseQty, unitPrice, oil);
     }
 
 
 
     private void calculateNetTotal() {
 
-        netTotal = 0;
-
+        BigDecimal totalDiscount = BigDecimal.ZERO;
+        BigDecimal finalItemTotal = BigDecimal.ZERO;
         for (OrdersTm item : tblOrderCart.getItems()) {
-            netTotal += item.getTotal();
+            totalDiscount = totalDiscount.add(money(item.getDiscountAmount()));
+            finalItemTotal = finalItemTotal.add(money(item.getFinalTotal()));
         }
+        discountAmount = totalDiscount.doubleValue();
 
-        // Service Charge
-        serviceCharge = 0;
-
+        BigDecimal serviceChargeAmount = BigDecimal.ZERO;
         try {
             if (!txtServiceCharge.getText().trim().isEmpty()) {
-                serviceCharge = Double.parseDouble(
-                        txtServiceCharge.getText().trim()
-                );
+                serviceChargeAmount = money(new BigDecimal(txtServiceCharge.getText().trim()));
             }
         } catch (NumberFormatException e) {
-            serviceCharge = 0;
+            serviceChargeAmount = BigDecimal.ZERO;
         }
+        serviceCharge = serviceChargeAmount.doubleValue();
 
-        double totalBeforeDiscount = netTotal + serviceCharge;
-
-        // Discount Percentage
-        double discountPercent = 0;
-
-        try {
-            if (!txtDiscount.getText().trim().isEmpty()) {
-                discountPercent = Double.parseDouble(
-                        txtDiscount.getText().trim()
-                );
-            }
-        } catch (NumberFormatException e) {
-            discountPercent = 0;
-        }
-
-        // Limit 0% - 100%
-        discountPercent = Math.max(0, Math.min(100, discountPercent));
-
-        // Calculate Discount Amount
-        discountAmount = totalBeforeDiscount * discountPercent / 100.0;
-
-        double finalTotal = totalBeforeDiscount - discountAmount;
+        BigDecimal finalTotal = money(finalItemTotal.add(serviceChargeAmount));
+        netTotal = finalTotal.doubleValue();
 
         lblDiscountAmount.setText(
-                String.format(java.util.Locale.US, "%.2f", discountAmount)
+                money(totalDiscount).toPlainString()
         );
 
         lblNetTotal.setText(
-                String.format(java.util.Locale.US, "%.2f", finalTotal)
+                finalTotal.toPlainString()
         );
+        updateBalance();
+    }
+
+    private void updateBalance() {
+        if ("CHEQUE".equals(cmbPaymentMethod.getValue())
+                || txtPaidAmount.getText() == null
+                || txtPaidAmount.getText().trim().isEmpty()) {
+            lblBalance.setText("0.00");
+            return;
+        }
+        try {
+            BigDecimal balance = new BigDecimal(txtPaidAmount.getText().trim())
+                    .subtract(new BigDecimal(lblNetTotal.getText()));
+            lblBalance.setText(money(balance.max(BigDecimal.ZERO)).toPlainString());
+            lblBalance.setTextFill(balance.signum() < 0
+                    ? javafx.scene.paint.Color.RED
+                    : javafx.scene.paint.Color.web("#27ae60"));
+        } catch (NumberFormatException e) {
+            lblBalance.setText("0.00");
+        }
     }
 
 
@@ -872,16 +1231,15 @@ public class OrdersFormController {
         // ================================
         // 4. GET SERVICE CHARGE
         // ================================
-        serviceCharge = 0.0;
+        BigDecimal serviceChargeAmount = BigDecimal.ZERO;
 
         if (txtServiceCharge.getText() != null &&
                 !txtServiceCharge.getText().trim().isEmpty()) {
 
             try {
-                serviceCharge =
-                        Double.parseDouble(txtServiceCharge.getText().trim());
+                serviceChargeAmount = money(new BigDecimal(txtServiceCharge.getText().trim()));
 
-                if (serviceCharge < 0) {
+                if (serviceChargeAmount.signum() < 0) {
                     new Alert(
                             Alert.AlertType.WARNING,
                             "Service charge cannot be negative!"
@@ -902,46 +1260,18 @@ public class OrdersFormController {
                 return;
             }
         }
-
-        // ================================
-        // 5. GET DISCOUNT
-        // ================================
-        // 5. GET DISCOUNT PERCENTAGE
-
-        double discountPercent = 0.0;
-
-        try {
-            String discountText = txtDiscount.getText();
-
-            if (discountText != null && !discountText.trim().isEmpty()) {
-                discountPercent = Double.parseDouble(discountText.trim());
-            }
-
-            if (!Double.isFinite(discountPercent)
-                    || discountPercent < 0
-                    || discountPercent > 100) {
-
+        serviceCharge = serviceChargeAmount.doubleValue();
+        for (OrdersTm item : tblOrderCart.getItems()) {
+            if (!isDiscountValid(item.getDiscountType(), item.getDiscountValue(), item.getTotal())) {
                 new Alert(
                         Alert.AlertType.WARNING,
-                        "Discount must be between 0% and 100%!"
+                        "A cart item has an invalid discount. Check its discount type and value."
                 ).show();
-
-                txtDiscount.requestFocus();
                 return;
             }
-
-        } catch (NumberFormatException e) {
-            new Alert(
-                    Alert.AlertType.WARNING,
-                    "Invalid discount percentage!"
-            ).show();
-            return;
+            updateItemDiscount(item);
         }
-
-// Calculate actual discount amount
-        double totalBeforeDiscount = netTotal + serviceCharge;
-
-        discountAmount = totalBeforeDiscount * discountPercent / 100.0;
+        calculateNetTotal();
 
         // ================================
         // 6. PAYMENT METHOD
@@ -960,39 +1290,18 @@ public class OrdersFormController {
             for (int i = 0; i < tblOrderCart.getItems().size(); i++) {
 
                 OrdersTm tm = tblOrderCart.getItems().get(i);
-
-                /*
-                 * IMPORTANT:
-                 *
-                 * Service Charge සහ Discount කියන්නේ
-                 * මුළු ORDER එකට අදාල values.
-                 *
-                 * ඒ නිසා හැම item row එකටම save කරන්න එපා.
-                 *
-                 * First row එකට විතරක් save කරනවා.
-                 */
-
-                double rowServiceCharge = 0.0;
-                double rowDiscount = 0.0;
-
-                if (i == 0) {
-                    rowServiceCharge = serviceCharge;
-                    rowDiscount = discountAmount;
-                }
+                double rowServiceCharge = i == 0 ? serviceCharge : 0.0;
 
                 OrderDetailsDTO dto = new OrderDetailsDTO(
                         orderId,
                         tm.getCode(),
                         tm.getQty(),
                         tm.getUnitPrice(),
-
-                        // Only first item
                         rowServiceCharge,
-
                         tm.getTotal(),
-
-                        // Only first item
-                        rowDiscount
+                        tm.getDiscountAmount(),
+                        tm.getDiscountType(),
+                        tm.getDiscountValue()
                 );
 
                 orderDetails.add(dto);
@@ -1033,7 +1342,7 @@ public class OrdersFormController {
 
                 saveAgentCommissionIfNeeded(
                         orderId,
-                        Double.parseDouble(lblNetTotal.getText())
+                        new BigDecimal(lblNetTotal.getText())
                 );
             }
 
@@ -1250,12 +1559,17 @@ public class OrdersFormController {
             );
 
             // 7. Fill Report
-            JasperPrint jasperPrint =
-                    JasperFillManager.fillReport(
-                            jasperReport,
-                            data,
-                            DbConnection.getInstance().getConnection()
-                    );
+            Connection reportConnection = DbConnection.getInstance().getConnection();
+            JasperPrint jasperPrint;
+            try {
+                jasperPrint = JasperFillManager.fillReport(
+                        jasperReport,
+                        data,
+                        reportConnection
+                );
+            } finally {
+                DbConnection.getInstance().releaseConnectionIfAutoCommit(reportConnection);
+            }
 
             // 8. Create Bill Folder
             String userHome = System.getProperty("user.home");
@@ -1322,6 +1636,11 @@ public class OrdersFormController {
             Parent root = loader.load();
 
             LoanPaymentController controller = loader.getController();
+            Stage stage = new Stage();
+            controller.setOnLoanSaved(() -> {
+                refreshPage();
+                stage.close();
+            });
 
             // General info
             controller.setOrderId(lblOrderId.getText());
@@ -1340,7 +1659,6 @@ public class OrdersFormController {
             // ObservableList<OrdersTm> selectedItems = tblOrderCart.getSelectionModel().getSelectedItems();
             // controller.setOrdersList(new ArrayList<>(selectedItems));
 
-            Stage stage = new Stage();
             stage.setScene(new Scene(root));
             stage.show();
 
@@ -1474,9 +1792,7 @@ private void handleBarcodeScan() {
         // ==========================================
         // 2. CHECK PRODUCT TYPE
         // ==========================================
-        boolean isOil =
-                dto.getCategory() != null &&
-                        dto.getCategory().equalsIgnoreCase("Oil");
+        boolean isOil = FinancialMath.isOilCategory(dto.getCategory());
 
         double qtyOnHand = dto.getQtyOnHand();
 
@@ -1496,40 +1812,10 @@ private void handleBarcodeScan() {
         // ==========================================
         // 3. GET QUANTITY
         // ==========================================
-        double inputQty = 1.0;
-
         String qtyText = txtQty.getText();
-
-        if (qtyText != null && !qtyText.trim().isEmpty()) {
-
-            qtyText = qtyText.trim();
-
-            if (!qtyText.matches("\\d+(\\.\\d+)?")) {
-
-                new Alert(
-                        Alert.AlertType.WARNING,
-                        "Quantity must be numeric!"
-                ).show();
-
-                txtQty.clear();
-                txtQty.requestFocus();
-                return;
-            }
-
-            inputQty = Double.parseDouble(qtyText);
-        }
-
-        if (inputQty <= 0) {
-
-            new Alert(
-                    Alert.AlertType.WARNING,
-                    "Quantity must be greater than 0!"
-            ).show();
-
-            txtQty.clear();
-            txtQty.requestFocus();
-            return;
-        }
+        String enteredQuantity = qtyText == null || qtyText.trim().isEmpty()
+                ? "1"
+                : qtyText.trim();
 
         // ==========================================
         // 4. DETERMINE UNIT
@@ -1563,8 +1849,15 @@ private void handleBarcodeScan() {
         // ==========================================
         // 5. CONVERT TO DATABASE BASE UNIT
         // ==========================================
-        double finalQty =
-                convertToBaseUnit(inputQty, unit);
+        int finalQty;
+        try {
+            finalQty = FinancialMath.baseQuantity(enteredQuantity, unit);
+        } catch (IllegalArgumentException e) {
+            showCartValidation(e.getMessage());
+            txtQty.clear();
+            txtQty.requestFocus();
+            return;
+        }
 
         /*
          * Oil:
@@ -1613,12 +1906,13 @@ private void handleBarcodeScan() {
         // ==========================================
         // 7. SELECT RETAIL / WHOLESALE PRICE
         // ==========================================
-        double selectedPrice =
+        double selectedPriceValue =
                 "WHOLESALE".equalsIgnoreCase(
                         cmbPriceType.getValue()
                 )
                         ? dto.getWholesalePrice()
                         : dto.getUnitPrice();
+        BigDecimal selectedPrice = FinancialMath.decimal(selectedPriceValue);
 
         // ==========================================
         // 8. CHECK WHETHER ITEM ALREADY IN CART
@@ -1634,8 +1928,13 @@ private void handleBarcodeScan() {
 
             OrdersTm tm = existing.get();
 
-            double newQty =
-                    tm.getQty() + finalQty;
+            int newQty;
+            try {
+                newQty = Math.addExact(tm.getQty(), finalQty);
+            } catch (ArithmeticException e) {
+                showCartValidation("Quantity exceeds the supported range.");
+                return;
+            }
 
             // --------------------------------------
             // CHECK TOTAL CART QTY AGAINST STOCK
@@ -1672,20 +1971,20 @@ private void handleBarcodeScan() {
                 return;
             }
 
-            // Qty stored in BASE UNIT
-            tm.setQty((int) Math.round(newQty));
-
-            // --------------------------------------
-            // CORRECT TOTAL CALCULATION
-            // --------------------------------------
-            tm.setTotal(
-                    calculateItemTotal(
-                            newQty,
-                            selectedPrice,
-                            isOil
-                    )
-            );
-
+            BigDecimal updatedTotal = calculateItemTotal(newQty, selectedPrice, isOil);
+            tm.setQty(newQty);
+            tm.setUnitPrice(selectedPrice.doubleValue());
+            tm.setTotal(updatedTotal.doubleValue());
+            if (bulkDiscountActive) {
+                recalculateBulkDiscounts();
+            } else {
+                if (tm.isIndividualDiscountOverride()
+                        && "Fixed Amount (Rs.)".equals(tm.getDiscountType())
+                        && !isDiscountValid(tm.getDiscountType(), tm.getDiscountValue(), updatedTotal.doubleValue())) {
+                    tm.setDiscountValue(money(updatedTotal).doubleValue());
+                }
+                updateItemDiscount(tm);
+            }
             tblOrderCart.refresh();
 
         } else {
@@ -1729,7 +2028,7 @@ private void handleBarcodeScan() {
                     );
 
                     tblOrderCart.refresh();
-                    calculateNetTotal();
+                    recalculateBulkDiscounts();
                 }
             });
 
@@ -1743,7 +2042,7 @@ private void handleBarcodeScan() {
                 displayDescription =
                         dto.getDescription()
                                 + " ("
-                                + inputQty
+                                + enteredQuantity
                                 + " "
                                 + unit
                                 + ")";
@@ -1757,7 +2056,7 @@ private void handleBarcodeScan() {
             // ======================================
             // 11. CALCULATE TOTAL
             // ======================================
-            double total =
+            BigDecimal total =
                     calculateItemTotal(
                             finalQty,
                             selectedPrice,
@@ -1771,15 +2070,19 @@ private void handleBarcodeScan() {
                     new OrdersTm(
                             dto.getCode(),
                             displayDescription,
-                            (int) Math.round(finalQty),
-                            selectedPrice,
-                            total,
+                            finalQty,
+                            selectedPrice.doubleValue(),
+                            total.doubleValue(),
                             btnRemove
                     );
+            updateItemDiscount(ordersTm);
 
             ordersList.add(ordersTm);
 
             tblOrderCart.setItems(ordersList);
+            if (bulkDiscountActive) {
+                recalculateBulkDiscounts();
+            }
         }
 
         // ==========================================
@@ -1871,24 +2174,7 @@ private void handleBarcodeScan() {
 
     @FXML
     void txtPaidAmountOnKeyReleased(KeyEvent event) {
-
-        try {
-            double netTotal = Double.parseDouble(lblNetTotal.getText());
-            double paidAmount = Double.parseDouble(txtPaidAmount.getText());
-
-            double balance = paidAmount - netTotal;
-
-            if (balance < 0) {
-                lblBalance.setText("0.00");
-                lblBalance.setTextFill(javafx.scene.paint.Color.RED);
-            } else {
-                lblBalance.setText(String.format("%.2f", balance));
-                lblBalance.setTextFill(javafx.scene.paint.Color.web("#27ae60"));
-            }
-
-        } catch (NumberFormatException e) {
-            lblBalance.setText("0.00");
-        }
+        updateBalance();
     }
 
     @FXML
@@ -1913,9 +2199,17 @@ private void handleBarcodeScan() {
         tblOrderCart.refresh();
 
         // 🧹 Clear totals
+        bulkDiscountActive = false;
+        activeBulkDiscountType = null;
+        activeBulkDiscountValue = BigDecimal.ZERO;
+        lblBulkDiscountStatus.setText("No bulk discount active");
+        txtBulkDiscountValue.clear();
+        cmbBulkDiscountType.setValue("Percentage (%)");
         netTotal = 0;
         serviceCharge = 0.0;
+        discountAmount = 0.0;
         lblNetTotal.setText("0.00");
+        lblDiscountAmount.setText("0.00");
         lblBalance.setText("0.00");
 
         // 🧹 Clear inputs
@@ -1929,6 +2223,8 @@ private void handleBarcodeScan() {
         lblDescription.setText("");
         lblUnitPrice.setText("");
         lblQtyOnHand.setText("");
+        lblStockPrice.setText("");
+        lblWholesalePrice.setText("");
 
         // 🧹 Reset payment
         cmbPaymentMethod.getSelectionModel().clearSelection();
@@ -1969,6 +2265,8 @@ private void handleBarcodeScan() {
         // Prices (🔥 update controller level variables)
         retailPrice = dto.getUnitPrice();
         wholesalePrice = dto.getWholesalePrice();
+        lblStockPrice.setText(String.valueOf(dto.getUnitCost()));
+        lblWholesalePrice.setText(String.valueOf(dto.getWholesalePrice()));
 
         // Apply selected price type
         if ("WHOLESALE".equals(cmbPriceType.getValue())) {
@@ -2265,18 +2563,6 @@ private void handleBarcodeScan() {
         });
     }
 
-    private double convertToBaseUnit(double qty, String unit) {
-
-        if (unit == null) return qty;
-
-        switch (unit) {
-            case "L":
-                return qty * 1000;     // 1L = 1000ml
-            default: // ML
-                return qty;
-        }
-    }
-
     @FXML
     void cmbPriceTypeOnAction(ActionEvent event) {
 
@@ -2309,16 +2595,24 @@ private void handleBarcodeScan() {
             e.printStackTrace();
         }
     }
-    private void saveAgentCommissionIfNeeded(String orderId, double orderTotal) {
+    private void saveAgentCommissionIfNeeded(String orderId, BigDecimal orderTotal) {
 
         try {
 
             String agent = txtAgentName.getText().trim();
             if (agent.isEmpty()) return;
 
-            double commissionRate = txtCommissionRate.getText().isEmpty() ? 0.0 :
-                    Double.parseDouble(txtCommissionRate.getText().trim()) / 100;
-            double commissionAmount = orderTotal * commissionRate;
+            BigDecimal ratePercent = txtCommissionRate.getText().isEmpty()
+                    ? BigDecimal.ZERO
+                    : new BigDecimal(txtCommissionRate.getText().trim());
+            BigDecimal commissionRate = ratePercent.divide(
+                    BigDecimal.valueOf(100),
+                    8,
+                    RoundingMode.HALF_UP
+            );
+            BigDecimal commissionAmount = money(
+                    orderTotal.multiply(ratePercent).divide(BigDecimal.valueOf(100))
+            );
 
 
             AgentCommissionDTO dto =
@@ -2326,9 +2620,9 @@ private void handleBarcodeScan() {
                             "AC" + System.nanoTime(),
                             orderId,
                             agent,
-                            commissionRate,
-                            commissionAmount,
-                            orderTotal,
+                            commissionRate.doubleValue(),
+                            commissionAmount.doubleValue(),
+                            money(orderTotal).doubleValue(),
                             0,
                             LocalDate.now().toString()
                     );
@@ -2343,7 +2637,8 @@ private void handleBarcodeScan() {
 
 
         } catch (Exception e) {
-            e.printStackTrace();
+            new Alert(Alert.AlertType.ERROR,
+                    "Agent commission could not be calculated or saved: " + e.getMessage()).show();
         }
     }
 }

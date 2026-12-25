@@ -10,12 +10,10 @@ import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.AnchorPane;
 import javafx.stage.Stage;
-import lk.ijse.AutoCareCenter.db.DbConnection;
+import lk.ijse.AutoCareCenter.dao.SqlUtil;
 import org.mindrot.jbcrypt.BCrypt;
 import lk.ijse.AutoCareCenter.Util.UserSession;
 import java.io.IOException;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
@@ -35,86 +33,58 @@ public class LoginFormController {
 
             try {
                 checkCredential(userName, pw);
-            } catch (SQLException e) {
+            } catch (SQLException | ClassNotFoundException e) {
                 new Alert(Alert.AlertType.ERROR, "OOPS! Something went wrong connecting to database.").show();
             }
         }
     }
 
-    private void checkCredential(String userName, String pw) throws SQLException, IOException {
+    private void checkCredential(String userName, String pw)
+            throws SQLException, ClassNotFoundException, IOException {
 
         String sql = "SELECT username, password, role FROM users WHERE username = ?";
+        String dbPw;
+        String role;
 
-        Connection connection = DbConnection.getInstance().getConnection();
-
-        try (PreparedStatement pstm = connection.prepareStatement(sql)) {
-
-            pstm.setString(1, userName);
-
-            try (ResultSet resultSet = pstm.executeQuery()) {
-
-                if (resultSet.next()) {
-
-                    String dbPw = resultSet.getString("password");
-                    String role = resultSet.getString("role");
-
-                    boolean passwordMatches = false;
-
-                    // BCrypt password
-                    if (dbPw.startsWith("$2a$")
-                            || dbPw.startsWith("$2b$")
-                            || dbPw.startsWith("$2y$")) {
-
-                        passwordMatches = BCrypt.checkpw(pw, dbPw);
-
-                    }
-                    // Old plain text password
-                    else if (dbPw.equals(pw)) {
-
-                        passwordMatches = true;
-
-                        // Convert old password to BCrypt
-                        upgradePasswordHash(userName, pw);
-                    }
-
-                    if (passwordMatches) {
-
-                        // SAVE LOGGED-IN USER + ROLE
-                        UserSession.setUser(userName, role);
-
-                        System.out.println("Logged User : " + userName);
-                        System.out.println("User Role   : " + role);
-
-                        navigateToTheDashboard();
-
-                    } else {
-
-                        new Alert(
-                                Alert.AlertType.ERROR,
-                                "Password is incorrect!"
-                        ).show();
-                    }
-
-                } else {
-
-                    new Alert(
-                            Alert.AlertType.INFORMATION,
-                            "User not found!"
-                    ).show();
-                }
+        try (ResultSet resultSet = (ResultSet) SqlUtil.execute(sql, userName)) {
+            if (!resultSet.next()) {
+                new Alert(
+                        Alert.AlertType.INFORMATION,
+                        "User not found!"
+                ).show();
+                return;
             }
+            dbPw = resultSet.getString("password");
+            role = resultSet.getString("role");
+        }
+
+        boolean passwordMatches = false;
+        if (dbPw.startsWith("$2a$")
+                || dbPw.startsWith("$2b$")
+                || dbPw.startsWith("$2y$")) {
+            passwordMatches = BCrypt.checkpw(pw, dbPw);
+        } else if (dbPw.equals(pw)) {
+            passwordMatches = true;
+            upgradePasswordHash(userName, pw);
+        }
+
+        if (passwordMatches) {
+            UserSession.setUser(userName, role);
+            System.out.println("Logged User : " + userName);
+            System.out.println("User Role   : " + role);
+            navigateToTheDashboard();
+        } else {
+            new Alert(
+                    Alert.AlertType.ERROR,
+                    "Password is incorrect!"
+            ).show();
         }
     }
 
     private void upgradePasswordHash(String userName, String plainPassword) {
         String updateSql = "UPDATE users SET password = ? WHERE username = ?";
         try {
-            Connection connection = DbConnection.getInstance().getConnection();
-            try (PreparedStatement pstm = connection.prepareStatement(updateSql)) {
-                pstm.setString(1, BCrypt.hashpw(plainPassword, BCrypt.gensalt()));
-                pstm.setString(2, userName);
-                pstm.executeUpdate();
-            }
+            SqlUtil.execute(updateSql, BCrypt.hashpw(plainPassword, BCrypt.gensalt()), userName);
         } catch (Exception e) {
             // Non-blocking password hash upgrade
         }
