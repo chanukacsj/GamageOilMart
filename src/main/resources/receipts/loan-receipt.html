@@ -2,9 +2,81 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Title</title>
+    <style>{{RECEIPT_CSS}}</style>
+    <title>Gamage Oil Mart Loan Receipt</title>
 </head>
 <body>
+
+<main class="receipt">
+
+    <header class="receipt-header">
+        <h1>GAMAGE OIL MART</h1>
+        <p>Akuressa Road, Urawa, Rotumba</p>
+        <p>077 287 0101</p>
+        <h2>LOAN RECEIPT</h2>
+    </header>
+
+    <section class="receipt-info">
+        <p><strong>Loan ID:</strong> {{LOAN_ID}}</p>
+        <p><strong>Order ID:</strong> {{ORDER_ID}}</p>
+        <p><strong>Customer:</strong> {{CUSTOMER_NAME}}</p>
+        <p><strong>Date:</strong> {{DATE}}</p>
+    </section>
+
+    <div class="separator"></div>
+
+    <table class="items-table">
+        <thead>
+        <tr>
+            <th>Description</th>
+            <th>QTY</th>
+            <th>PRICE</th>
+            <th>TOTAL</th>
+        </tr>
+        </thead>
+        <tbody>
+        {{ITEM_ROWS}}
+        </tbody>
+    </table>
+
+    <div class="separator"></div>
+
+    <section class="summary">
+        <div class="summary-row">
+            <span>Service Charge</span>
+            <span>{{SERVICE_CHARGE}}</span>
+        </div>
+
+        <div class="summary-row">
+            <span>Discount</span>
+            <span>{{DISCOUNT}}</span>
+        </div>
+
+        <div class="summary-row total">
+            <span>NET TOTAL</span>
+            <span>{{NET_TOTAL}}</span>
+        </div>
+
+        <div class="summary-row">
+            <span>Down Payment</span>
+            <span>{{DOWN_PAYMENT}}</span>
+        </div>
+
+        <div class="summary-row balance">
+            <span>LOAN BALANCE</span>
+            <span>{{LOAN_BALANCE}}</span>
+        </div>
+    </section>
+
+    <div class="separator"></div>
+
+    <footer>
+        <p>Thank You!</p>
+        <p>Visit Again</p>
+        <small>Computer Generated Receipt</small>
+    </footer>
+
+</main>
 
 </body>
 </html>

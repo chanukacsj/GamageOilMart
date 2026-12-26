@@ -2,6 +2,8 @@
 package lk.ijse.AutoCareCenter.Util;
 
 import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
+import javafx.concurrent.Worker;
 import javafx.print.PageLayout;
 import javafx.print.PageOrientation;
 import javafx.print.Paper;
@@ -11,9 +13,8 @@ import javafx.scene.Group;
 import javafx.scene.Scene;
 import javafx.scene.web.WebEngine;
 import javafx.scene.web.WebView;
+import javafx.stage.Stage;
 import javafx.stage.Window;
-import javafx.concurrent.Worker;
-import javafx.beans.value.ChangeListener;
 
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -28,7 +29,7 @@ public final class ReceiptPrintService {
     private static final double MINIMUM_VIEWPORT_HEIGHT_PX = 1.0;
     private static final double EXTRA_PAPER_HEIGHT_MM = 8.0;
 
-    // Existing Sales Receipt method - preserve its API.
+    // Existing Sales Receipt API - preserved.
     public void print(
             ReceiptData receipt,
             Window owner,
@@ -46,8 +47,8 @@ public final class ReceiptPrintService {
         );
     }
 
-    // Generic HTML printing method for Sales Receipt,
-    // Loan Receipt and Customer Loan Summary.
+    // Generic HTML printing method.
+    // Used by Sales Receipt, Loan Receipt and Customer Loan Summary.
     public void printHtml(
             String html,
             String jobName,
@@ -56,31 +57,69 @@ public final class ReceiptPrintService {
             Runnable onFinished,
             Consumer<Throwable> onFailure
     ) {
-        AtomicBoolean finished = new AtomicBoolean();
+
+        if (!Platform.isFxApplicationThread()) {
+            Platform.runLater(() ->
+                    printHtml(
+                            html,
+                            jobName,
+                            owner,
+                            onPrinted,
+                            onFinished,
+                            onFailure
+                    )
+            );
+            return;
+        }
+
+        AtomicBoolean finished = new AtomicBoolean(false);
+
+        Stage webStage = new Stage();
 
         Runnable finish = () -> {
             if (finished.compareAndSet(false, true)) {
-                if (onFinished != null) {
-                    onFinished.run();
+                try {
+                    if (webStage.isShowing()) {
+                        webStage.close();
+                    }
+                } finally {
+                    if (onFinished != null) {
+                        onFinished.run();
+                    }
                 }
             }
         };
 
         Consumer<Throwable> fail = error -> {
+
             if (finished.get()) {
                 return;
             }
 
             try {
+                System.err.println("DEBUG: Receipt printing failed.");
+
+                if (error != null) {
+                    error.printStackTrace();
+                }
+
                 if (onFailure != null) {
                     onFailure.accept(error);
                 }
+
             } finally {
                 finish.run();
             }
         };
 
         try {
+
+            if (html == null || html.trim().isEmpty()) {
+                throw new IllegalArgumentException(
+                        "Receipt HTML content is empty."
+                );
+            }
+
             double contentWidthPx = mmToPixels(CONTENT_WIDTH_MM);
 
             WebView webView = new WebView();
@@ -95,10 +134,34 @@ public final class ReceiptPrintService {
                     MINIMUM_VIEWPORT_HEIGHT_PX
             );
 
-            new Scene(
-                    new Group(webView),
+            Group root = new Group(webView);
+
+            Scene scene = new Scene(
+                    root,
                     contentWidthPx,
-                    MINIMUM_VIEWPORT_HEIGHT_PX
+                    300
+            );
+
+            if (owner != null && owner.isShowing()) {
+                webStage.initOwner(owner);
+            }
+
+            webStage.setTitle("Receipt Preview");
+            webStage.setScene(scene);
+
+            /*
+             * Keep preview window invisible.
+             * Stage must still be shown to create its native peer.
+             */
+            webStage.setOpacity(0.0);
+            webStage.setX(-10000);
+            webStage.setY(-10000);
+
+            webStage.show();
+
+            System.out.println(
+                    "DEBUG: Hidden preview stage showing = "
+                            + webStage.isShowing()
             );
 
             WebEngine engine = webView.getEngine();
@@ -113,17 +176,26 @@ public final class ReceiptPrintService {
                                 Worker.State newState
                         ) {
 
+                            System.out.println(
+                                    "DEBUG: WebEngine state changed: "
+                                            + oldState + " -> " + newState
+                            );
+
                             if (newState == Worker.State.SUCCEEDED) {
 
                                 engine.getLoadWorker()
                                         .stateProperty()
                                         .removeListener(this);
 
+                                System.out.println(
+                                        "DEBUG: Receipt HTML loaded successfully."
+                                );
+
                                 Platform.runLater(() ->
                                         preparePrint(
                                                 engine,
                                                 webView,
-                                                owner,
+                                                webStage,
                                                 contentWidthPx,
                                                 jobName,
                                                 onPrinted,
@@ -142,11 +214,23 @@ public final class ReceiptPrintService {
                                         engine.getLoadWorker().getException();
 
                                 fail.accept(
-                                        error == null
-                                                ? new IllegalStateException(
+                                        error != null
+                                                ? error
+                                                : new IllegalStateException(
                                                 "Receipt HTML failed to render."
                                         )
-                                                : error
+                                );
+
+                            } else if (newState == Worker.State.CANCELLED) {
+
+                                engine.getLoadWorker()
+                                        .stateProperty()
+                                        .removeListener(this);
+
+                                fail.accept(
+                                        new IllegalStateException(
+                                                "Receipt HTML loading was cancelled."
+                                        )
                                 );
                             }
                         }
@@ -156,17 +240,23 @@ public final class ReceiptPrintService {
                     .stateProperty()
                     .addListener(stateListener);
 
+            System.out.println("DEBUG: HTML loading started");
+            System.out.println("DEBUG: Loading receipt HTML...");
+
             engine.loadContent(html);
 
-        } catch (RuntimeException e) {
+        } catch (Exception e) {
+
+            e.printStackTrace();
             fail.accept(e);
         }
     }
 
+    // Measure HTML and prepare WebView before printing.
     private static void preparePrint(
             WebEngine engine,
             WebView webView,
-            Window owner,
+            Stage webStage,
             double contentWidthPx,
             String jobName,
             Runnable onPrinted,
@@ -176,14 +266,23 @@ public final class ReceiptPrintService {
 
         try {
 
+            System.out.println("DEBUG: Preparing receipt...");
+
             Number measuredHeight = (Number) engine.executeScript(
-                    "Math.max(document.body.scrollHeight, " +
-                            "document.documentElement.scrollHeight)"
+                    "Math.max(" +
+                            "document.body.scrollHeight," +
+                            "document.documentElement.scrollHeight" +
+                            ")"
             );
 
             double contentHeightPx = Math.max(
                     MINIMUM_VIEWPORT_HEIGHT_PX,
                     measuredHeight.doubleValue()
+            );
+
+            System.out.println(
+                    "DEBUG: Receipt content height = "
+                            + contentHeightPx
             );
 
             webView.setPrefSize(
@@ -199,10 +298,22 @@ public final class ReceiptPrintService {
             webView.applyCss();
             webView.layout();
 
+            // Keep the hidden window sized to the receipt.
+            webStage.setWidth(contentWidthPx + 30);
+
+            webStage.setHeight(
+                    Math.min(contentHeightPx + 80, 600)
+            );
+
+            // Ensure the preview stays invisible and off-screen.
+            webStage.setOpacity(0.0);
+            webStage.setX(-10000);
+            webStage.setY(-10000);
+
             Platform.runLater(() ->
                     printPage(
                             engine,
-                            owner,
+                            webStage,
                             contentHeightPx,
                             jobName,
                             onPrinted,
@@ -211,14 +322,17 @@ public final class ReceiptPrintService {
                     )
             );
 
-        } catch (RuntimeException e) {
+        } catch (Exception e) {
+
+            e.printStackTrace();
             fail.accept(e);
         }
     }
 
+    // Create and execute the actual printer job.
     private static void printPage(
             WebEngine engine,
-            Window owner,
+            Stage webStage,
             double contentHeightPx,
             String jobName,
             Runnable onPrinted,
@@ -230,6 +344,8 @@ public final class ReceiptPrintService {
 
         try {
 
+            System.out.println("DEBUG: Creating PrinterJob...");
+
             job = PrinterJob.createPrinterJob();
 
             if (job == null) {
@@ -237,6 +353,11 @@ public final class ReceiptPrintService {
                         "No printer is available for receipt printing."
                 );
             }
+
+            System.out.println(
+                    "DEBUG: Selected printer = "
+                            + job.getPrinter().getName()
+            );
 
             double contentHeightMm =
                     contentHeightPx * 25.4 / SCREEN_DPI;
@@ -256,13 +377,56 @@ public final class ReceiptPrintService {
             job.getJobSettings().setJobName(jobName);
             job.getJobSettings().setPageLayout(pageLayout);
 
-            if (!job.showPrintDialog(owner)) {
+            System.out.println(
+                    "DEBUG: Opening print dialog..."
+            );
+
+            /*
+             * The invisible Stage must remain showing.
+             * It provides the native peer required by JavaFX.
+             */
+            if (!webStage.isShowing()) {
+
+                webStage.setOpacity(0.0);
+                webStage.setX(-10000);
+                webStage.setY(-10000);
+
+                webStage.show();
+            }
+
+            if (!webStage.isShowing()) {
+                throw new IllegalStateException(
+                        "Unable to initialize receipt preview window."
+                );
+            }
+
+            boolean accepted = job.showPrintDialog(webStage);
+
+            if (!accepted) {
+
+                System.out.println(
+                        "DEBUG: Printing cancelled by user."
+                );
+
                 job.cancelJob();
                 finish.run();
                 return;
             }
 
+            System.out.println(
+                    "DEBUG: Print dialog accepted."
+            );
+
+            System.out.println(
+                    "DEBUG: Sending receipt to printer..."
+            );
+
+            // JavaFX WebEngine.print() returns void.
             engine.print(job);
+
+            System.out.println(
+                    "DEBUG: WebView print submitted."
+            );
 
             if (!job.endJob()) {
                 throw new IllegalStateException(
@@ -270,22 +434,28 @@ public final class ReceiptPrintService {
                 );
             }
 
+            System.out.println(
+                    "DEBUG: Receipt print job completed."
+            );
+
             if (onPrinted != null) {
                 onPrinted.run();
             }
 
             finish.run();
 
-        } catch (RuntimeException e) {
+        } catch (Exception e) {
 
             if (job != null) {
                 job.cancelJob();
             }
 
+            e.printStackTrace();
             fail.accept(e);
         }
     }
 
+    // Find a supported 80mm receipt paper size.
     private static Paper findReceiptPaper(
             PrinterJob job,
             double requiredHeightMm
@@ -329,11 +499,17 @@ public final class ReceiptPrintService {
                 : smallestAdequate;
 
         if (selected == null) {
+
             throw new IllegalStateException(
                     "The selected printer has no configured 80mm paper size. "
                             + "Configure an 80mm receipt paper size in the printer driver."
             );
         }
+
+        System.out.println(
+                "DEBUG: Receipt paper selected = "
+                        + selected.getName()
+        );
 
         return selected;
     }

@@ -21,34 +21,29 @@ import javafx.scene.control.cell.TextFieldTableCell;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.AnchorPane;
+import javafx.concurrent.Task;
 import javafx.util.Duration;
 import javafx.util.StringConverter;
 import javafx.util.converter.DoubleStringConverter;
 import javafx.util.converter.IntegerStringConverter;
 import lk.ijse.AutoCareCenter.Util.Regex;
 import lk.ijse.AutoCareCenter.Util.FinancialMath;
+import lk.ijse.AutoCareCenter.Util.CashDrawerUtil;
+import lk.ijse.AutoCareCenter.Util.ReceiptData;
+import lk.ijse.AutoCareCenter.Util.ReceiptPrintService;
 import lk.ijse.AutoCareCenter.bo.BOFactory;
 import lk.ijse.AutoCareCenter.bo.custom.*;
-import lk.ijse.AutoCareCenter.db.DbConnection;
 import lk.ijse.AutoCareCenter.entity.ChequePayment;
 import lk.ijse.AutoCareCenter.entity.Customer;
 import lk.ijse.AutoCareCenter.entity.MaterialDetails;
 import lk.ijse.AutoCareCenter.model.*;
 import lk.ijse.AutoCareCenter.model.tm.OrdersTm;
-import net.sf.jasperreports.engine.*;
-import net.sf.jasperreports.engine.design.JasperDesign;
-import net.sf.jasperreports.engine.xml.JRXmlLoader;
-import net.sf.jasperreports.view.JasperViewer;
 
 
-import javax.swing.*;
-import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.math.RoundingMode;
-import java.sql.Connection;
 import java.sql.Date;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -1364,31 +1359,10 @@ public class OrdersFormController {
             ).showAndWait();
 
             if (result.orElse(ButtonType.NO) == ButtonType.YES) {
-                printBill();
+                printBill(this::completeSuccessfulOrder);
+            } else {
+                completeSuccessfulOrder();
             }
-
-            // ================================
-            // 13. SUCCESS MESSAGE
-            // ================================
-            new Alert(
-                    Alert.AlertType.INFORMATION,
-                    "Order placed successfully!"
-            ).show();
-
-            // ================================
-            // 14. NEXT ORDER ID
-            // ================================
-            loadNextOrderId();
-
-            // ================================
-            // 15. REFRESH PAGE
-            // ================================
-            PauseTransition pause =
-                    new PauseTransition(Duration.seconds(1.5));
-
-            pause.setOnFinished(e -> refreshPage());
-
-            pause.play();
 
         } else {
 
@@ -1397,6 +1371,19 @@ public class OrdersFormController {
                     "Order not placed!"
             ).show();
         }
+    }
+
+    private void completeSuccessfulOrder() {
+        new Alert(
+                Alert.AlertType.INFORMATION,
+                "Order placed successfully!"
+        ).show();
+
+        loadNextOrderId();
+
+        PauseTransition pause = new PauseTransition(Duration.seconds(1.5));
+        pause.setOnFinished(e -> refreshPage());
+        pause.play();
     }
 
     public String saveOrder(String orderId, Date date,String paymentMethod, List<OrderDetailsDTO> orderDetails) throws SQLException, ClassNotFoundException {
@@ -1483,151 +1470,82 @@ public class OrdersFormController {
     }
     @FXML
     public void btnPrintBillOnAction(ActionEvent actionEvent) {
-        printBill();
+        printBill(() -> {
+        });
     }
-    private void printBill() {
+    private void printBill(Runnable onFinished) {
+        String orderId = lblOrderId.getText();
+        Customer customer = cmbCustomer.getValue();
+        String customerName = customer == null ? "Guest Customer" : customer.getName();
+        String customerPhone = customer == null ? null : customer.getPhone();
+        String loanCustomerName = customer == null ? null : customer.getName();
+        BigDecimal serviceChargeAmount;
+        BigDecimal totalDiscount;
+        BigDecimal netTotalAmount;
+
         try {
-            // 1. Load Jasper Report
-            JasperReport jasperReport =
-                    lk.ijse.AutoCareCenter.Util.ReportUtil
-                            .getCompiledReport("/Reports/newOne.jrxml");
-
-            // 2. Customer
-            Customer customer = cmbCustomer.getValue();
-
-            String customerName =
-                    (customer != null)
-                            ? customer.getName()
-                            : "Guest Customer";
-
-            // 3. Loan balance
-            double loanBalance = 0.0;
-
-            if (customer != null) {
-                try {
-                    loanBalance = loanBO.getRemainingLoan(
-                            customer.getName(),
-                            customer.getPhone()
-                    );
-                } catch (Exception e) {
-                    loanBalance = 0.0;
-                }
-            }
-
-            // 4. Service Charge
-            double billServiceCharge = 0.0;
-
-            if (txtServiceCharge.getText() != null &&
-                    !txtServiceCharge.getText().trim().isEmpty()) {
-
-                billServiceCharge =
-                        Double.parseDouble(txtServiceCharge.getText().trim());
-            }
-
-            // 5. Discount
-            double billDiscount = discountAmount;
-
-            // 6. Jasper Parameters
-            Map<String, Object> data = new HashMap<>();
-
-            data.put("orderId", lblOrderId.getText());
-
-            data.put(
-                    "Name",
-                    customerName
-            );
-
-            data.put(
-                    "nettotal",
-                    String.format("%.2f",
-                            Double.parseDouble(lblNetTotal.getText()))
-            );
-
-            data.put(
-                    "ServiceCharge",
-                    String.format("%.2f", billServiceCharge)
-            );
-
-            data.put(
-                    "Discount",
-                    String.format("%.2f", billDiscount)
-            );
-
-            data.put(
-                    "loanBalance",
-                    loanBalance
-            );
-
-            // 7. Fill Report
-            Connection reportConnection = DbConnection.getInstance().getConnection();
-            JasperPrint jasperPrint;
-            try {
-                jasperPrint = JasperFillManager.fillReport(
-                        jasperReport,
-                        data,
-                        reportConnection
-                );
-            } finally {
-                DbConnection.getInstance().releaseConnectionIfAutoCommit(reportConnection);
-            }
-
-            // 8. Create Bill Folder
-            String userHome = System.getProperty("user.home");
-
-            File billDir = new File(
-                    userHome
-                            + File.separator
-                            + "Documents"
-                            + File.separator
-                            + "OilMart_Bills"
-            );
-
-            if (!billDir.exists()) {
-                billDir.mkdirs();
-            }
-
-            // 9. PDF File Name
-            String filePath =
-                    billDir.getAbsolutePath()
-                            + File.separator
-                            + "Bill_"
-                            + lblOrderId.getText()
-                            + "_"
-                            + System.currentTimeMillis()
-                            + ".pdf";
-
-            // 10. Save PDF
-            JasperExportManager.exportReportToPdfFile(
-                    jasperPrint,
-                    filePath
-            );
-
-            System.out.println(
-                    "PDF saved: " + filePath
-            );
-
-            // 11. Direct Print
-            JasperPrintManager.printReport(
-                    jasperPrint,
-                    false
-            );
-
-            lk.ijse.AutoCareCenter.Util.CashDrawerUtil.openDrawer();
-
-
-            System.out.println(
-                    "Bill sent to printer successfully."
-            );
-
-        } catch (Exception e) {
-
-            e.printStackTrace();
-
-            new Alert(
-                    Alert.AlertType.ERROR,
-                    "Bill print failed!\n" + e.getMessage()
-            ).show();
+            String serviceChargeText = txtServiceCharge.getText();
+            serviceChargeAmount = serviceChargeText == null
+                    || serviceChargeText.trim().isEmpty()
+                    ? BigDecimal.ZERO
+                    : new BigDecimal(serviceChargeText.trim());
+            totalDiscount = BigDecimal.valueOf(discountAmount);
+            netTotalAmount = new BigDecimal(lblNetTotal.getText().trim());
+        } catch (NumberFormatException e) {
+            showReceiptPrintError(e);
+            onFinished.run();
+            return;
         }
+
+        Task<ReceiptData> task = new Task<>() {
+            @Override
+            protected ReceiptData call() throws Exception {
+                List<ReceiptItemDTO> receiptItems = purchaseOrderBO.loadReceiptItems(orderId);
+                BigDecimal loanBalance = customer == null
+                        ? BigDecimal.ZERO
+                        : BigDecimal.valueOf(loanBO.getRemainingLoan(
+                                loanCustomerName,
+                                customerPhone
+                        ));
+                return new ReceiptData(
+                        orderId,
+                        customerName,
+                        receiptItems,
+                        serviceChargeAmount,
+                        totalDiscount,
+                        netTotalAmount,
+                        loanBalance
+                );
+            }
+        };
+        task.setOnSucceeded(event -> {
+            Window owner = root.getScene() == null ? null : root.getScene().getWindow();
+            new ReceiptPrintService().print(
+                    task.getValue(),
+                    owner,
+                    CashDrawerUtil::openDrawer,
+                    onFinished,
+                    this::showReceiptPrintError
+            );
+        });
+        task.setOnFailed(event -> {
+            showReceiptPrintError(task.getException());
+            onFinished.run();
+        });
+
+        Thread thread = new Thread(task, "receipt-data-loader");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private void showReceiptPrintError(Throwable error) {
+        String message = error == null || error.getMessage() == null
+                ? "Unknown receipt printing error."
+                : error.getMessage();
+        new Alert(
+                Alert.AlertType.ERROR,
+                "Bill print failed!\n" + message
+        ).showAndWait();
     }
     @FXML
     private void openLoanPayment() {
@@ -1648,7 +1566,7 @@ public class OrdersFormController {
             double serviceCharge = txtServiceCharge.getText().isEmpty() ? 0.0 :
                     Double.parseDouble(txtServiceCharge.getText());
             controller.setServiceCharge(serviceCharge);
-
+            controller.setDiscountAmount(discountAmount);
             controller.setUnitPrice(Double.parseDouble(lblUnitPrice.getText()));
             controller.setDescription(lblDescription.getText());
 

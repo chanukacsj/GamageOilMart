@@ -15,15 +15,10 @@
 <?import javafx.scene.text.Font?>
 <?import javafx.scene.text.Text?>
 
-<AnchorPane fx:id="rootNode"
-            stylesheets="@../css/dashboard.css"
-            xmlns="http://javafx.com/javafx/21"
-            xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="lk.ijse.AutoCareCenter.controller.DashboardFormController">
+<AnchorPane fx:id="rootNode" prefHeight="700" prefWidth="1240" stylesheets="@../css/dashboard.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="lk.ijse.AutoCareCenter.controller.DashboardFormController">
+
     <!-- ================= LEFT SIDEBAR ================= -->
-    <AnchorPane prefWidth="220"
-                minWidth="220"
-                maxWidth="220" styleClass="sidebar" AnchorPane.bottomAnchor="0" AnchorPane.leftAnchor="0" AnchorPane.topAnchor="0">
+    <AnchorPane prefWidth="220" styleClass="sidebar" AnchorPane.bottomAnchor="0" AnchorPane.leftAnchor="0" AnchorPane.topAnchor="0">
         <children>
             <!-- Logo -->
             <ImageView fitHeight="90" fitWidth="120" layoutX="50" layoutY="20">
@@ -34,50 +29,14 @@
 
             <!-- Menu -->
             <VBox layoutX="20" layoutY="130" prefWidth="180" spacing="15" AnchorPane.leftAnchor="20.0" AnchorPane.rightAnchor="20.0" AnchorPane.topAnchor="130.0">
-                <Button fx:id="btnHome"
-                        onAction="#btnHomeOnAction"
-                        styleClass="nav-btn"
-                        text="🏠 Home" />
-
-                <Button fx:id="btnProducts"
-                        onAction="#btnMaterialsOnAction"
-                        styleClass="nav-btn"
-                        text="📦 Products" />
-
-                <Button fx:id="btnSupplier"
-                        onAction="#btnSupplierOnAction"
-                        styleClass="nav-btn"
-                        text="🏭 Supplier" />
-
-                <Button fx:id="btnPayment"
-                        onAction="#btnOrdersOnAction"
-                        styleClass="nav-btn"
-                        text="💳 Payment" />
-
-                <Button fx:id="btnAllPayments"
-                        onAction="#btnAllPayOnAction"
-                        styleClass="nav-btn"
-                        text="📊 All Payments" />
-
-                <Button fx:id="btnLoan"
-                        onAction="#btnLoanOnAction"
-                        styleClass="nav-btn"
-                        text="💰 Loan Payments" />
-
-                <Button fx:id="btnCheques"
-                        onAction="#btnAllCheque"
-                        styleClass="nav-btn"
-                        text="🧾 Cheques" />
-
-                <Button fx:id="btnCommission"
-                        onAction="#btnCommission"
-                        styleClass="nav-btn"
-                        text="📈 Commission" />
-
-                <Button fx:id="btnCashiers"
-                        onAction="#btnCashiersOnAction"
-                        styleClass="nav-btn"
-                        text="👤 Manage Cashiers" />
+                <Button onAction="#btnHomeOnAction" styleClass="nav-btn" text="🏠 Home" />
+                <Button onAction="#btnMaterialsOnAction" styleClass="nav-btn" text="📦 Products" />
+                <Button onAction="#btnSupplierOnAction" styleClass="nav-btn" text="🏭 Supplier" />
+                <Button onAction="#btnOrdersOnAction" styleClass="nav-btn" text="💳 Payment" />
+                <Button onAction="#btnAllPayOnAction" styleClass="nav-btn" text="📊 All Payments" />
+                <Button onAction="#btnLoanOnAction" styleClass="nav-btn" text="💰 Loan Payments" />
+                <Button onAction="#btnAllCheque" styleClass="nav-btn" text="🧾 Cheques" />
+                <Button onAction="#btnCommission" styleClass="nav-btn" text="📈 Commission" />
             </VBox>
 
             <!-- Logout -->
@@ -86,18 +45,18 @@
     </AnchorPane>
 
     <!-- ================= MAIN CONTENT ================= -->
-    <AnchorPane  fx:id="dashPane" styleClass="main-content" AnchorPane.bottomAnchor="0" AnchorPane.leftAnchor="220" AnchorPane.rightAnchor="0" AnchorPane.topAnchor="0">
+    <AnchorPane fx:id="dashPane" styleClass="main-content" AnchorPane.bottomAnchor="0" AnchorPane.leftAnchor="220" AnchorPane.rightAnchor="0" AnchorPane.topAnchor="0">
 
         <!-- TOP BAR -->
         <AnchorPane prefHeight="70" styleClass="topbar" AnchorPane.leftAnchor="0" AnchorPane.rightAnchor="0" AnchorPane.topAnchor="0">
             <children>
-                <Text layoutX="30" layoutY="42" fx:id="txtDashboardTitle" styleClass="topbar-title" text="Gamage Oil Mart - Admin" AnchorPane.leftAnchor="30.0" AnchorPane.topAnchor="22.0" />
+                <Text layoutX="30" layoutY="42" styleClass="topbar-title" text="Gamage Oil Mart - Admin" AnchorPane.leftAnchor="30.0" AnchorPane.topAnchor="22.0" />
                 <Label fx:id="lblTime" styleClass="topbar-time" AnchorPane.rightAnchor="30.0" AnchorPane.topAnchor="22.0" />
             </children>
         </AnchorPane>
 
         <!-- CONTENT AREA -->
-        <AnchorPane fx:id="dashboardContent" styleClass="content-background" AnchorPane.bottomAnchor="0" AnchorPane.leftAnchor="0" AnchorPane.rightAnchor="0" AnchorPane.topAnchor="70">
+        <AnchorPane styleClass="content-background" AnchorPane.bottomAnchor="0" AnchorPane.leftAnchor="0" AnchorPane.rightAnchor="0" AnchorPane.topAnchor="70">
 
             <!-- Welcome -->
             <Label styleClass="welcome-text" text="Dashboard Overview" AnchorPane.leftAnchor="40.0" AnchorPane.topAnchor="25.0" />
@@ -107,21 +66,21 @@
                 <children>
                     <StackPane minWidth="0.0" prefHeight="110" prefWidth="0.0" styleClass="card" HBox.hgrow="ALWAYS">
                         <VBox alignment="CENTER_LEFT" spacing="8" style="-fx-padding: 15;">
-                            <Label styleClass="card-title" text="Today Net Income (payment sales only)" />
+                            <Label styleClass="card-title" text="Today Income" />
                             <Label fx:id="lblTodayIncome" maxWidth="Infinity" styleClass="card-value" text="Rs. 0.00" wrapText="true" />
                         </VBox>
                     </StackPane>
 
                     <StackPane minWidth="0.0" prefHeight="110" prefWidth="0.0" styleClass="card" HBox.hgrow="ALWAYS">
                         <VBox alignment="CENTER_LEFT" spacing="8" style="-fx-padding: 15;">
-                            <Label styleClass="card-title" text="Monthly Net Income (payment sales only)" />
+                            <Label styleClass="card-title" text="Monthly Income" />
                             <Label fx:id="lblMonthlyIncome" maxWidth="Infinity" styleClass="card-value" text="Rs. 0.00" wrapText="true" />
                         </VBox>
                     </StackPane>
 
                     <StackPane minWidth="0.0" prefHeight="110" prefWidth="0.0" styleClass="card" HBox.hgrow="ALWAYS">
                         <VBox alignment="CENTER_LEFT" spacing="8" style="-fx-padding: 15;">
-                            <Label styleClass="card-title" text="Yearly Net Income (payment sales only)" />
+                            <Label styleClass="card-title" text="Yearly Income" />
                             <Label fx:id="lblYearlyIncome" maxWidth="Infinity" styleClass="card-value" text="Rs. 0.00" wrapText="true" />
                         </VBox>
                     </StackPane>
@@ -129,19 +88,12 @@
             </HBox>
 
             <!-- ===== CHART ===== -->
-            <Label styleClass="form-label"
-                   text="Loan sales and collections are separate; loan sales are excluded from payment-ledger Net Income and Gross Profit."
-                   wrapText="true"
-                   AnchorPane.leftAnchor="35.0"
-                   AnchorPane.rightAnchor="250.0"
-                   AnchorPane.topAnchor="188.0" />
-
-            <BarChart fx:id="incomeChart" title="Sales and Loan Activity" AnchorPane.bottomAnchor="30.0" AnchorPane.leftAnchor="30.0" AnchorPane.rightAnchor="240.0" AnchorPane.topAnchor="210.0">
+            <BarChart fx:id="incomeChart" title="Income Summary" AnchorPane.bottomAnchor="30.0" AnchorPane.leftAnchor="30.0" AnchorPane.rightAnchor="240.0" AnchorPane.topAnchor="210.0">
                 <xAxis>
                     <CategoryAxis label="Period" />
                 </xAxis>
                 <yAxis>
-                    <NumberAxis label="Amount (Rs; discounts shown negative)" autoRanging="true" forceZeroInRange="true" />
+                    <NumberAxis label="Income (Rs)" />
                 </yAxis>
             </BarChart>
 

@@ -6,6 +6,7 @@ import lk.ijse.AutoCareCenter.entity.OrderDetails;
 import lk.ijse.AutoCareCenter.entity.Payment;
 import lk.ijse.AutoCareCenter.model.MaterialDetailsDTO;
 import lk.ijse.AutoCareCenter.model.OrdersDTO;
+import lk.ijse.AutoCareCenter.model.ReceiptItemDTO;
 
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -36,6 +37,8 @@ public interface PurchaseOrderBO extends SuperBO {
     public List<String> getBookingIds() throws SQLException, ClassNotFoundException;
 
     public ArrayList<Payment> loadAll() throws SQLException, ClassNotFoundException;
+
+    List<ReceiptItemDTO> loadReceiptItems(String orderId) throws SQLException, ClassNotFoundException;
 
     double getUnitCostByCode(String code);
 }

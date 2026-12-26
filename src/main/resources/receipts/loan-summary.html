@@ -1,10 +1,60 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>$Title$</title>
+    <meta charset="UTF-8">
+    <style>{{RECEIPT_CSS}}</style>
+    <title>Customer Loan Summary</title>
 </head>
 <body>
-$END$
+
+<main class="receipt">
+
+    <header class="receipt-header">
+        <h1>GAMAGE OIL MART</h1>
+        <p>Akuressa Road, Urawa, Rotumba</p>
+        <p>077 287 0101</p>
+        <h2>CUSTOMER LOAN STATEMENT</h2>
+    </header>
+
+    <section class="receipt-info">
+        <p><strong>Customer:</strong> {{CUSTOMER_NAME}}</p>
+        <p><strong>Phone:</strong> {{CUSTOMER_PHONE}}</p>
+        <p><strong>Printed Date:</strong> {{PRINTED_DATE}}</p>
+    </section>
+
+    <div class="separator"></div>
+
+    <table class="items-table">
+        <thead>
+        <tr>
+            <th>LOAN</th>
+            <th>TOTAL</th>
+            <th>REMAINING</th>
+            <th>DUE DATE</th>
+        </tr>
+        </thead>
+        <tbody>
+        {{LOAN_ROWS}}
+        </tbody>
+    </table>
+
+    <div class="separator"></div>
+
+    <section class="summary">
+        <div class="summary-row balance">
+            <span>TOTAL DUE</span>
+            <span>{{GRAND_TOTAL_REMAINING}}</span>
+        </div>
+    </section>
+
+    <div class="separator"></div>
+
+    <footer>
+        <p>*** CUSTOMER LOAN SUMMARY ***</p>
+        <small>Computer Generated Statement</small>
+    </footer>
+
+</main>
+
 </body>
 </html>

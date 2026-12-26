@@ -203,6 +203,12 @@ public class PurchaseOrderBOImpl implements PurchaseOrderBO {
     }
 
     @Override
+    public List<ReceiptItemDTO> loadReceiptItems(String orderId)
+            throws SQLException, ClassNotFoundException {
+        return orderDetailDAO.loadReceiptItems(orderId);
+    }
+
+    @Override
     public double getUnitCostByCode(String code) {
         return materialDetailDAO.getUnitCostByCode(code);
     }

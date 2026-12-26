@@ -1,4 +1,11 @@
 package lk.ijse.AutoCareCenter.model;
 
-public class LoanReceiptItemData {
+import java.math.BigDecimal;
+
+public record LoanReceiptItemData(
+        String description,
+        Integer quantity,
+        BigDecimal unitPrice,
+        BigDecimal total
+) {
 }

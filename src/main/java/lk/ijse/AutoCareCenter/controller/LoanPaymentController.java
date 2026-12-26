@@ -5,6 +5,19 @@ import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import lk.ijse.AutoCareCenter.Util.ReceiptPrintService;
+    import lk.ijse.AutoCareCenter.Util.LoanReceiptHtmlRenderer;
+    import lk.ijse.AutoCareCenter.Util.LoanSummaryHtmlRenderer;
+
+import lk.ijse.AutoCareCenter.model.LoanReceiptData;
+import lk.ijse.AutoCareCenter.model.LoanReceiptItemData;
+import lk.ijse.AutoCareCenter.model.LoanSummaryData;
+import lk.ijse.AutoCareCenter.model.LoanSummaryRowData;
+
+import javafx.stage.Window;
+
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Cursor;
 import javafx.scene.Scene;
@@ -96,6 +109,7 @@ public class LoanPaymentController {
     private List<Customer> customerList = new ArrayList<>();
     private Runnable onLoanSaved;
     private final Set<String> openPaymentDialogs = new HashSet<>();
+    private double discountAmount = 0.0;
 
     public void initialize() {
         setupOrderTable();
@@ -123,7 +137,10 @@ public class LoanPaymentController {
         colDescription.setCellValueFactory(new PropertyValueFactory<>("description"));
         colQty.setCellValueFactory(new PropertyValueFactory<>("qty"));
         colUnitPrice.setCellValueFactory(new PropertyValueFactory<>("unitPrice"));
-        colCharge.setCellValueFactory(new PropertyValueFactory<>("service_charge"));
+//        colCharge.setCellValueFactory(new PropertyValueFactory<>("service_charge"));
+        colCharge.setCellValueFactory(
+                new PropertyValueFactory<>("finalTotal")
+        );
         colTotal.setCellValueFactory(new PropertyValueFactory<>("total"));
 
         colAction.setCellFactory(param -> new TableCell<OrdersTm, Void>() {
@@ -518,9 +535,12 @@ public class LoanPaymentController {
             );
 
             boolean saved = loanBO.save(dto);
-            new Alert(saved ? Alert.AlertType.INFORMATION : Alert.AlertType.ERROR,
-                    saved ? "Loan Saved Successfully!" : "Loan Save Failed!").show();
+            Alert saveAlert = new Alert(
+                    saved ? Alert.AlertType.INFORMATION : Alert.AlertType.ERROR,
+                    saved ? "Loan Saved Successfully!" : "Loan Save Failed!"
+            );
 
+            saveAlert.showAndWait();
             if (saved) {
                 loadAllLoans();
 
@@ -631,189 +651,269 @@ public class LoanPaymentController {
 
     public void openPaymentWindow(ActionEvent actionEvent) {
     }
-    private void printBill() {
+//    private void printBill() {
+//
+//        try {
+//
+//            HashMap<String, Object> map = new HashMap<>();
+//
+//            map.put("loanId", lblLoanId.getText());
+//            map.put("orderId", lblOrderId.getText());
+//
+//            String customerName = "Guest";
+//
+//            if (cmbCustomer.getValue() != null) {
+//                customerName = cmbCustomer.getValue().getName();
+//            }
+//
+//            map.put("Name", customerName);
+//
+//            map.put("ServiceCharge", txtServiceCharge.getText());
+//            map.put("discount", "0.00");
+//            map.put("nettotal", lblTotal.getText());
+//
+//            map.put(
+//                    "downPayment",
+//                    txtDownPayment.getText().isEmpty()
+//                            ? "0.00"
+//                            : txtDownPayment.getText()
+//            );
+//
+//            double balance;
+//
+//            try {
+//                balance = Double.parseDouble(lblBalance.getText());
+//            } catch (Exception e) {
+//                balance = 0.0;
+//            }
+//
+//            map.put("loanBalance", balance);
+//
+//
+//            // ==============================
+//            // TABLE DATA
+//            // ==============================
+//
+//            ObservableList<OrdersTm> items =
+//                    tblOrderCart.getItems();
+//
+//            JRBeanCollectionDataSource dataSource =
+//                    new JRBeanCollectionDataSource(items);
+//
+//
+//            // ==============================
+//            // LOAD REPORT
+//            // ==============================
+//
+//            InputStream resource =
+//                    getClass().getResourceAsStream(
+//                            "/Reports/LoanReceipt.jrxml"
+//                    );
+//
+//            if (resource == null) {
+//
+//                new Alert(
+//                        Alert.AlertType.ERROR,
+//                        "LoanReceipt.jrxml not found!"
+//                ).show();
+//
+//                return;
+//            }
+//
+//
+//            JasperReport report =
+//                    JasperCompileManager.compileReport(resource);
+//
+//
+//            JasperPrint jasperPrint =
+//                    JasperFillManager.fillReport(
+//                            report,
+//                            map,
+//                            dataSource
+//                    );
+//
+//
+//            // ==============================
+//            // FIND XP-80 PRINTER
+//            // ==============================
+//
+//            PrintService selectedPrinter = null;
+//
+//            PrintService[] printServices =
+//                    PrintServiceLookup.lookupPrintServices(
+//                            null,
+//                            null
+//                    );
+//
+//            for (PrintService printer : printServices) {
+//
+//                System.out.println(
+//                        "Printer Found: " + printer.getName()
+//                );
+//
+//                if (printer.getName()
+//                        .toLowerCase()
+//                        .contains("xp-80")) {
+//
+//                    selectedPrinter = printer;
+//                    break;
+//                }
+//            }
+//
+//
+//            if (selectedPrinter == null) {
+//
+//                new Alert(
+//                        Alert.AlertType.ERROR,
+//                        "XP-80 printer not found!"
+//                ).show();
+//
+//                return;
+//            }
+//
+//
+//            System.out.println(
+//                    "Printing to: " + selectedPrinter.getName()
+//            );
+//
+//
+//            // ==============================
+//            // DIRECT PRINT
+//            // ==============================
+//
+//            JRPrintServiceExporter exporter =
+//                    new JRPrintServiceExporter();
+//
+//            exporter.setExporterInput(
+//                    new SimpleExporterInput(jasperPrint)
+//            );
+//
+//
+//            SimplePrintServiceExporterConfiguration config =
+//                    new SimplePrintServiceExporterConfiguration();
+//
+//
+//            HashPrintServiceAttributeSet attributes =
+//                    new HashPrintServiceAttributeSet();
+//
+//            attributes.add(
+//                    new PrinterName(
+//                            selectedPrinter.getName(),
+//                            null
+//                    )
+//            );
+//
+//
+//            config.setPrintServiceAttributeSet(attributes);
+//
+//            // Don't show print dialog
+//            config.setDisplayPrintDialog(false);
+//
+//            // Don't show page dialog
+//            config.setDisplayPageDialog(false);
+//
+//
+//            exporter.setConfiguration(config);
+//
+//            exporter.exportReport();
+//
+//
+//            System.out.println(
+//                    "Bill printed successfully to "
+//                            + selectedPrinter.getName()
+//            );
+//
+//
+//        } catch (Exception e) {
+//
+//            e.printStackTrace();
+//
+//            new Alert(
+//                    Alert.AlertType.ERROR,
+//                    "Printing Error: " + e.getMessage()
+//            ).show();
+//        }
+//    }
+private void printBill() {
+    System.out.println("DEBUG: printBill() called");
+    try {
+        String customerName = cmbCustomer.getValue() != null
+                ? cmbCustomer.getValue().getName()
+                : "Guest";
 
-        try {
+        BigDecimal serviceCharge = parseMoneyOrZero(
+                txtServiceCharge.getText()
+        );
 
-            HashMap<String, Object> map = new HashMap<>();
+        BigDecimal downPayment = parseMoneyOrZero(
+                txtDownPayment.getText()
+        );
 
-            map.put("loanId", lblLoanId.getText());
-            map.put("orderId", lblOrderId.getText());
+        BigDecimal netTotal = parseMoneyOrZero(
+                lblTotal.getText()
+        );
 
-            String customerName = "Guest";
+        BigDecimal loanBalance = parseMoneyOrZero(
+                lblBalance.getText()
+        );
+        BigDecimal discount = BigDecimal.valueOf(discountAmount);
 
-            if (cmbCustomer.getValue() != null) {
-                customerName = cmbCustomer.getValue().getName();
-            }
+        List<LoanReceiptItemData> items =
+                tblOrderCart.getItems().stream()
+                        .map(item -> new LoanReceiptItemData(
+                                item.getDescription(),
+                                item.getQty(),
+                                BigDecimal.valueOf(item.getUnitPrice()),
+                                BigDecimal.valueOf(item.getTotal())
+                        ))
+                        .collect(Collectors.toList());
 
-            map.put("Name", customerName);
+        LoanReceiptData receipt = new LoanReceiptData(
+                lblLoanId.getText(),
+                lblOrderId.getText(),
+                customerName,
+                LocalDateTime.now().format(
+                        DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+                ),
+                items,
+                serviceCharge,
+                discount,
+                netTotal,
+                downPayment,
+                loanBalance
+        );
 
-            map.put("ServiceCharge", txtServiceCharge.getText());
-            map.put("discount", "0.00");
-            map.put("nettotal", lblTotal.getText());
+        Window owner = tblOrderCart.getScene().getWindow();
 
-            map.put(
-                    "downPayment",
-                    txtDownPayment.getText().isEmpty()
-                            ? "0.00"
-                            : txtDownPayment.getText()
-            );
+        System.out.println("DEBUG: Calling printHtml()");
+        System.out.println("DEBUG: HTML length = " +
 
-            double balance;
+                LoanReceiptHtmlRenderer.render(receipt).length());
 
-            try {
-                balance = Double.parseDouble(lblBalance.getText());
-            } catch (Exception e) {
-                balance = 0.0;
-            }
-
-            map.put("loanBalance", balance);
-
-
-            // ==============================
-            // TABLE DATA
-            // ==============================
-
-            ObservableList<OrdersTm> items =
-                    tblOrderCart.getItems();
-
-            JRBeanCollectionDataSource dataSource =
-                    new JRBeanCollectionDataSource(items);
-
-
-            // ==============================
-            // LOAD REPORT
-            // ==============================
-
-            InputStream resource =
-                    getClass().getResourceAsStream(
-                            "/Reports/LoanReceipt.jrxml"
-                    );
-
-            if (resource == null) {
-
-                new Alert(
-                        Alert.AlertType.ERROR,
-                        "LoanReceipt.jrxml not found!"
-                ).show();
-
-                return;
-            }
-
-
-            JasperReport report =
-                    JasperCompileManager.compileReport(resource);
-
-
-            JasperPrint jasperPrint =
-                    JasperFillManager.fillReport(
-                            report,
-                            map,
-                            dataSource
-                    );
-
-
-            // ==============================
-            // FIND XP-80 PRINTER
-            // ==============================
-
-            PrintService selectedPrinter = null;
-
-            PrintService[] printServices =
-                    PrintServiceLookup.lookupPrintServices(
-                            null,
-                            null
-                    );
-
-            for (PrintService printer : printServices) {
-
-                System.out.println(
-                        "Printer Found: " + printer.getName()
-                );
-
-                if (printer.getName()
-                        .toLowerCase()
-                        .contains("xp-80")) {
-
-                    selectedPrinter = printer;
-                    break;
+        new ReceiptPrintService().printHtml(
+                LoanReceiptHtmlRenderer.render(receipt),
+                "Gamage Oil Mart Loan Receipt",
+                owner,
+                () -> System.out.println("Loan receipt printed successfully."),
+                () -> System.out.println("Loan receipt printing finished."),
+                error -> {
+                    error.printStackTrace();
+                    new Alert(
+                            Alert.AlertType.ERROR,
+                            "Loan Receipt Printing Error: " + error.getMessage()
+                    ).show();
                 }
-            }
+        );
 
+    } catch (Exception e) {
+        e.printStackTrace();
 
-            if (selectedPrinter == null) {
-
-                new Alert(
-                        Alert.AlertType.ERROR,
-                        "XP-80 printer not found!"
-                ).show();
-
-                return;
-            }
-
-
-            System.out.println(
-                    "Printing to: " + selectedPrinter.getName()
-            );
-
-
-            // ==============================
-            // DIRECT PRINT
-            // ==============================
-
-            JRPrintServiceExporter exporter =
-                    new JRPrintServiceExporter();
-
-            exporter.setExporterInput(
-                    new SimpleExporterInput(jasperPrint)
-            );
-
-
-            SimplePrintServiceExporterConfiguration config =
-                    new SimplePrintServiceExporterConfiguration();
-
-
-            HashPrintServiceAttributeSet attributes =
-                    new HashPrintServiceAttributeSet();
-
-            attributes.add(
-                    new PrinterName(
-                            selectedPrinter.getName(),
-                            null
-                    )
-            );
-
-
-            config.setPrintServiceAttributeSet(attributes);
-
-            // Don't show print dialog
-            config.setDisplayPrintDialog(false);
-
-            // Don't show page dialog
-            config.setDisplayPageDialog(false);
-
-
-            exporter.setConfiguration(config);
-
-            exporter.exportReport();
-
-
-            System.out.println(
-                    "Bill printed successfully to "
-                            + selectedPrinter.getName()
-            );
-
-
-        } catch (Exception e) {
-
-            e.printStackTrace();
-
-            new Alert(
-                    Alert.AlertType.ERROR,
-                    "Printing Error: " + e.getMessage()
-            ).show();
-        }
+        new Alert(
+                Alert.AlertType.ERROR,
+                "Printing Error: " + e.getMessage()
+        ).show();
     }
+}
     private double getTotalRemainingForCustomer(String customerName) {
         double totalRemaining = 0;
         for (LoanTm loan : tblLoans.getItems()) {
@@ -824,6 +924,95 @@ public class LoanPaymentController {
         return totalRemaining;
     }
 
+    //@FXML
+//    public void printTotalLoanBill() {
+//
+//        Customer selectedCustomer = cmbCustomer.getValue();
+//
+//        if (selectedCustomer == null) {
+//            new Alert(
+//                    Alert.AlertType.WARNING,
+//                    "කරුණාකර පාරිභෝගිකයෙකු තෝරන්න!"
+//            ).show();
+//            return;
+//        }
+//
+//        try {
+//            String targetName = selectedCustomer.getName();
+//            double grandTotal = 0;
+//
+//            List<LoanTm> reportDataList = new ArrayList<>();
+//
+//            // Selected customer's loans
+//            for (LoanTm loan : tblLoans.getItems()) {
+//
+//                if (loan.getCustomerName().equalsIgnoreCase(targetName)) {
+//
+//                    reportDataList.add(loan);
+//
+//                    // Remaining loan balance
+//                    grandTotal += loan.getRemaining();
+//                }
+//            }
+//
+//            // No loans found
+//            if (reportDataList.isEmpty()) {
+//
+//                new Alert(
+//                        Alert.AlertType.INFORMATION,
+//                        "මෙම පාරිභෝගිකයාට දැනට හිඟ ණය මුදල් නොමැත."
+//                ).show();
+//
+//                return;
+//            }
+//
+//            // Report parameters
+//            HashMap<String, Object> map = new HashMap<>();
+//
+//            map.put("custName", targetName);
+//            map.put("custPhone", selectedCustomer.getPhone());
+//            map.put("grandTotalRemaining", grandTotal);
+//            map.put("printedDate", LocalDate.now().toString());
+//
+//            // Report data
+//            JRBeanCollectionDataSource dataSource =
+//                    new JRBeanCollectionDataSource(reportDataList);
+//
+//            // Compile/load report
+//            JasperReport report =
+//                    lk.ijse.AutoCareCenter.Util.ReportUtil
+//                            .getCompiledReport(
+//                                    "/Reports/CustomerLoanSummary.jrxml"
+//                            );
+//
+//            // Fill report
+//            JasperPrint print =
+//                    JasperFillManager.fillReport(
+//                            report,
+//                            map,
+//                            dataSource
+//                    );
+//
+//            // ==========================================
+//            // DIRECT PRINT - NO PREVIEW / NO DIALOG
+//            // ==========================================
+//            JasperPrintManager.printReport(print, false);
+//
+//            System.out.println(
+//                    "Customer loan statement printed successfully!"
+//            );
+//
+//        } catch (Exception e) {
+//
+//            e.printStackTrace();
+//
+//            new Alert(
+//                    Alert.AlertType.ERROR,
+//                    "Print කිරීමේදී ගැටලුවක් මතු විය: "
+//                            + e.getMessage()
+//            ).show();
+//        }
+//    }
     @FXML
     public void printTotalLoanBill() {
 
@@ -838,24 +1027,40 @@ public class LoanPaymentController {
         }
 
         try {
+
             String targetName = selectedCustomer.getName();
-            double grandTotal = 0;
 
-            List<LoanTm> reportDataList = new ArrayList<>();
+            BigDecimal grandTotal = BigDecimal.ZERO;
 
-            // Selected customer's loans
+            List<LoanSummaryRowData> reportDataList =
+                    new ArrayList<>();
+
             for (LoanTm loan : tblLoans.getItems()) {
 
                 if (loan.getCustomerName().equalsIgnoreCase(targetName)) {
 
-                    reportDataList.add(loan);
+                    BigDecimal total = BigDecimal.valueOf(
+                            loan.getTotal()
+                    );
 
-                    // Remaining loan balance
-                    grandTotal += loan.getRemaining();
+                    BigDecimal remaining = BigDecimal.valueOf(
+                            loan.getRemaining()
+                    );
+
+                    reportDataList.add(
+                            new LoanSummaryRowData(
+                                    loan.getLoanId(),
+                                    loan.getOrderId(),
+                                    total,
+                                    remaining,
+                                    loan.getNextDue()
+                            )
+                    );
+
+                    grandTotal = grandTotal.add(remaining);
                 }
             }
 
-            // No loans found
             if (reportDataList.isEmpty()) {
 
                 new Alert(
@@ -866,40 +1071,35 @@ public class LoanPaymentController {
                 return;
             }
 
-            // Report parameters
-            HashMap<String, Object> map = new HashMap<>();
+            LoanSummaryData summary = new LoanSummaryData(
+                    targetName,
+                    selectedCustomer.getPhone(),
+                    LocalDate.now().toString(),
+                    reportDataList,
+                    grandTotal
+            );
 
-            map.put("custName", targetName);
-            map.put("custPhone", selectedCustomer.getPhone());
-            map.put("grandTotalRemaining", grandTotal);
-            map.put("printedDate", LocalDate.now().toString());
+            Window owner = tblLoans.getScene().getWindow();
 
-            // Report data
-            JRBeanCollectionDataSource dataSource =
-                    new JRBeanCollectionDataSource(reportDataList);
+            new ReceiptPrintService().printHtml(
+                    LoanSummaryHtmlRenderer.render(summary),
+                    "Gamage Oil Mart Customer Loan Summary",
+                    owner,
+                    () -> System.out.println(
+                            "Customer loan summary printed successfully."
+                    ),
+                    () -> System.out.println(
+                            "Customer loan summary printing finished."
+                    ),
+                    error -> {
+                        error.printStackTrace();
 
-            // Compile/load report
-            JasperReport report =
-                    lk.ijse.AutoCareCenter.Util.ReportUtil
-                            .getCompiledReport(
-                                    "/Reports/CustomerLoanSummary.jrxml"
-                            );
-
-            // Fill report
-            JasperPrint print =
-                    JasperFillManager.fillReport(
-                            report,
-                            map,
-                            dataSource
-                    );
-
-            // ==========================================
-            // DIRECT PRINT - NO PREVIEW / NO DIALOG
-            // ==========================================
-            JasperPrintManager.printReport(print, false);
-
-            System.out.println(
-                    "Customer loan statement printed successfully!"
+                        new Alert(
+                                Alert.AlertType.ERROR,
+                                "Print කිරීමේදී ගැටලුවක් මතු විය: "
+                                        + error.getMessage()
+                        ).show();
+                    }
             );
 
         } catch (Exception e) {
@@ -912,5 +1112,18 @@ public class LoanPaymentController {
                             + e.getMessage()
             ).show();
         }
+    }
+    private BigDecimal parseMoneyOrZero(String value) {
+
+        if (value == null || value.trim().isEmpty()) {
+            return BigDecimal.ZERO.setScale(2);
+        }
+
+        return FinancialMath.money(
+                new BigDecimal(value.trim())
+        );
+    }
+    public void setDiscountAmount(double discountAmount) {
+        this.discountAmount = discountAmount;
     }
 }
