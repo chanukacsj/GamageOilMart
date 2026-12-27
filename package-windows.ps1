@@ -52,8 +52,10 @@ try {
         --input $stagingDir `
         --main-jar $jarName `
         --main-class lk.ijse.AutoCareCenter.LauncherWrapper `
+        --icon (Join-Path $projectRoot 'app_icon.ico') `
         --dest $distDir `
         --java-options '--add-opens=java.base/java.lang.reflect=ALL-UNNAMED'
+
     if ($LASTEXITCODE -ne 0) {
         throw "jpackage failed with exit code $LASTEXITCODE."
     }

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>{{RECEIPT_CSS}}</style>
+    <title>Gamage Oil Mart Sales Receipt</title>
+</head>
+<body>
+<main class="receipt">
+    <header class="receipt-header">
+        <h1>GAMAGE OIL MART</h1>
+        <div>Akuressa Road, Urawa, Rotumba</div>
+        <div>077 287 0101</div>
+        <h2>SALES RECEIPT</h2>
+    </header>
+
+    <section class="order-info">
+        <div><strong>Order ID:</strong> {{ORDER_ID}}</div>
+        <div><strong>Customer:</strong> {{CUSTOMER_NAME}}</div>
+    </section>
+
+    <table class="items">
+        <colgroup>
+            <col class="description-column">
+            <col class="quantity-column">
+            <col class="price-column">
+            <col class="total-column">
+        </colgroup>
+        <thead>
+        <tr>
+            <th>Description</th>
+            <th>QTY</th>
+            <th>PRICE</th>
+            <th>TOTAL</th>
+        </tr>
+        </thead>
+        <tbody>{{ITEM_ROWS}}</tbody>
+    </table>
+
+    <section class="summary">
+        <div class="summary-row"><span>Service Charge:</span><span>Rs. {{SERVICE_CHARGE}}</span></div>
+        <div class="summary-row"><span>Discount:</span><span>Rs. {{DISCOUNT}}</span></div>
+        <div class="summary-separator"></div>
+        <div class="summary-row net-total"><strong>NET TOTAL:</strong><strong>Rs. {{NET_TOTAL}}</strong></div>
+        <div class="summary-row loan-balance"><strong>LOAN BAL:</strong><strong>Rs. {{LOAN_BALANCE}}</strong></div>
+    </section>
+
+    <footer>Thank You! Visit Again</footer>
+</main>
+</body>
+</html>

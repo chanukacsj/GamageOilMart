@@ -1,0 +1,267 @@
+
+* {
+    box-sizing: border-box;
+}
+
+/* =====================================
+   PAGE CONFIGURATION
+===================================== */
+
+@page {
+    margin: 0;
+}
+
+html,
+body {
+    width: 68mm;
+    max-width: 68mm;
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+}
+
+body {
+    color: #000;
+    background: #fff;
+    font-family: "Courier New", Consolas, monospace;
+    font-size: 7.5pt;
+    line-height: 1.25;
+}
+
+/* =====================================
+   RECEIPT CONTAINER
+===================================== */
+
+.receipt {
+    box-sizing: border-box;
+    width: 68mm;
+    max-width: 68mm;
+    margin: 0;
+    padding: 3mm 1mm 4mm;
+
+}
+
+/* =====================================
+   HEADER
+===================================== */
+
+.receipt-header {
+    width: 100%;
+    text-align: center;
+    padding-bottom: 2mm;
+    border-bottom: 1px dashed #000;
+}
+
+.receipt-header h1 {
+    margin: 0 0 1mm;
+    font-size: 12pt;
+    line-height: 1.2;
+    font-weight: bold;
+}
+
+.receipt-header h2 {
+    margin: 2mm 0 0;
+    font-size: 9pt;
+    text-decoration: underline;
+}
+
+/* =====================================
+   ORDER INFORMATION
+===================================== */
+
+.order-info {
+    width: 100%;
+    padding: 2mm 0;
+    border-bottom: 1px dashed #000;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.order-info div + div {
+    margin-top: 1mm;
+}
+
+/* =====================================
+   ITEMS TABLE
+===================================== */
+
+.items {
+    width: 100%;
+    max-width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    margin: 2mm 0;
+    font-size: 6.5pt;
+}
+
+.description-column {
+    width: 16mm;
+}
+
+.quantity-column {
+    width: 7mm;
+}
+
+.price-column {
+    width: 21mm;
+}
+
+.total-column {
+    width: 22mm;
+}
+.items th,
+.items td {
+    min-width: 0;
+    padding-left: 0.3mm;
+    padding-right: 0.3mm;
+    vertical-align: top;
+}
+
+.items th {
+    padding-top: 0;
+    padding-bottom: 1mm;
+    border-bottom: 1px dashed #000;
+    font-size: 6.5pt;
+    text-align: right;
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+.items th:first-child {
+    text-align: left;
+}
+
+.items td {
+    padding-top: 0.5mm;
+    padding-bottom: 0.5mm;
+}
+
+/* Item description */
+
+.item-description td {
+    padding-top: 1.5mm;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+/* Quantity */
+
+.quantity {
+    text-align: center;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+/* Price and total */
+
+.money {
+    text-align: right;
+    white-space: nowrap;
+    font-size: 6.5pt;
+}
+
+/* Additional item details */
+
+.item-detail td {
+    padding-top: 0.5mm;
+}
+
+/* =====================================
+   SUMMARY
+===================================== */
+
+.summary {
+    width: 100%;
+    padding-top: 2mm;
+    border-top: 1px dashed #000;
+}
+
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    width: 100%;
+    gap: 1mm;
+    padding: 0.7mm 0;
+}
+
+.summary-row span:first-child,
+.summary-row strong:first-child {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+}
+
+.summary-row span:last-child,
+.summary-row strong:last-child {
+    flex-shrink: 0;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.summary-separator {
+    width: 100%;
+    margin: 1mm 0;
+    border-top: 1px solid #000;
+}
+
+/* Net total and loan balance */
+
+.net-total,
+.loan-balance {
+    font-size: 9pt;
+    font-weight: bold;
+}
+
+.net-total {
+    padding-top: 1mm;
+}
+
+/* =====================================
+   FOOTER
+===================================== */
+
+.receipt footer {
+    width: 100%;
+    margin-top: 4mm;
+    padding-bottom: 2mm;
+    text-align: center;
+    font-weight: bold;
+}
+
+/* =====================================
+   PRINT CONFIGURATION
+===================================== */
+
+@media print {
+
+    html,
+    body {
+        width: 68mm;
+        max-width: 68mm;
+        margin: 0;
+        padding: 0;
+        overflow: visible;
+    }
+
+    .receipt {
+        width: 68mm;
+        max-width: 68mm;
+        margin: 0;
+    }
+
+    .items,
+    .item-description,
+    .item-values,
+    .item-detail,
+    .summary-row,
+    .receipt footer {
+        page-break-inside: avoid;
+        break-inside: avoid;
+    }
+
+    * {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}

@@ -5,7 +5,9 @@ import lk.ijse.AutoCareCenter.dao.custom.OrderDetailDAO;
 import lk.ijse.AutoCareCenter.entity.OrderDetails;
 import lk.ijse.AutoCareCenter.model.OrderDetailsDTO;
 import lk.ijse.AutoCareCenter.model.OrdersDTO;
+import lk.ijse.AutoCareCenter.model.ReceiptItemDTO;
 
+import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -79,4 +81,46 @@ public class OrderDetailsDAOImpl implements OrderDetailDAO {
     public String currentId() throws SQLException, ClassNotFoundException {
         return null;
     }
+    @Override
+    public List<ReceiptItemDTO> loadReceiptItems(String orderId)
+            throws SQLException, ClassNotFoundException {
+        List<ReceiptItemDTO> items = new ArrayList<>();
+        String sql = """
+                SELECT
+                    md.description AS description,
+                    md.category AS category,
+                    od.qty AS qty,
+                    od.unitPrice AS unitPrice,
+                    od.total AS total,
+                    od.discount_type AS discount_type,
+                    od.discount_value AS discount_value,
+                    od.discount AS discount
+                FROM order_details od
+                INNER JOIN material_details md ON od.code = md.code
+                WHERE od.orderId = ?
+                """;
+
+        try (ResultSet rst = SqlUtil.execute(sql, orderId)) {
+            while (rst.next()) {
+                int quantityValue = rst.getInt("qty");
+                Integer quantity = rst.wasNull() ? null : quantityValue;
+                BigDecimal discountValue = rst.getBigDecimal("discount_value");
+                BigDecimal discountAmount = rst.getBigDecimal("discount");
+
+                items.add(new ReceiptItemDTO(
+                        rst.getString("description"),
+                        rst.getString("category"),
+                        quantity,
+                        rst.getBigDecimal("unitPrice"),
+                        rst.getBigDecimal("total"),
+                        rst.getString("discount_type"),
+                        discountValue,
+                        discountAmount
+                ));
+            }
+        }
+
+        return items;
+    }
+
 }
