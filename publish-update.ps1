@@ -202,25 +202,59 @@ try {
         -Body $releaseBody
 
     $createdReleaseUrl = $release.html_url
-    $uploadBase = $release.upload_url -replace '\{\?name,label\}$', ''
+    $uploadBase = ($release.upload_url -replace '\{.*\}$', '').Trim()
+    if (-not $uploadBase -or -not $uploadBase.StartsWith('https://')) {
+        throw "Invalid upload_url returned by GitHub API: $($release.upload_url)"
+    }
+
+    $zipUploadUri = "${uploadBase}?name=$([System.Uri]::EscapeDataString($zipName))"
+    $manifestUploadUri = "${uploadBase}?name=$([System.Uri]::EscapeDataString('update-manifest.json'))"
+
+    $parsedUri = $null
+    if (-not [System.Uri]::TryCreate($zipUploadUri, [System.UriKind]::Absolute, [ref]$parsedUri)) {
+        throw "Constructed ZIP upload URI is invalid: $zipUploadUri"
+    }
+    if (-not [System.Uri]::TryCreate($manifestUploadUri, [System.UriKind]::Absolute, [ref]$parsedUri)) {
+        throw "Constructed manifest upload URI is invalid: $manifestUploadUri"
+    }
 
     # 14. Upload ZIP and manifest (report partial failure clearly)
     try {
         Write-Host "Uploading $zipName..."
         Invoke-RestMethod -Method Post `
-            -Uri "$uploadBase?name=$zipName" `
+            -Uri $zipUploadUri `
             -Headers $headers `
             -ContentType "application/zip" `
             -InFile $zipPath | Out-Null
 
         Write-Host "Uploading update-manifest.json..."
         Invoke-RestMethod -Method Post `
-            -Uri "$uploadBase?name=update-manifest.json" `
+            -Uri $manifestUploadUri `
             -Headers $headers `
             -ContentType "application/json" `
             -InFile $manifestPath | Out-Null
+
+        # 15. Verify both assets exist on GitHub Release with matching sizes
+        $assets = @(Invoke-RestMethod -Method Get `
+            -Uri "https://api.github.com/repos/$RepoOwner/$RepoName/releases/$($release.id)/assets" `
+            -Headers $headers)
+
+        $expectedFiles = @(
+            @{ Name = $zipName; Size = (Get-Item $zipPath).Length },
+            @{ Name = 'update-manifest.json'; Size = (Get-Item $manifestPath).Length }
+        )
+        foreach ($ef in $expectedFiles) {
+            $remoteAsset = $assets | Where-Object { $_.name -eq $ef.Name } | Select-Object -First 1
+            if (-not $remoteAsset) {
+                throw "Uploaded asset missing from GitHub Release: $($ef.Name)"
+            }
+            if ([long]$remoteAsset.size -ne [long]$ef.Size) {
+                throw "Asset size mismatch for $($ef.Name): local=$($ef.Size), remote=$($remoteAsset.size)"
+            }
+            Write-Host "Verified asset: $($remoteAsset.name) ($($remoteAsset.size) bytes) -> $($remoteAsset.browser_download_url)"
+        }
     } catch {
-        throw "PARTIAL RELEASE FAILURE: Release '$createdTag' was created at $createdReleaseUrl, but asset upload failed: $($_.Exception.Message)`nRecovery: Open $createdReleaseUrl to delete the incomplete release, OR manually upload both '$zipPath' and '$manifestPath' to that release."
+        throw "PARTIAL RELEASE FAILURE: Release '$createdTag' was created at $createdReleaseUrl, but asset upload/verification failed: $($_.Exception.Message)`nRecovery: Open $createdReleaseUrl to delete the incomplete release, OR manually upload both '$zipPath' and '$manifestPath' to that release."
     }
 
     Write-Host "Release $createdTag published successfully: $createdReleaseUrl"

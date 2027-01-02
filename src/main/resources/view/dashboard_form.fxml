@@ -96,7 +96,7 @@
         <!-- TOP BAR -->
         <AnchorPane prefHeight="70" styleClass="topbar" AnchorPane.leftAnchor="0" AnchorPane.rightAnchor="0" AnchorPane.topAnchor="0">
             <children>
-                <Text layoutX="30" layoutY="42" fx:id="txtDashboardTitle" styleClass="topbar-title" text="Gamage Oil Mart - Admin" AnchorPane.leftAnchor="30.0" AnchorPane.topAnchor="22.0" />
+                <Text layoutX="30" layoutY="42" fx:id="txtDashboardTitle" styleClass="topbar-title" text="Gamage Oil Mart - Admin v1.0.2" AnchorPane.leftAnchor="30.0" AnchorPane.topAnchor="22.0" />
                 <Label fx:id="lblTime" styleClass="topbar-time" AnchorPane.rightAnchor="30.0" AnchorPane.topAnchor="22.0" />
             </children>
         </AnchorPane>
