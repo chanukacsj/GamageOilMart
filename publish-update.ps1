@@ -235,9 +235,11 @@ try {
             -InFile $manifestPath | Out-Null
 
         # 15. Verify both assets exist on GitHub Release with matching sizes
-        $assets = @(Invoke-RestMethod -Method Get `
-            -Uri "https://api.github.com/repos/$RepoOwner/$RepoName/releases/$($release.id)/assets" `
-            -Headers $headers)
+        $assetResponse = Invoke-RestMethod -Method Get `
+    -Uri "https://api.github.com/repos/$RepoOwner/$RepoName/releases/$($release.id)/assets" `
+    -Headers $headers
+
+$assets = @($assetResponse)
 
         $expectedFiles = @(
             @{ Name = $zipName; Size = (Get-Item $zipPath).Length },
@@ -248,9 +250,12 @@ try {
             if (-not $remoteAsset) {
                 throw "Uploaded asset missing from GitHub Release: $($ef.Name)"
             }
-            if ([long]$remoteAsset.size -ne [long]$ef.Size) {
-                throw "Asset size mismatch for $($ef.Name): local=$($ef.Size), remote=$($remoteAsset.size)"
-            }
+            $remoteSize = [long]($remoteAsset.size | Select-Object -First 1)
+$localSize = [long]$ef.Size
+
+if ($remoteSize -ne $localSize) {
+    throw "Asset size mismatch for $($ef.Name): local=$localSize, remote=$remoteSize"
+}
             Write-Host "Verified asset: $($remoteAsset.name) ($($remoteAsset.size) bytes) -> $($remoteAsset.browser_download_url)"
         }
     } catch {
