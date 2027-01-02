@@ -222,7 +222,7 @@ public class DashboardFormController {
         } else {
 
             // ADMIN
-            txtDashboardTitle.setText("Gamage Oil Mart - Admin");
+            txtDashboardTitle.setText("Gamage Oil Mart - Admin-v1.0.2");
         }
     }
     private void hideNode(javafx.scene.Node node) {
