@@ -21,12 +21,29 @@ public class DbConnection {
 
     private DbConnection() throws SQLException {
         Properties props = new Properties();
-        try (InputStream input = getClass().getResourceAsStream("/application.properties")) {
-            if (input != null) {
-                props.load(input);
+        // 1. Prefer external configuration outside the application installation directory
+        String appData = System.getenv("APPDATA");
+        if (appData != null && !appData.isBlank()) {
+            java.nio.file.Path externalConfig = java.nio.file.Paths.get(
+                    appData, "GamageOilMart", "config", "application.properties");
+            if (java.nio.file.Files.isRegularFile(externalConfig)) {
+                try (InputStream extInput = java.nio.file.Files.newInputStream(externalConfig)) {
+                    props.load(extInput);
+                    System.out.println("✅ Loaded external database configuration: " + externalConfig);
+                } catch (Exception e) {
+                    System.err.println("⚠️ Warning: Could not load external config, falling back to bundled defaults.");
+                }
             }
-        } catch (Exception e) {
-            System.err.println("⚠️ Warning: Could not load application.properties, using fallback defaults.");
+        }
+        // 2. Fallback to bundled classpath application.properties
+        if (props.isEmpty()) {
+            try (InputStream input = getClass().getResourceAsStream("/application.properties")) {
+                if (input != null) {
+                    props.load(input);
+                }
+            } catch (Exception e) {
+                System.err.println("⚠️ Warning: Could not load application.properties, using fallback defaults.");
+            }
         }
 
         String url = props.getProperty("db.url", "jdbc:mysql://localhost:3306/gamageoilmart?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true");

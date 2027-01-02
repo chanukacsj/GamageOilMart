@@ -60,6 +60,12 @@ try {
         throw "jpackage failed with exit code $LASTEXITCODE."
     }
 
+    # Bundle the separate Windows updater script into the app image
+    $updaterSrc = Join-Path $projectRoot 'updater.ps1'
+    if (Test-Path $updaterSrc) {
+        Copy-Item -Path $updaterSrc -Destination (Join-Path $appImageDir 'updater.ps1') -Force
+    }
+
     Remove-Item $stagingDir -Recurse -Force
     Compress-Archive -Path (Join-Path $appImageDir '*') -DestinationPath $zipPath -CompressionLevel Optimal
     Write-Host "Portable app created: $appImageDir\GamageOilMart.exe"

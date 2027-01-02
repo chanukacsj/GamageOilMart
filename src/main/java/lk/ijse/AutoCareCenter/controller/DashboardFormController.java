@@ -700,6 +700,11 @@ public class DashboardFormController {
     }
 
     @FXML
+    public void btnUpdatesOnAction(ActionEvent actionEvent) throws IOException {
+        setUi("software_updates.fxml");
+    }
+
+    @FXML
     private void handleBackupButton(ActionEvent event) {
         Window window = backupButton.getScene().getWindow();
         DatabaseBackup.takeBackup(window);

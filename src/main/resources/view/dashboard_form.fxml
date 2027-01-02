@@ -78,6 +78,11 @@
                         onAction="#btnCashiersOnAction"
                         styleClass="nav-btn"
                         text="👤 Manage Cashiers" />
+
+                <Button fx:id="btnUpdates"
+                        onAction="#btnUpdatesOnAction"
+                        styleClass="nav-btn"
+                        text="🔄 Software Updates" />
             </VBox>
 
             <!-- Logout -->
