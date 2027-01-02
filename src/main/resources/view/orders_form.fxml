@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
@@ -8,487 +9,414 @@
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.RowConstraints?>
 <?import javafx.scene.layout.VBox?>
-<?import javafx.scene.shape.Rectangle?>
 
 <AnchorPane fx:id="root"
             minHeight="0.0"
             minWidth="0.0"
-            style="-fx-background-color: #f8fafc;"
+            styleClass="pos-root"
             stylesheets="@../css/order.css"
             xmlns="http://javafx.com/javafx/21"
             xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="lk.ijse.AutoCareCenter.controller.OrdersFormController">
 
-   <Rectangle fill="#0f172a" height="70.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0" />
-   <Label layoutX="30.0" layoutY="15.0" style="-fx-font-size: 28px; -fx-text-fill: black; -fx-font-weight: bold;" text="Order &amp; Payment Management" textFill="#0f486b" AnchorPane.leftAnchor="30.0" AnchorPane.topAnchor="15.0" />
+   <!-- RESPONSIVE MAIN LAYOUT -->
+   <BorderPane AnchorPane.bottomAnchor="0.0"
+               AnchorPane.leftAnchor="0.0"
+               AnchorPane.rightAnchor="0.0"
+               AnchorPane.topAnchor="0.0">
 
-   <HBox alignment="CENTER_RIGHT" spacing="20.0" AnchorPane.rightAnchor="30.0" AnchorPane.topAnchor="20.0">
-      <VBox alignment="CENTER_RIGHT">
-         <Label fx:id="lblOrderId" style="-fx-font-size: 16px; -fx-text-fill: #38bdf8; -fx-font-weight: bold;" text="ORD-000" />
-      </VBox>
-   </HBox>
+      <!-- ================= TOP: HEADER + ITEM ENTRY ================= -->
+      <top>
+         <VBox spacing="10.0">
+            <padding>
+               <Insets bottom="8.0" left="16.0" right="16.0" top="12.0" />
+            </padding>
 
-   <AnchorPane style="-fx-background-color: #0f172a; -fx-background-radius: 15; -fx-border-color: #1e293b; -fx-border-radius: 15; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.4), 14, 0, 0, 5);" AnchorPane.bottomAnchor="15.0" AnchorPane.leftAnchor="20.0" AnchorPane.rightAnchor="20.0" AnchorPane.topAnchor="80.0">
+            <!-- HEADER BAR -->
+            <HBox alignment="CENTER_LEFT" spacing="16.0" styleClass="pos-header">
+               <VBox alignment="CENTER_LEFT" spacing="1.0">
+                  <Label styleClass="pos-title" text="Order &amp; Payment Management" />
+                  <Label styleClass="pos-subtitle" text="Gamage Oil Mart · Point of Sale" />
+               </VBox>
 
-      <!-- TOP FILTER HBOX -->
-      <HBox alignment="BOTTOM_LEFT" spacing="15.0" AnchorPane.leftAnchor="20.0" AnchorPane.rightAnchor="20.0" AnchorPane.topAnchor="15.0">
-         <VBox spacing="5">
-            <Label style="-fx-font-weight: bold; -fx-text-fill: #94a3b8;" text="Price Type" />
-            <ComboBox fx:id="cmbPriceType"
-                      onAction="#cmbPriceTypeOnAction"
-                      prefWidth="150.0"
-                      promptText="Select"
-                      styleClass="dark-combo-box" />
-         </VBox>
-         <VBox spacing="5">
-            <Label style="-fx-font-weight: bold; -fx-text-fill: #94a3b8;" text="Scan Barcode" />
-            <TextField fx:id="txtBarcode" onAction="#txtBarcodeOnAction" prefWidth="180.0" promptText="Scan..." />
-         </VBox>
-         <VBox spacing="5" HBox.hgrow="ALWAYS">
-            <Label style="-fx-font-weight: bold; -fx-text-fill: #94a3b8;" text="Search Material" />
-<!--            <ComboBox fx:id="cmbMaterialDesc"-->
-<!--                      editable="true"-->
-<!--                      onAction="#cmbMaterialDescOnAction"-->
-<!--                      prefWidth="350.0"-->
-<!--                      promptText="Code / Description / Brand"-->
-<!--                      styleClass="dark-combo-box"/>-->
-            <ComboBox fx:id="cmbMaterialDesc"
-                      editable="true"
-                      onAction="#cmbMaterialDescOnAction"
-                      prefWidth="350.0"
-                      promptText="Code / Description / Brand"
-                      styleClass="dark-combo-box"/>
-         </VBox>
+               <Region HBox.hgrow="ALWAYS" />
 
-         <VBox alignment="CENTER_LEFT" spacing="5">
-            <Label style="-fx-font-weight: bold; -fx-text-fill: #94a3b8;" text="Selected Customer" />
-            <Label fx:id="LblCustomerName" style="-fx-font-size: 14px; -fx-text-fill: #38bdf8; -fx-font-weight: bold;" text="Guest" />
-         </VBox>
-      </HBox>
-
-      <!-- ITEM ADD GRID PANE -->
-      <GridPane hgap="12.0" style="-fx-background-color: #1e293b; -fx-padding: 12; -fx-background-radius: 10; -fx-border-color: #334155; -fx-border-radius: 10;" AnchorPane.leftAnchor="20.0" AnchorPane.rightAnchor="20.0" AnchorPane.topAnchor="80.0">
-         <columnConstraints>
-            <ColumnConstraints percentWidth="15" />
-            <ColumnConstraints percentWidth="20" />
-            <ColumnConstraints percentWidth="12" />
-            <ColumnConstraints percentWidth="10" />
-            <ColumnConstraints percentWidth="10" />
-            <ColumnConstraints percentWidth="10" />
-            <ColumnConstraints percentWidth="11" />
-            <ColumnConstraints percentWidth="12" />
-         </columnConstraints>
-
-         <Label style="-fx-font-size: 11; -fx-text-fill: #94a3b8;" text="Material Code" GridPane.rowIndex="0" />
-         <ComboBox fx:id="cmbMaterialCode" onAction="#cmbmaterialOnAction" prefWidth="160.0" GridPane.rowIndex="1" />
-
-         <Label style="-fx-font-size: 11; -fx-text-fill: #94a3b8;" text="Description" GridPane.columnIndex="1" GridPane.rowIndex="0" />
-         <Label fx:id="lblDescription" style="-fx-font-weight: bold; -fx-text-fill: #f43f5e;" text="---" GridPane.columnIndex="1" GridPane.rowIndex="1" />
-
-         <Label style="-fx-font-size: 11; -fx-text-fill: #94a3b8;" text="Unit Price" GridPane.columnIndex="2" GridPane.rowIndex="0" />
-         <Label fx:id="lblUnitPrice" style="-fx-font-weight: bold; -fx-text-fill: #38bdf8;" text="0.00" GridPane.columnIndex="2" GridPane.rowIndex="1" />
-
-         <Label style="-fx-font-size: 11; -fx-text-fill: #94a3b8;" text="Qty On Hand" GridPane.columnIndex="3" GridPane.rowIndex="0" />
-         <Label fx:id="lblQtyOnHand" style="-fx-font-weight: bold; -fx-text-fill: #a78bfa;" text="0" GridPane.columnIndex="3" GridPane.rowIndex="1" />
-
-         <Label style="-fx-font-size: 11; -fx-text-fill: #94a3b8;" text="Qty" GridPane.columnIndex="4" GridPane.rowIndex="0" />
-         <TextField fx:id="txtQty" onAction="#txtQtyOnAction" GridPane.columnIndex="4" GridPane.rowIndex="1" />
-
-         <Label style="-fx-font-size: 11; -fx-text-fill: #94a3b8;" text="Unit" GridPane.columnIndex="5" GridPane.rowIndex="0" />
-         <ComboBox fx:id="cmbUnit" prefWidth="90.0" GridPane.columnIndex="5" GridPane.rowIndex="1" />
-
-         <Label style="-fx-font-size: 11; -fx-text-fill: #94a3b8;" text="Service Charge" GridPane.columnIndex="6" GridPane.rowIndex="0" />
-         <TextField fx:id="txtServiceCharge" onAction="#ServiceChargeOnAction" GridPane.columnIndex="6" GridPane.rowIndex="1" />
-
-         <Button fx:id="btnAdd" onAction="#btnPlaceCartOnAction" prefWidth="120.0" style="-fx-background-color: linear-gradient(to right, #0284c7, #38bdf8); -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8;" text="ADD ITEM" GridPane.columnIndex="7" GridPane.rowIndex="1" />
-         <HBox alignment="CENTER_LEFT" spacing="18.0" GridPane.columnIndex="0" GridPane.columnSpan="8" GridPane.rowIndex="2">
-            <children>
-               <HBox alignment="CENTER_LEFT" spacing="6.0">
-                  <Label style="-fx-font-size: 11; -fx-text-fill: #94a3b8;" text="Stock Price:" />
-                  <Label fx:id="lblStockPrice" style="-fx-font-weight: bold; -fx-text-fill: #fbbf24;" text="0.00" />
+               <HBox alignment="CENTER_RIGHT" spacing="12.0">
+                  <VBox alignment="CENTER_LEFT" spacing="1.0" styleClass="pos-meta-pill">
+                     <Label styleClass="pos-meta-label" text="CUSTOMER" />
+                     <Label fx:id="LblCustomerName" styleClass="pos-meta-value" text="Guest" />
+                  </VBox>
+                  <VBox alignment="CENTER_RIGHT" spacing="1.0" styleClass="pos-meta-pill">
+                     <Label styleClass="pos-meta-label" text="ORDER ID" />
+                     <Label fx:id="lblOrderId" styleClass="pos-meta-value" text="ORD-000" />
+                  </VBox>
+                  <VBox alignment="CENTER_RIGHT" spacing="1.0" styleClass="pos-meta-pill">
+                     <Label styleClass="pos-meta-label" text="DATE" />
+                     <Label fx:id="lblOrderDate" styleClass="pos-meta-date" text="2026-04-01" />
+                  </VBox>
                </HBox>
-               <HBox alignment="CENTER_LEFT" spacing="6.0">
-                  <Label style="-fx-font-size: 11; -fx-text-fill: #94a3b8;" text="Wholesale Price:" />
-                  <Label fx:id="lblWholesalePrice" style="-fx-font-weight: bold; -fx-text-fill: #34d399;" text="0.00" />
+            </HBox>
+
+            <!-- ITEM ENTRY CARD -->
+            <VBox spacing="8.0" styleClass="pos-card">
+               <!-- ROW 1: SEARCH & FILTER -->
+               <HBox alignment="BOTTOM_LEFT" spacing="12.0">
+                  <VBox spacing="3.0">
+                     <Label styleClass="pos-field-label" text="Price Type" />
+                     <ComboBox fx:id="cmbPriceType"
+                               onAction="#cmbPriceTypeOnAction"
+                               prefWidth="140.0"
+                               promptText="Select"
+                               styleClass="dark-combo-box" />
+                  </VBox>
+                  <VBox spacing="3.0">
+                     <Label styleClass="pos-field-label" text="Scan Barcode" />
+                     <TextField fx:id="txtBarcode"
+                                onAction="#txtBarcodeOnAction"
+                                prefWidth="170.0"
+                                promptText="Scan..." />
+                  </VBox>
+                  <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                     <Label styleClass="pos-field-label" text="Search Material" />
+                     <ComboBox fx:id="cmbMaterialDesc"
+                               editable="true"
+                               maxWidth="Infinity"
+                               onAction="#cmbMaterialDescOnAction"
+                               promptText="Code / Description / Brand"
+                               styleClass="dark-combo-box" />
+                  </VBox>
+                  <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="pos-price-badges">
+                     <VBox alignment="CENTER_RIGHT" spacing="1.0">
+                        <Label styleClass="pos-meta-label" text="STOCK PRICE" />
+                        <Label fx:id="lblStockPrice" styleClass="pos-stock-price" text="0.00" />
+                     </VBox>
+                     <Separator orientation="VERTICAL" prefHeight="28.0" styleClass="pos-v-sep" />
+                     <VBox alignment="CENTER_RIGHT" spacing="1.0">
+                        <Label styleClass="pos-meta-label" text="WHOLESALE" />
+                        <Label fx:id="lblWholesalePrice" styleClass="pos-wholesale-price" text="0.00" />
+                     </VBox>
+                  </HBox>
                </HBox>
-            </children>
-         </HBox>
-         <rowConstraints>
-            <RowConstraints />
-            <RowConstraints />
-            <RowConstraints />
-         </rowConstraints>
-      </GridPane>
 
-      <!-- TABLE VIEW -->
-      <!-- ================= TABLE VIEW ================= -->
-      <TableView fx:id="tblOrderCart"
-                 AnchorPane.topAnchor="195.0"
-                 AnchorPane.leftAnchor="20.0"
-                 AnchorPane.rightAnchor="20.0"
-                 AnchorPane.bottomAnchor="310.0">
+               <!-- ROW 2: SELECTED ITEM DETAILS & ADD -->
+               <GridPane hgap="10.0" vgap="3.0">
+                  <columnConstraints>
+                     <ColumnConstraints percentWidth="14" />
+                     <ColumnConstraints percentWidth="24" />
+                     <ColumnConstraints percentWidth="11" />
+                     <ColumnConstraints percentWidth="9" />
+                     <ColumnConstraints percentWidth="9" />
+                     <ColumnConstraints percentWidth="10" />
+                     <ColumnConstraints percentWidth="11" />
+                     <ColumnConstraints percentWidth="12" />
+                  </columnConstraints>
+                  <rowConstraints>
+                     <RowConstraints />
+                     <RowConstraints />
+                  </rowConstraints>
 
-         <columns>
-            <TableColumn fx:id="colItemCode"
-                         prefWidth="90.0"
-                         text="Code" />
+                  <Label styleClass="pos-field-label" text="Material Code" GridPane.columnIndex="0" GridPane.rowIndex="0" />
+                  <ComboBox fx:id="cmbMaterialCode"
+                            maxWidth="Infinity"
+                            onAction="#cmbmaterialOnAction"
+                            GridPane.columnIndex="0"
+                            GridPane.rowIndex="1" />
 
-            <TableColumn fx:id="colDescription"
-                         prefWidth="230.0"
-                         text="Description" />
-
-            <TableColumn fx:id="colQty"
-                         prefWidth="70.0"
-                         text="Qty" />
-
-            <TableColumn fx:id="colUnitPrice"
-                         prefWidth="110.0"
-                         text="Unit Price" />
-
-            <TableColumn fx:id="colTotal"
-                         prefWidth="110.0"
-                         text="Item Total" />
-
-            <TableColumn fx:id="colDiscountType"
-                         prefWidth="145.0"
-                         text="Discount Type" />
-
-            <TableColumn fx:id="colDiscountSource"
-                         prefWidth="90.0"
-                         text="Source" />
-
-            <TableColumn fx:id="colDiscountValue"
-                         prefWidth="105.0"
-                         text="Discount Value" />
-
-            <TableColumn fx:id="colDiscountAmount"
-                         prefWidth="115.0"
-                         text="Discount Amount" />
-
-            <TableColumn fx:id="colFinalTotal"
-                         prefWidth="110.0"
-                         text="Final Total" />
-
-            <TableColumn fx:id="colAction"
-                         prefWidth="90.0"
-                         text="Action" />
-         </columns>
-
-         <columnResizePolicy>
-            <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
-         </columnResizePolicy>
-
-      </TableView>
-
-
-      <!-- ================= BOTTOM SECTION ================= -->
-      <GridPane hgap="12.0"
-                AnchorPane.leftAnchor="20.0"
-                AnchorPane.rightAnchor="20.0"
-                AnchorPane.bottomAnchor="15.0">
-
-         <!--
-             1024x768 වල boxes තුන screen width එක අනුව
-             automatically resize වෙනවා.
-         -->
-         <columnConstraints>
-            <ColumnConstraints percentWidth="34.0" />
-            <ColumnConstraints percentWidth="33.0" />
-            <ColumnConstraints percentWidth="33.0" />
-         </columnConstraints>
-
-
-         <!-- ==================================================
-              CUSTOMER & PAYMENT
-              ================================================== -->
-         <VBox spacing="8.0"
-               GridPane.columnIndex="0"
-               style="
-          -fx-padding: 12;
-          -fx-background-color: #1e293b;
-          -fx-background-radius: 10;
-          -fx-border-color: #334155;
-          -fx-border-radius: 10;">
-
-            <Label text="CUSTOMER &amp; PAYMENT"
-                   style="
-               -fx-font-weight: bold;
-               -fx-text-fill: #38bdf8;" />
-
-            <HBox spacing="8.0">
-
-               <ComboBox fx:id="cmbCustomer"
+                  <Label styleClass="pos-field-label" text="Description" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                  <Label fx:id="lblDescription"
                          maxWidth="Infinity"
-                         promptText="Select Customer"
+                         styleClass="pos-item-desc"
+                         text="---"
+                         GridPane.columnIndex="1"
+                         GridPane.rowIndex="1" />
+
+                  <Label styleClass="pos-field-label" text="Unit Price" GridPane.columnIndex="2" GridPane.rowIndex="0" />
+                  <Label fx:id="lblUnitPrice"
+                         styleClass="pos-item-price"
+                         text="0.00"
+                         GridPane.columnIndex="2"
+                         GridPane.rowIndex="1" />
+
+                  <Label styleClass="pos-field-label" text="Qty On Hand" GridPane.columnIndex="3" GridPane.rowIndex="0" />
+                  <Label fx:id="lblQtyOnHand"
+                         styleClass="pos-item-stock"
+                         text="0"
+                         GridPane.columnIndex="3"
+                         GridPane.rowIndex="1" />
+
+                  <Label styleClass="pos-field-label" text="Qty" GridPane.columnIndex="4" GridPane.rowIndex="0" />
+                  <TextField fx:id="txtQty"
+                             onAction="#txtQtyOnAction"
+                             promptText="0"
+                             GridPane.columnIndex="4"
+                             GridPane.rowIndex="1" />
+
+                  <Label styleClass="pos-field-label" text="Unit" GridPane.columnIndex="5" GridPane.rowIndex="0" />
+                  <ComboBox fx:id="cmbUnit"
+                            maxWidth="Infinity"
+                            GridPane.columnIndex="5"
+                            GridPane.rowIndex="1" />
+
+                  <Label styleClass="pos-field-label" text="Service Charge" GridPane.columnIndex="6" GridPane.rowIndex="0" />
+                  <TextField fx:id="txtServiceCharge"
+                             onAction="#ServiceChargeOnAction"
+                             promptText="0.00"
+                             GridPane.columnIndex="6"
+                             GridPane.rowIndex="1" />
+
+                  <Button fx:id="btnAdd"
+                          maxWidth="Infinity"
+                          onAction="#btnPlaceCartOnAction"
+                          prefHeight="36.0"
+                          styleClass="pos-btn-add"
+                          text="ADD ITEM"
+                          GridPane.columnIndex="7"
+                          GridPane.rowIndex="1" />
+               </GridPane>
+            </VBox>
+         </VBox>
+      </top>
+
+      <!-- ================= CENTER: EXPANDABLE CART TABLE ================= -->
+      <center>
+         <VBox VBox.vgrow="ALWAYS">
+            <padding>
+               <Insets bottom="6.0" left="16.0" right="16.0" top="0.0" />
+            </padding>
+
+            <TableView fx:id="tblOrderCart"
+                       minHeight="160.0"
+                       VBox.vgrow="ALWAYS">
+               <columns>
+                  <TableColumn fx:id="colItemCode" minWidth="75.0" prefWidth="90.0" text="Code" />
+                  <TableColumn fx:id="colDescription" minWidth="160.0" prefWidth="240.0" text="Description" />
+                  <TableColumn fx:id="colQty" minWidth="60.0" prefWidth="70.0" text="Qty" />
+                  <TableColumn fx:id="colUnitPrice" minWidth="90.0" prefWidth="105.0" text="Unit Price" />
+                  <TableColumn fx:id="colTotal" minWidth="90.0" prefWidth="105.0" text="Item Total" />
+                  <TableColumn fx:id="colDiscountType" minWidth="120.0" prefWidth="140.0" text="Discount Type" />
+                  <TableColumn fx:id="colDiscountSource" minWidth="75.0" prefWidth="85.0" text="Source" />
+                  <TableColumn fx:id="colDiscountValue" minWidth="90.0" prefWidth="100.0" text="Discount Value" />
+                  <TableColumn fx:id="colDiscountAmount" minWidth="95.0" prefWidth="110.0" text="Discount Amt" />
+                  <TableColumn fx:id="colFinalTotal" minWidth="95.0" prefWidth="110.0" text="Final Total" />
+                  <TableColumn fx:id="colAction" minWidth="80.0" prefWidth="90.0" text="Action" />
+               </columns>
+               <columnResizePolicy>
+                  <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+               </columnResizePolicy>
+            </TableView>
+         </VBox>
+      </center>
+
+      <!-- ================= BOTTOM: COMPACT PAYMENT DOCK ================= -->
+      <bottom>
+         <GridPane hgap="12.0">
+            <padding>
+               <Insets bottom="12.0" left="16.0" right="16.0" top="4.0" />
+            </padding>
+            <columnConstraints>
+               <ColumnConstraints percentWidth="32.0" />
+               <ColumnConstraints percentWidth="36.0" />
+               <ColumnConstraints percentWidth="32.0" />
+            </columnConstraints>
+            <rowConstraints>
+               <RowConstraints vgrow="NEVER" />
+            </rowConstraints>
+
+            <!-- CUSTOMER & PAYMENT CARD -->
+            <VBox spacing="7.0" styleClass="pos-card-compact" GridPane.columnIndex="0">
+               <Label styleClass="pos-card-title" text="CUSTOMER &amp; PAYMENT" />
+
+               <HBox spacing="6.0">
+                  <ComboBox fx:id="cmbCustomer"
+                            maxWidth="Infinity"
+                            promptText="Select Customer"
+                            HBox.hgrow="ALWAYS" />
+                  <Button minWidth="34.0"
+                          onAction="#openCustomerForm"
+                          prefHeight="34.0"
+                          prefWidth="34.0"
+                          styleClass="pos-btn-plus"
+                          text="+" />
+               </HBox>
+
+               <HBox spacing="6.0">
+                  <TextField fx:id="txtAddress"
+                             promptText="Address"
+                             HBox.hgrow="ALWAYS" />
+                  <TextField fx:id="txtPhone"
+                             prefWidth="130.0"
+                             promptText="Phone" />
+               </HBox>
+
+               <Separator styleClass="pos-h-sep" />
+
+               <HBox alignment="CENTER_LEFT" spacing="8.0">
+                  <Label styleClass="pos-inline-label" text="Method:" />
+                  <ComboBox fx:id="cmbPaymentMethod"
+                            maxWidth="Infinity"
+                            onAction="#cmbPaymentMethodOnAction"
+                            promptText="Payment"
+                            styleClass="dark-combo-box"
+                            HBox.hgrow="ALWAYS" />
+               </HBox>
+            </VBox>
+
+            <!-- AGENT & DISCOUNTS CARD -->
+            <VBox spacing="7.0" styleClass="pos-card-compact" GridPane.columnIndex="1">
+               <Label styleClass="pos-card-title" text="AGENT &amp; DISCOUNTS" />
+
+               <HBox spacing="6.0">
+                  <TextField fx:id="txtAgentName"
+                             promptText="Agent Name"
+                             HBox.hgrow="ALWAYS" />
+                  <TextField fx:id="txtCommissionRate"
+                             prefWidth="120.0"
+                             promptText="Commission %" />
+               </HBox>
+
+               <HBox alignment="CENTER_LEFT" spacing="6.0">
+                  <ComboBox fx:id="cmbBulkDiscountType"
+                            maxWidth="Infinity"
+                            promptText="Discount Type"
+                            HBox.hgrow="ALWAYS" />
+                  <TextField fx:id="txtBulkDiscountValue"
+                             prefWidth="85.0"
+                             promptText="Value" />
+               </HBox>
+
+               <HBox alignment="CENTER_LEFT" spacing="6.0">
+                  <Button maxWidth="Infinity"
+                          onAction="#applyBulkDiscountOnAction"
+                          styleClass="pos-btn-apply"
+                          text="Apply to All Items"
+                          HBox.hgrow="ALWAYS" />
+                  <Button onAction="#clearBulkDiscountOnAction"
+                          styleClass="pos-btn-clear"
+                          text="Clear Bulk Discount" />
+               </HBox>
+
+               <HBox alignment="CENTER_LEFT" spacing="8.0">
+                  <Label fx:id="lblBulkDiscountStatus"
+                         styleClass="pos-status-label"
+                         text="No bulk discount active"
+                         wrapText="true"
                          HBox.hgrow="ALWAYS" />
+                  <HBox alignment="CENTER_RIGHT" spacing="5.0">
+                     <Label styleClass="pos-inline-label" text="Total Disc:" />
+                     <Label fx:id="lblDiscountAmount"
+                            styleClass="pos-discount-amount"
+                            text="0.00" />
+                  </HBox>
+               </HBox>
+            </VBox>
 
-               <Button onAction="#openCustomerForm"
-                       minWidth="35.0"
-                       prefWidth="35.0"
-                       text="+"
-                       style="
-                    -fx-background-color:
-                    linear-gradient(to right,#059669,#10b981);
-                    -fx-text-fill: white;
-                    -fx-font-weight: bold;
-                    -fx-background-radius: 8;" />
+            <!-- TOTAL / PAYMENT ACTIONS CARD -->
+            <VBox alignment="CENTER_RIGHT" spacing="7.0" styleClass="pos-card-compact" GridPane.columnIndex="2">
+               <HBox alignment="CENTER_RIGHT" spacing="10.0" styleClass="pos-total-strip">
+                  <Label styleClass="pos-net-label" text="NET TOTAL:" />
+                  <Region HBox.hgrow="ALWAYS" />
+                  <Label fx:id="lblNetTotal" styleClass="pos-net-value" text="0.00" />
+               </HBox>
 
-            </HBox>
+               <HBox alignment="CENTER_RIGHT" spacing="10.0">
+                  <Label styleClass="pos-inline-label" text="Paid:" />
+                  <TextField fx:id="txtPaidAmount"
+                             onKeyReleased="#txtPaidAmountOnKeyReleased"
+                             prefWidth="115.0"
+                             promptText="0.00" />
+                  <Region HBox.hgrow="ALWAYS" />
+                  <Label styleClass="pos-inline-label" text="Balance:" />
+                  <Label fx:id="lblBalance" styleClass="pos-balance-value" text="0.00" />
+               </HBox>
 
-            <TextField fx:id="txtAddress"
-                       promptText="Address" />
-
-            <TextField fx:id="txtPhone"
-                       promptText="Phone" />
-
-            <Separator style="-fx-background-color:#334155;" />
-
-            <HBox alignment="CENTER_LEFT"
-                  spacing="8.0">
-
-               <Label text="Method:"
-                      style="
-                   -fx-text-fill:#cbd5e1;
-                   -fx-font-weight:bold;" />
-
-               <ComboBox fx:id="cmbPaymentMethod"
-                         onAction="#cmbPaymentMethodOnAction"
-                         maxWidth="Infinity"
-                         promptText="Payment"
-                         HBox.hgrow="ALWAYS"
-                         styleClass="dark-combo-box" />
-
-            </HBox>
-
-         </VBox>
-
-
-         <!-- ==================================================
-              AGENT & DISCOUNTS
-              ================================================== -->
-         <VBox spacing="8.0"
-               GridPane.columnIndex="1"
-               style="
-          -fx-padding: 12;
-          -fx-background-color: #1e293b;
-          -fx-background-radius: 10;
-          -fx-border-color: #334155;
-          -fx-border-radius: 10;">
-
-            <Label text="AGENT &amp; DISCOUNTS"
-                   style="
-               -fx-font-weight:bold;
-               -fx-text-fill:#38bdf8;" />
-
-            <TextField fx:id="txtAgentName"
-                       promptText="Agent Name" />
-
-            <TextField fx:id="txtCommissionRate"
-                       promptText="Commission Rate %" />
-
-            <Label text="Bulk Discount"
-                   style="-fx-font-weight:bold; -fx-text-fill:#cbd5e1;" />
-
-            <HBox alignment="CENTER_LEFT" spacing="6.0">
-               <ComboBox fx:id="cmbBulkDiscountType"
-                         promptText="Discount Type"
-                         prefWidth="145.0" />
-               <TextField fx:id="txtBulkDiscountValue"
-                          promptText="Value"
-                          prefWidth="90.0" />
-            </HBox>
-
-            <HBox alignment="CENTER_LEFT" spacing="6.0">
-               <Button onAction="#applyBulkDiscountOnAction"
-                       text="Apply to All Items"
-                       style="-fx-background-color:#0284c7; -fx-text-fill:white; -fx-font-weight:bold; -fx-background-radius:6;" />
-               <Button onAction="#clearBulkDiscountOnAction"
-                       text="Clear Bulk Discount"
-                       style="-fx-background-color:#475569; -fx-text-fill:white; -fx-font-weight:bold; -fx-background-radius:6;" />
-            </HBox>
-
-            <Label fx:id="lblBulkDiscountStatus"
-                   text="No bulk discount active"
-                   wrapText="true"
-                   style="-fx-text-fill:#94a3b8; -fx-font-size:10px;" />
-
-            <HBox alignment="CENTER_LEFT"
-                  spacing="6.0">
-               <Label text="Total Discount:"
-                      style="-fx-text-fill:#cbd5e1;" />
-
-               <Label fx:id="lblDiscountAmount"
-                      text="0.00"
-                      style="
-                   -fx-font-weight:bold;
-                   -fx-text-fill:#f59e0b;" />
-
-            </HBox>
-
-         </VBox>
-
-
-         <!-- ==================================================
-              TOTAL / PAYMENT ACTIONS
-              ================================================== -->
-         <VBox alignment="TOP_RIGHT"
-               spacing="8.0"
-               GridPane.columnIndex="2"
-               style="
-          -fx-padding: 12;
-          -fx-background-color: #1e293b;
-          -fx-background-radius: 10;
-          -fx-border-color: #334155;
-          -fx-border-radius: 10;">
-
-            <!-- NET TOTAL -->
-            <HBox alignment="CENTER_RIGHT"
-                  spacing="8.0">
-
-               <Label text="NET TOTAL:"
-                      style="
-                   -fx-font-size:14;
-                   -fx-font-weight:bold;
-                   -fx-text-fill:#f8fafc;" />
-
-               <Label fx:id="lblNetTotal"
-                      text="0.00"
-                      style="
-                   -fx-font-size:22;
-                   -fx-text-fill:#10b981;
-                   -fx-font-weight:bold;
-                   -fx-effect:
-                   dropshadow(three-pass-box,
-                   rgba(16,185,129,0.4),
-                   8,0,0,0);" />
-
-            </HBox>
-
-
-            <!-- PAID -->
-            <HBox alignment="CENTER_RIGHT"
-                  spacing="8.0">
-
-               <Label text="Paid:"
-                      style="-fx-text-fill:#cbd5e1;" />
-
-               <TextField fx:id="txtPaidAmount"
-                          onKeyReleased="#txtPaidAmountOnKeyReleased"
-                          prefWidth="110.0" />
-
-            </HBox>
-
-
-            <!-- BALANCE -->
-            <HBox alignment="CENTER_RIGHT"
-                  spacing="8.0">
-
-               <Label text="Balance:"
-                      style="
-                   -fx-font-weight:bold;
-                   -fx-text-fill:#cbd5e1;" />
-
-               <Label fx:id="lblBalance"
-                      text="0.00"
-                      style="
-                   -fx-font-size:17;
-                   -fx-text-fill:#38bdf8;
-                   -fx-font-weight:bold;" />
-
-            </HBox>
-
-
-            <!-- PLACE ORDER -->
-            <Button fx:id="btnPlaceOrder"
-                    onAction="#btnPlaceOrderOnAction"
-                    maxWidth="Infinity"
-                    prefHeight="38.0"
-                    text="⚡ PLACE ORDER"
-                    style="
-                -fx-background-color:
-                linear-gradient(to right,#059669,#10b981);
-                -fx-text-fill:white;
-                -fx-font-weight:bold;
-                -fx-font-size:13;
-                -fx-background-radius:8;" />
-
-
-            <!-- LOAN + PRINT -->
-            <HBox alignment="CENTER_RIGHT"
-                  spacing="8.0">
-
-               <Button fx:id="btnViewPayments"
-                       onAction="#openLoanPayment"
+               <Button fx:id="btnPlaceOrder"
                        maxWidth="Infinity"
-                       text="Loan"
-                       HBox.hgrow="ALWAYS"
-                       style="
-                    -fx-background-color:
-                    linear-gradient(to right,#0284c7,#38bdf8);
-                    -fx-text-fill:white;
-                    -fx-font-weight:bold;
-                    -fx-background-radius:8;" />
+                       onAction="#btnPlaceOrderOnAction"
+                       prefHeight="38.0"
+                       styleClass="pos-btn-place-order"
+                       text="⚡ PLACE ORDER" />
 
-               <Button fx:id="btnPrint"
-                       onAction="#btnPrintBillOnAction"
-                       maxWidth="Infinity"
-                       text="Print"
-                       HBox.hgrow="ALWAYS"
-                       style="
-                    -fx-background-color:
-                    linear-gradient(to right,#4f46e5,#6366f1);
-                    -fx-text-fill:white;
-                    -fx-font-weight:bold;
-                    -fx-background-radius:8;" />
+               <HBox alignment="CENTER_RIGHT" spacing="8.0">
+                  <Button fx:id="btnViewPayments"
+                          maxWidth="Infinity"
+                          onAction="#openLoanPayment"
+                          prefHeight="32.0"
+                          styleClass="pos-btn-loan"
+                          text="Loan"
+                          HBox.hgrow="ALWAYS" />
+                  <Button fx:id="btnPrint"
+                          maxWidth="Infinity"
+                          onAction="#btnPrintBillOnAction"
+                          prefHeight="32.0"
+                          styleClass="pos-btn-print"
+                          text="Print"
+                          HBox.hgrow="ALWAYS" />
+               </HBox>
+            </VBox>
+         </GridPane>
+      </bottom>
+   </BorderPane>
 
-            </HBox>
-
-         </VBox>
-
-      </GridPane>
-      <!-- CHEQUE MODAL OVERLAY -->
-      <AnchorPane fx:id="chequePane" prefHeight="250.0" prefWidth="800.0" style="-fx-background-color: #0f172a; -fx-background-radius: 15; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.5), 25, 0, 0, 0); -fx-border-color: #06b6d4; -fx-border-width: 2; -fx-border-radius: 15;" visible="false" AnchorPane.leftAnchor="150.0" AnchorPane.topAnchor="150.0">
-         <children>
-            <Label layoutX="25.0" layoutY="15.0" style="-fx-font-size: 18; -fx-font-weight: bold; -fx-text-fill: #38bdf8;" text="Cheque Payment Details" />
-            <GridPane hgap="15" layoutX="25.0" layoutY="50.0" vgap="15">
-               <Label style="-fx-text-fill: #cbd5e1;" text="Cheque No:" GridPane.columnIndex="0" GridPane.rowIndex="0" />
-               <TextField fx:id="txtChequeNo" prefWidth="150" GridPane.columnIndex="1" GridPane.rowIndex="0" />
-               <Label style="-fx-text-fill: #cbd5e1;" text="Bank:" GridPane.columnIndex="2" GridPane.rowIndex="0" />
-               <TextField fx:id="txtBank" prefWidth="150" GridPane.columnIndex="3" GridPane.rowIndex="0" />
-
-               <Label style="-fx-text-fill: #cbd5e1;" text="Branch:" GridPane.columnIndex="0" GridPane.rowIndex="1" />
-               <TextField fx:id="txtBranch" prefWidth="150" GridPane.columnIndex="1" GridPane.rowIndex="1" />
-               <Label style="-fx-text-fill: #cbd5e1;" text="Date:" GridPane.columnIndex="2" GridPane.rowIndex="1" />
-               <TextField fx:id="txtChequeDate" prefWidth="150" promptText="YYYY-MM-DD" GridPane.columnIndex="3" GridPane.rowIndex="1" />
-
-               <Label style="-fx-text-fill: #cbd5e1;" text="Name:" GridPane.columnIndex="0" GridPane.rowIndex="2" />
-               <TextField fx:id="txtCustomerName" prefWidth="150" GridPane.columnIndex="1" GridPane.rowIndex="2" />
-               <Label style="-fx-text-fill: #cbd5e1;" text="Phone:" GridPane.columnIndex="2" GridPane.rowIndex="2" />
-               <TextField fx:id="txtCustomerPhone" prefWidth="150" GridPane.columnIndex="3" GridPane.rowIndex="2" />
+   <!-- ================= CHEQUE MODAL OVERLAY ================= -->
+   <AnchorPane fx:id="chequePane"
+               prefHeight="260.0"
+               prefWidth="640.0"
+               styleClass="pos-modal"
+               visible="false"
+               AnchorPane.leftAnchor="150.0"
+               AnchorPane.topAnchor="150.0">
+      <children>
+         <VBox spacing="14.0"
+               AnchorPane.bottomAnchor="16.0"
+               AnchorPane.leftAnchor="20.0"
+               AnchorPane.rightAnchor="20.0"
+               AnchorPane.topAnchor="16.0">
+            <Label styleClass="pos-modal-title" text="Cheque Payment Details" />
+            <GridPane hgap="14.0" vgap="12.0">
                <columnConstraints>
-                  <ColumnConstraints />
-                  <ColumnConstraints />
-                  <ColumnConstraints />
-                  <ColumnConstraints />
+                  <ColumnConstraints prefWidth="80.0" />
+                  <ColumnConstraints hgrow="ALWAYS" />
+                  <ColumnConstraints prefWidth="70.0" />
+                  <ColumnConstraints hgrow="ALWAYS" />
                </columnConstraints>
                <rowConstraints>
                   <RowConstraints />
                   <RowConstraints />
                   <RowConstraints />
                </rowConstraints>
+
+               <Label styleClass="pos-inline-label" text="Cheque No:" GridPane.columnIndex="0" GridPane.rowIndex="0" />
+               <TextField fx:id="txtChequeNo" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+               <Label styleClass="pos-inline-label" text="Bank:" GridPane.columnIndex="2" GridPane.rowIndex="0" />
+               <TextField fx:id="txtBank" GridPane.columnIndex="3" GridPane.rowIndex="0" />
+
+               <Label styleClass="pos-inline-label" text="Branch:" GridPane.columnIndex="0" GridPane.rowIndex="1" />
+               <TextField fx:id="txtBranch" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+               <Label styleClass="pos-inline-label" text="Date:" GridPane.columnIndex="2" GridPane.rowIndex="1" />
+               <TextField fx:id="txtChequeDate" promptText="YYYY-MM-DD" GridPane.columnIndex="3" GridPane.rowIndex="1" />
+
+               <Label styleClass="pos-inline-label" text="Name:" GridPane.columnIndex="0" GridPane.rowIndex="2" />
+               <TextField fx:id="txtCustomerName" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+               <Label styleClass="pos-inline-label" text="Phone:" GridPane.columnIndex="2" GridPane.rowIndex="2" />
+               <TextField fx:id="txtCustomerPhone" GridPane.columnIndex="3" GridPane.rowIndex="2" />
             </GridPane>
-            <Button fx:id="btnChequeClose" layoutX="680.0" layoutY="200.0" onAction="#btnChequeCloseOnAction" prefWidth="100.0" style="-fx-background-color: linear-gradient(to right, #059669, #10b981); -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8;" text="CONFIRM" />
-         </children>
-      </AnchorPane>
+            <HBox alignment="CENTER_RIGHT">
+               <Button fx:id="btnChequeClose"
+                       onAction="#btnChequeCloseOnAction"
+                       prefHeight="34.0"
+                       prefWidth="110.0"
+                       styleClass="pos-btn-place-order"
+                       text="CONFIRM" />
+            </HBox>
+         </VBox>
+      </children>
    </AnchorPane>
-   <Label fx:id="lblOrderDate"
-          style="-fx-text-fill: #38bdf8;"
-          text="2026-04-01"
-          AnchorPane.rightAnchor="30.0"
-          AnchorPane.topAnchor="45.0"/>
+
 </AnchorPane>
